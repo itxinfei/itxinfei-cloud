@@ -1,37 +1,29 @@
-package com.wlcb.jpower.module.common.Interceptor;
+package com.wlcb.jpower.module.common.interceptor;
 
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
-import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.wlcb.jpower.module.base.vo.ResponseData;
+import com.wlcb.jpower.module.common.auth.RoleConstant;
+import com.wlcb.jpower.module.common.auth.UserInfo;
+import com.wlcb.jpower.module.common.cache.CacheNames;
+import com.wlcb.jpower.module.common.service.core.user.CoreFunctionService;
 import com.wlcb.jpower.module.common.service.redis.RedisUtils;
-import com.wlcb.jpower.module.common.utils.JWTUtils;
-import com.wlcb.jpower.module.common.utils.WebUtil;
-import com.wlcb.jpower.module.common.utils.constants.ConstantsEnum;
-import com.wlcb.jpower.module.common.utils.constants.ConstantsUtils;
+import com.wlcb.jpower.module.common.utils.*;
 import com.wlcb.jpower.module.common.utils.param.ParamConfig;
 import com.wlcb.jpower.module.dbs.config.*;
+import com.wlcb.jpower.module.dbs.dao.core.user.TbCoreRoleFunctionDao;
 import com.wlcb.jpower.module.dbs.entity.core.function.TbCoreFunction;
-import com.wlcb.jpower.module.dbs.entity.core.user.TbCoreUser;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
-import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.wlcb.jpower.module.dbs.entity.core.role.TbCoreRoleFunction;
+import com.wlcb.jpower.module.mp.support.Condition;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
 
-import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import java.io.PrintWriter;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
+import java.util.*;
 
 /**
  * @ClassName LoginInterceptor
@@ -40,26 +32,26 @@ import java.util.concurrent.TimeUnit;
  * @Date 2020-01-31 16:32
  * @Version 1.0
  */
+@Slf4j
 @Component
 public class LoginInterceptor extends HandlerInterceptorAdapter {
 
-    private static final Logger logger = LoggerFactory.getLogger(LoginInterceptor.class);
-
-    private final String isLogin = "isLogin";
     /** ip白名单 **/
-    private final String ip_list = "ip_list";
-
-    //多少时间内要刷新token
-    private static Long refToken = 10 * 60 * 1000L;
-    //续期token过期时间
-    public static final String tokenExpired = "tokenExpired";
-    public static final Long tokenExpiredDefVal = 2400000L;
+    private final String IP_LIST = "IP_LIST";
 
     @Autowired
     private RedisUtils redisUtils;
+    @Autowired
+    private CoreFunctionService coreFunctionService;
+    @Autowired
+    private TbCoreRoleFunctionDao coreRoleFunctionDao;
 
-    @Value("${isLogin:}")
-    private Integer isSystemLogin;
+    @Value("${jpower.auth.client_id}")
+    private String clientId;
+
+    /** 环境 **/
+    @Value("${spring.profiles.active}")
+    private String active;
 
     /**
      * @Author 郭丁志
@@ -70,160 +62,62 @@ public class LoginInterceptor extends HandlerInterceptorAdapter {
      **/
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-
-        Integer isl = isSystemLogin == null?ParamConfig.getInt(isLogin):isSystemLogin;
-
-        String ip = WebUtil.getIP(request);
-        String ips = ParamConfig.getString(ip_list);
-        logger.info("请求来自：{}————可以通过的IP：{}",ip,ips);
-
-        if(1 == isl && !StringUtils.contains(ips,ip)){
-
-            //下面注释得方法是新得拦截逻辑，等tb_core_user表上线，需要使用下面得代码同步上线
-            ResponseData responseData = new ResponseData();
-            responseData.setCode(401);
-            responseData.setStatus(false);
-            responseData.setMessage("您没有权限访问");
-
-            String currentPath = request.getServletPath();
-
-            String jwt = request.getHeader("Authorization");
-            if (StringUtils.isBlank(jwt)){
-                Cookie[] cookies = request.getCookies();
-                if (cookies!=null){
-                    for (Cookie cookie : cookies) {
-                        if (StringUtils.equals(cookie.getName(),"Authorization")){
-                            jwt = cookie.getValue();
-                            logger.info("通过cookie获取到token",cookie.getValue());
-                            break;
-                        }
-                    }
-                }
-            }
-
-
-            logger.info("{}已进入鉴权拦截器,token={}",currentPath,jwt);
-
-
-            TbCoreUser coreUser = null;
-            if (StringUtils.isBlank(jwt)) {
-                logger.info("未登陆或登陆超时！jwt是空的,请求地址={}",currentPath);
-
-                //这里需要新增匿名用户,没有登陆得用户默认给一个匿名用户
-                coreUser = new TbCoreUser();
-                coreUser.setLoginId("anonymous");
-                coreUser.setId("2");
-                coreUser.setUserName("匿名用户");
-                coreUser.setIsSysUser(0);
-                coreUser.setUserType(9);
-            }else {
-                try{
-                    Claims c = JWTUtils.parseJWT(jwt);
-                    coreUser = JSON.parseObject(c.getSubject(),TbCoreUser.class);
-                    logger.info("{}用户token已解析，用户信息={}", c.get("userId"),JSON.toJSONString(coreUser));
-
-                    long time = c.getExpiration().getTime() - System.currentTimeMillis();
-                    //过期时间小于10分钟则获取新的token
-                    if(time <= refToken){
-                        try {
-                            Map<String, Object> payload = new HashMap<String, Object>();
-                            payload.put("userId", c.get("userId"));
-                            payload.put("isSysUser", c.get("isSysUser"));
-                            if (StringUtils.equals(String.valueOf(c.get("isSysUser")),"1")){
-                                payload.put("openid", c.get("openid"));
-                            }
-                            String token = JWTUtils.createJWT(JSON.toJSONString(coreUser),payload, ParamConfig.getLong(tokenExpired,tokenExpiredDefVal));
-
-                            if (StringUtils.isBlank(token)){
-                                logger.error("token生成错误，token={}",token);
-                            }
-                            response.setHeader("token",token);
-                            redisUtils.set(ConstantsUtils.USER_KEY+c.get("userId")+":"+c.get("isSysUser"),redisUtils.get(ConstantsUtils.USER_KEY+c.get("userId")+":"+c.get("isSysUser")),ParamConfig.getLong(tokenExpired,tokenExpiredDefVal),TimeUnit.MILLISECONDS);
-
-                            logger.info("{}用户已刷新，用户id={},旧token={},新token={}",coreUser.getLoginId(),c.get("userId"),jwt,token);
-                        } catch (Exception e) {
-                            logger.error("刷新token出错：{}",e.getMessage());
-                        }
-                    }
-
-
-                }catch (ExpiredJwtException e){
-                    Claims claims = e.getClaims();
-                    TbCoreUser user = JSON.parseObject(claims.getSubject(),TbCoreUser.class);
-                    logger.info("{}{}用户登陆超时请重新登录！用户ID={},token={},error={}",user.getLoginId(), ConstantsEnum.USER_TYPE.getName(user.getUserType()),claims.get("userId"),jwt,e.getMessage());
-                    responseData.setCode(403);
-                    responseData.setMessage("用户登陆超时请重新登录");
-                }catch (Exception e){
-                    logger.error("JWT解析出错！error={},token={}",e.getMessage(),jwt);
-                    responseData.setCode(405);
-                    responseData.setMessage("JWT解析出错");
-                }
-            }
-
-            if(coreUser != null){
-                List<TbCoreFunction> functionList = (List<TbCoreFunction>) redisUtils.get(ConstantsUtils.USER_KEY+coreUser.getId());
-                boolean isAuthority = findAuthority(currentPath,functionList);
-                if (isAuthority){
-                    //存储当前登录用户
-                    LoginUserContext.set(coreUser);
-                    LoginUserContext.setIp(ip);
-                    return true;
-                }
-            }
-
-            sendJsonMessage(response,responseData);
-            return false;
-        }else {
-            TbCoreUser coreUser = new TbCoreUser();
-            if (StringUtils.contains(ips,ip)){
-                logger.info("接口请求已进入--{}--{}",ip,request.getServletPath());
-                coreUser.setUserName(ip);
-                coreUser.setLoginId(ip);
-                coreUser.setUserType(9);
-                coreUser.setIsSysUser(2);
-                coreUser.setId("3");
-            }else {
-                coreUser = new TbCoreUser();
-                coreUser.setLoginId("anonymous");
-                coreUser.setId("2");
-                coreUser.setUserName("匿名用户");
-                coreUser.setIsSysUser(0);
-                coreUser.setUserType(9);
-            }
-            LoginUserContext.set(coreUser);
-            LoginUserContext.setIp(ip);
+        if (Fc.equals(active,"dev")){
+            //开发环境不走鉴权
             return true;
         }
-    }
 
-    /**
-     * @author 郭丁志
-     * @Description //TODO 判断是否有权限
-     * @date 1:33 2020/6/2 0002
-     * @param currentPath 当前url
-     * @param functionList 权限列表
-     * @return boolean
-     */
-    private boolean findAuthority(String currentPath, List<TbCoreFunction> functionList) {
-        if (functionList != null){
-            for (TbCoreFunction tbCoreFunction : functionList) {
-                //如果存在则说明有权限
-                if (StringUtils.equals(tbCoreFunction.getUrl(),currentPath)){
+        ResponseData responseData = ReturnJsonUtil.printJson(HttpStatus.UNAUTHORIZED.value(),"请求未授权",false);
+
+        String currentPath = request.getServletPath();
+
+        UserInfo user = SecureUtil.getUser(request);
+        // TODO: 2020-07-28 这里的判断最后要加一个查询系统表，存在则通过
+        if (user != null && Fc.toStrList(clientId).contains(SecureUtil.getClientIdFromHeader()) && Fc.toStrList(clientId).contains(user.getClientId())) {
+
+            List<String> listUrl = (List<String>) redisUtils.get(CacheNames.TOKEN_URL_KEY+JwtUtil.getToken(request));
+            if (Fc.contains(listUrl.iterator(),currentPath)){
+                log.warn("{}({}) 用户授权通过，请求接口：{}",user.getUserName(),user.getUserId(),currentPath);
+                LoginUserContext.set(user);
+                return true;
+            }
+
+        }else if (Fc.toStrList(clientId).contains(SecureUtil.getClientIdFromHeader())) {
+            String ip = WebUtil.getIP(request);
+            if(Fc.contains(Fc.toStrList(ParamConfig.getString(IP_LIST)).iterator(),ip)){
+                log.warn("{} 白名单授权通过，请求接口：{}",ip,currentPath);
+                // TODO: 2020-07-28 这里白名单登录成功去获取这个客户端所拥有的角色ID，判断访问接口是否是该角色权限。
+                //暂时没有实现客户端管理，暂时白名单给所有权限
+                user.setUserName(ip);
+                user.setLoginId(ip);
+                user.setUserType(RoleConstant.ANONYMOUS_UESR_TYPE);
+                user.setIsSysUser(UserInfo.TBALE_USER_TYPE_WHILT);
+                user.setUserId(ip);
+                LoginUserContext.set(user);
+                return true;
+            }else {
+                //匿名用户登录
+                TbCoreFunction function = coreFunctionService.selectFunctionByUrl(currentPath);
+                TbCoreRoleFunction roleFunction = coreRoleFunctionDao.getOne(Condition.<TbCoreRoleFunction>getQueryWrapper().lambda()
+                        .eq(TbCoreRoleFunction::getRoleId,RoleConstant.ANONYMOUS_ID));
+                if(function!=null&&roleFunction!=null&&Fc.equals(function.getId(),roleFunction.getFunctionId())){
+                    log.warn("{} 授权通过，请求接口：{}", RoleConstant.ANONYMOUS_NAME,currentPath);
+                    user = new UserInfo();
+                    user.setLoginId(RoleConstant.ANONYMOUS);
+                    user.setUserId(RoleConstant.ANONYMOUS_ID);
+                    user.setUserName(RoleConstant.ANONYMOUS_NAME);
+                    user.setUserType(RoleConstant.ANONYMOUS_UESR_TYPE);
+                    LoginUserContext.set(user);
                     return true;
                 }
             }
+        }else {
+            responseData = ReturnJsonUtil.printJson(HttpStatus.UNAUTHORIZED.value(),"无效的客户端",false);
         }
+        ReturnJsonUtil.sendJsonMessage(response,responseData);
         return false;
     }
 
-    public static void sendJsonMessage(HttpServletResponse response, ResponseData responseData) throws Exception {
-        response.setContentType("application/json; charset=utf-8");
-        PrintWriter writer = response.getWriter();
-        writer.print(JSONObject.toJSONString(responseData, SerializerFeature.WriteMapNullValue,
-                SerializerFeature.WriteDateUseDateFormat));
-        writer.close();
-        response.flushBuffer();
-    }
 
     /**
      * @Author 郭丁志

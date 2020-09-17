@@ -89,7 +89,7 @@
     </logger>
 
     <!-- 日志输出级别 -->
-    <root level="DEBUG">
+    <root level="info">
         <appender-ref ref="log" />
         <appender-ref ref="error" />
         <appender-ref ref="stdout" />

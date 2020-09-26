@@ -15,14 +15,14 @@
 
         <dependency>
             <groupId>com.wlcb</groupId>
-            <artifactId>server-user-feign</artifactId>
+            <artifactId>user-api</artifactId>
             <version>${com.jpower.version}</version>
             <scope>provided</scope>
         </dependency>
 
         <dependency>
             <groupId>com.wlcb</groupId>
-            <artifactId>server-system-feign</artifactId>
+            <artifactId>system-api</artifactId>
             <version>${com.jpower.version}</version>
             <scope>provided</scope>
         </dependency>
@@ -57,6 +57,9 @@
             <plugin>
                 <groupId>com.spotify</groupId>
                 <artifactId>dockerfile-maven-plugin</artifactId>
+                <configuration>
+                    <repository>${docker.registry}/${docker.image.prefix}/auth-server</repository>
+                </configuration>
             </plugin>
         </plugins>
     </build>

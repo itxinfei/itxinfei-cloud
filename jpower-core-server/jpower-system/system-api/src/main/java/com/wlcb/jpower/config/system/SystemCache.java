@@ -82,11 +82,11 @@ public class SystemCache {
      * @date 23:51 2020/10/17 0017
      * @param roleIds 角色ID
      */
-    public static ResponseData<List<Object>> getUrlsByRoleIds(List<String> roleIds) {
+    public static List<Object> getUrlsByRoleIds(List<String> roleIds) {
         String roles = Fc.join(roleIds);
         return CacheUtil.get(CacheNames.SYSTEM_REDIS_CACHE,CacheNames.SYSTEM_URL_ROLES_KEY,roles,() -> {
             ResponseData<List<Object>> responseData = systemClient.getUrlsByRoleIds(roles);
-            return responseData;
+            return responseData.getData();
         });
     }
 }

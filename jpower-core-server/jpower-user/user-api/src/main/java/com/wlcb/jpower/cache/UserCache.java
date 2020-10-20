@@ -9,6 +9,8 @@ import com.wlcb.jpower.module.common.utils.DigestUtil;
 import com.wlcb.jpower.module.common.utils.Fc;
 import com.wlcb.jpower.module.common.utils.SpringUtil;
 
+import java.util.List;
+
 /**
  * @ClassName UserCache
  * @Description TODO 用户缓存
@@ -43,5 +45,26 @@ public class UserCache {
             return user;
         }
         return null;
+    }
+
+    public static List<String> getRoleIds(String userId) {
+        return CacheUtil.get(CacheNames.USER_REDIS_CACHE,CacheNames.USER_ROLEID_USERID_KEY,userId,() -> {
+            ResponseData<List<String>> responseData = userClient.getRoleIds(userId);
+            return responseData.getData();
+        });
+    }
+
+    public static TbCoreUser getUserByCode(String otherCode, String tenantCode) {
+        return CacheUtil.get(CacheNames.USER_REDIS_CACHE,CacheNames.USER_OTHERCODE_KEY,otherCode,() -> {
+            ResponseData<TbCoreUser> responseData = userClient.queryUserByCode(otherCode,tenantCode);
+            return responseData.getData();
+        });
+    }
+
+    public static TbCoreUser getById(String userId) {
+        return CacheUtil.get(CacheNames.USER_REDIS_CACHE,CacheNames.USER_OTHERCODE_KEY,userId,() -> {
+            ResponseData<TbCoreUser> responseData = userClient.get(userId);
+            return responseData.getData();
+        });
     }
 }

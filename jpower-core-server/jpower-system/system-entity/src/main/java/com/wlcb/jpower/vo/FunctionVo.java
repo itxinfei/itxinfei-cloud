@@ -22,11 +22,17 @@ public class FunctionVo extends TbCoreFunction implements Node {
     @ApiModelProperty("是否菜单")
     private String isMenuStr;
 
+    @ApiModelProperty("页面打开方式")
+    private String targetStr;
+
     /**
      * 子孙节点
      */
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private List<Node> children;
+
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private Boolean hasChildren;
 
     @Override
     public List<Node> getChildren() {
@@ -44,7 +50,7 @@ public class FunctionVo extends TbCoreFunction implements Node {
         if (children.size() > 0) {
             return true;
         } else {
-            return false;
+            return this.hasChildren;
         }
     }
 

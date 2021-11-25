@@ -1,29 +1,32 @@
 package com.wlcb.jpower.module.mp.support;
 
+import cn.hutool.core.collection.ListUtil;
+import cn.hutool.core.util.ArrayUtil;
 import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.baomidou.mybatisplus.core.conditions.SharedString;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.Query;
 import com.baomidou.mybatisplus.core.conditions.segments.MergeSegments;
 import com.baomidou.mybatisplus.core.metadata.TableFieldInfo;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.baomidou.mybatisplus.core.toolkit.ArrayUtils;
 import com.baomidou.mybatisplus.core.toolkit.StringPool;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
+import com.wlcb.jpower.module.common.node.ForestNodeMerger;
 import com.wlcb.jpower.module.common.utils.Fc;
+import com.wlcb.jpower.module.common.utils.StringUtil;
+import com.wlcb.jpower.module.common.utils.constants.JpowerConstants;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 
-import static com.wlcb.jpower.module.common.utils.constants.StringPool.COMMA;
-import static com.wlcb.jpower.module.common.utils.constants.StringPool.EMPTY;
-
 /**
- * Entity 对象封装操作类
+ * 树形条件构造器
  *
- * @author hubin miemie HCL
- * @since 2018-05-25
- */
+ * @author mr.g
+ **/
 @SuppressWarnings("serial")
 public class TreeWrapper<T> extends AbstractWrapper<T, String, TreeWrapper<T>>
         implements Query<TreeWrapper<T>, T, String> {
@@ -31,16 +34,34 @@ public class TreeWrapper<T> extends AbstractWrapper<T, String, TreeWrapper<T>>
     private String id;
     private String parentId;
 
+    private final String idAlias = ForestNodeMerger.CONFIG.getIdKey();
+    private final String parentIdAlias = ForestNodeMerger.CONFIG.getParentIdKey();
+
+    private String hasChildren;
     /**
      * 查询字段
      */
     private final SharedString sqlSelect = new SharedString();
+
+    /**
+     * 存储用户的查询字段
+     **/
+    private List<String> list = new ArrayList<>();
 
     public TreeWrapper(T entity,String id,String parentId) {
         super.setEntity(entity);
         this.id = id;
         this.parentId = parentId;
         super.initNeed();
+        this.select(StringUtil.split(TableInfoHelper.getTableInfo(getEntityClass()).getAllSqlSelect(),StringPool.COMMA));
+    }
+
+    public TreeWrapper(Class<T> entityClass,String id,String parentId) {
+        super.setEntityClass(entityClass);
+        this.id = id;
+        this.parentId = parentId;
+        super.initNeed();
+        this.select(StringUtil.split(TableInfoHelper.getTableInfo(getEntityClass()).getAllSqlSelect(),StringPool.COMMA));
     }
 
     public TreeWrapper(T entity,String id,String parentId, String... columns) {
@@ -56,9 +77,10 @@ public class TreeWrapper<T> extends AbstractWrapper<T, String, TreeWrapper<T>>
      *
      * @param entityClass 本不应该需要的
      */
-    private TreeWrapper(T entity, Class<T> entityClass, AtomicInteger paramNameSeq,
+    TreeWrapper(T entity, Class<T> entityClass, AtomicInteger paramNameSeq,
                          Map<String, Object> paramNameValuePairs, MergeSegments mergeSegments, SharedString paramAlias,
-                         SharedString lastSql, SharedString sqlComment, SharedString sqlFirst,String id,String parentId) {
+                         SharedString lastSql, SharedString sqlComment, SharedString sqlFirst,
+                         String id,String parentId,String hasChildren,List<String> list) {
         super.setEntity(entity);
         super.setEntityClass(entityClass);
         this.paramNameSeq = paramNameSeq;
@@ -70,23 +92,65 @@ public class TreeWrapper<T> extends AbstractWrapper<T, String, TreeWrapper<T>>
         this.sqlFirst = sqlFirst;
         this.id = id;
         this.parentId = parentId;
+        this.hasChildren = hasChildren;
+        this.list = list;
     }
 
     @Override
     public TreeWrapper<T> select(String... columns) {
-        if (Fc.isNoneBlank(id,parentId)){
-            String select = Fc.join(columns);
-            this.sqlSelect.setStringValue(Fc.isNotBlank(select)?select+COMMA:EMPTY+id+" as id,"+parentId+" as parentId");
-        }else {
-            this.sqlSelect.setStringValue(String.join(StringPool.COMMA, columns));
+        if (ArrayUtils.isNotEmpty(columns)) {
+            this.list = ListUtil.toList(columns);
         }
+
+        List<String> list = ListUtil.toCopyOnWriteArrayList(this.list);
+        if (Fc.isNoneBlank(id,parentId)){
+            list.remove(id);
+            list.add(id+" AS "+idAlias);
+            list.remove(parentId);
+            list.add(parentId+" AS "+parentIdAlias);
+        }
+
+        if (Fc.isNoneBlank(hasChildren)){
+            list.add(hasChildren);
+        }
+
+        if (Fc.isNotEmpty(list)) {
+            this.sqlSelect.setStringValue(Fc.join(list,StringPool.COMMA));
+        }
+
         return typedThis;
     }
 
     @Override
     public TreeWrapper<T> select(Class<T> entityClass, Predicate<TableFieldInfo> predicate) {
-        super.setEntityClass(entityClass);
-        this.sqlSelect.setStringValue(TableInfoHelper.getTableInfo(getEntityClass()).chooseSelect(predicate));
+        if (entityClass == null) {
+            entityClass = getEntityClass();
+        } else {
+            setEntityClass(entityClass);
+        }
+        String select = TableInfoHelper.getTableInfo(entityClass).chooseSelect(predicate);
+        select(StringUtil.split(select,StringPool.COMMA));
+        return typedThis;
+    }
+
+    /**
+     * 懒加载
+     * @Author mr.g
+     **/
+    public TreeWrapper<T> lazy(String parentIdValue){
+        String tableName = TableInfoHelper.getTableInfo(getEntityClass()).getTableName();
+        this.hasChildren = "( SELECT CASE WHEN count( 1 ) > 0 THEN 1 ELSE 0 END FROM "+tableName+" as c WHERE "+this.parentId+" = "+tableName+"."+this.id+" ) AS "+ForestNodeMerger.HAS_CHILDREN;
+        select(ArrayUtil.toArray(this.list,String.class));
+        eq(this.parentId,StringUtil.isBlank(parentIdValue)? JpowerConstants.TOP_CODE:parentIdValue);
+        return typedThis;
+    }
+
+    /**
+     * Map条件增强
+     * @Author mr.g
+     **/
+    public TreeWrapper<T> map(Map<String,Object> query){
+        SqlKeyword.buildCondition(query, this);
         return typedThis;
     }
 
@@ -101,15 +165,6 @@ public class TreeWrapper<T> extends AbstractWrapper<T, String, TreeWrapper<T>>
     }
 
     /**
-     * 返回一个支持 lambda 函数写法的 wrapper
-     */
-    public LambdaQueryWrapper<T> lambda() {
-//        return new LambdaQueryWrapper<>(getEntity(), getEntityClass(), sqlSelect, paramNameSeq, paramNameValuePairs,
-//                expression, paramAlias, lastSql, sqlComment, sqlFirst);
-        return null;
-    }
-
-    /**
      * 用于生成嵌套 sql
      * <p>
      * 故 sqlSelect 不向下传递
@@ -118,7 +173,8 @@ public class TreeWrapper<T> extends AbstractWrapper<T, String, TreeWrapper<T>>
     @Override
     protected TreeWrapper<T> instance() {
         return new TreeWrapper<>(getEntity(), getEntityClass(), paramNameSeq, paramNameValuePairs, new MergeSegments(),
-                paramAlias, SharedString.emptyString(), SharedString.emptyString(), SharedString.emptyString(), id, parentId);
+                paramAlias, SharedString.emptyString(), SharedString.emptyString(), SharedString.emptyString(),
+                id, parentId,hasChildren,list);
     }
 
     @Override
@@ -129,6 +185,8 @@ public class TreeWrapper<T> extends AbstractWrapper<T, String, TreeWrapper<T>>
         lastSql.toEmpty();
         sqlComment.toEmpty();
         sqlFirst.toEmpty();
-        this.sqlSelect.setStringValue(id+" as id,"+parentId+" as parentId");
+        this.hasChildren = null;
+        this.list.clear();
+        this.select(StringUtil.split(TableInfoHelper.getTableInfo(getEntityClass()).getAllSqlSelect(),StringPool.COMMA));
     }
 }

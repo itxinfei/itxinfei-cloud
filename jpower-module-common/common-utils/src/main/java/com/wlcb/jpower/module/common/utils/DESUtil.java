@@ -1,121 +1,145 @@
 package com.wlcb.jpower.module.common.utils;
-import cn.hutool.core.util.HexUtil;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-import javax.crypto.*;
-import javax.crypto.spec.DESKeySpec;
-import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.security.spec.InvalidKeySpecException;
+import cn.hutool.crypto.Mode;
+import cn.hutool.crypto.Padding;
+import cn.hutool.crypto.symmetric.DES;
 
 /**
- * @ClassName DESUtil
- * @Description TODO 该加密工具兼容PHP
- * @Author 郭丁志
- * @Date 2020-03-26 12:08
- * @Version 1.0
- */
-public class DESUtil {
-
-    private static final Logger logger = LoggerFactory.getLogger(DESUtil.class);
+ * DES加密
+ *
+ * @author mr.g
+ **/
+public class DesUtil {
 
     /**
-     * 密钥算法
-     */
-    private static final String ALGORITHM = "DES";
-    /**
-     * 加解密算法/工作模式/填充方式
-     */
-    private static final String ALGORITHM_STR = "DES/ECB/PKCS5Padding";
-
-    private static final String CHARSET = "UTF-8";
+     * 默认的KEY
+     **/
+    private static final String KEY = "JPOWER_DES_DEFAULT_KEY";
 
     /**
-     * 填充内容
-     */
-    private static final String PAD_STR = "\0";
-
-    public static String encrypt(String souce, String key) {
-        try {
-            return encryptByDes(pkcs5Pad(souce), pkcs5Pad(key));
-        } catch (Exception e) {
-            logger.error("加密数据: {}异常,原因：{},{}", souce, e.getMessage(), e);
-        }
-
-        return "";
+     * 对数据进行DES加密
+     *
+     * @author mr.g
+     * @param data 要加密的数据
+     * @return java.lang.String
+     **/
+    public static String encrypt(final String data) {
+        return encrypt(data,KEY);
     }
 
-    public static String decrypt(final String souce, final String key) {
-        try {
-            return decryptByDes(souce, pkcs5Pad(key)).trim();
-        } catch (Exception e) {
-            logger.error("解密数据: {}异常,原因：{},{}", souce, e.getMessage(), e);
-        }
-
-        return "";
+    /**
+     * 对数据进行DES解密
+     *
+     * @author mr.g
+     * @param data 要解密的数据
+     * @return java.lang.String
+     **/
+    public static String decrypt(final String data) {
+        return decrypt(data,KEY);
     }
 
-    private static String encryptByDes(final String souce, final String key) throws InvalidKeyException,
-            NoSuchAlgorithmException, InvalidKeySpecException, NoSuchPaddingException,
-            IllegalBlockSizeException, BadPaddingException, UnsupportedEncodingException {
-        // DES算法要求有一个可信任的随机数源
-        SecureRandom sr = new SecureRandom();
-        // 从原始密匙数据创建DESKeySpec对象
-        DESKeySpec dks = new DESKeySpec(key.getBytes(CHARSET));
-        // 创建一个密匙工厂，然后用它把DESKeySpec转换成 一个SecretKey对象
-        SecretKeyFactory keyFactory = SecretKeyFactory.getInstance(ALGORITHM);
-        SecretKey key1 = keyFactory.generateSecret(dks);
-        // Cipher对象实际完成加密操作
-        Cipher cipher = Cipher.getInstance(ALGORITHM_STR);
-        // 用密匙初始化Cipher对象
-        cipher.init(Cipher.ENCRYPT_MODE, key1, sr);
-        // 现在，获取数据并加密
-        byte encryptedData[] = cipher.doFinal(souce.getBytes(CHARSET));
-        // 通过BASE64位编码成字符创形式
-//        String base64Str = new BASE64Encoder().encode(encryptedData);
-
-        return HexUtil.encodeHexStr(encryptedData);
+    /**
+     * 对数据进行DES加密
+     *
+     * @author mr.g
+     * @param data 要加密的数据
+     * @param key 密钥
+     * @return java.lang.String
+     **/
+    public static String encrypt(final String data,final String key) {
+        return encrypt(Mode.ECB,Padding.PKCS5Padding,data,key);
     }
 
-    private static String decryptByDes(final String souce, final String key) throws InvalidKeyException,
-            NoSuchAlgorithmException, InvalidKeySpecException, NoSuchPaddingException, IOException,
-            IllegalBlockSizeException, BadPaddingException {
-        // DES算法要求有一个可信任的随机数源
-        SecureRandom sr = new SecureRandom();
-        // 从原始密匙数据创建DESKeySpec对象
-        DESKeySpec dks = new DESKeySpec(key.getBytes(CHARSET));
-        // 创建一个密匙工厂，然后用它把DESKeySpec转换成 一个SecretKey对象
-        SecretKeyFactory keyFactory = SecretKeyFactory.getInstance(ALGORITHM);
-        SecretKey key1 = keyFactory.generateSecret(dks);
-        // Cipher对象实际完成加密操作
-        Cipher cipher = Cipher.getInstance(ALGORITHM_STR);
-        // 用密匙初始化Cipher对象
-        cipher.init(Cipher.DECRYPT_MODE, key1, sr);
-
-
-        // 将加密报文用BASE64算法转化为字节数组
-//        byte[] encryptedData = new BASE64Decoder().decodeBuffer(souce);
-        byte[] encryptedData = DigestUtil.hex2Bytes(souce);
-        // 用DES算法解密报文
-        byte[] decryptedData = cipher.doFinal(encryptedData);
-        return new String(decryptedData, CHARSET);
+    /**
+     * 对数据进行DES解密
+     *
+     * @author mr.g
+     * @param data 要解密的数据
+     * @param key 密钥
+     * @return java.lang.String
+     **/
+    public static String decrypt(final String data, final String key) {
+        return decrypt(Mode.ECB,Padding.PKCS5Padding,data,key);
     }
 
-    private static String pkcs5Pad(final String souce) {
-        //密文和密钥的长度必须是8的倍数
-        if (0 == souce.length() % 8) {
-            return souce;
-        }
-
-        StringBuffer tmp = new StringBuffer(souce);
-
-        while (0 != tmp.length() % 8) {
-            tmp.append(PAD_STR);
-        }
-        return tmp.toString();
+    /**
+     * 对数据进行DES加密
+     *
+     * @author mr.g
+     * @param mode 加密模式
+     * @param data 要加密的数据
+     * @param key 密钥
+     * @return java.lang.String
+     **/
+    public static String encrypt(final Mode mode,final String data,final String key) {
+        return encrypt(mode,Padding.PKCS5Padding,data,key);
     }
+
+    /**
+     * 对数据进行DES解密
+     *
+     * @author mr.g
+     * @param mode 加密模式
+     * @param data 要解密的数据
+     * @param key 密钥
+     * @return java.lang.String
+     **/
+    public static String decrypt(final Mode mode,final String data, final String key) {
+        return decrypt(mode,Padding.PKCS5Padding,data,key);
+    }
+
+    /**
+     * 对数据进行DES加密
+     *
+     * @author mr.g
+     * @param padding 补码方式
+     * @param data 要加密的数据
+     * @param key 密钥
+     * @return java.lang.String
+     **/
+    public static String encrypt(final Padding padding,final String data,final String key) {
+        return encrypt(Mode.ECB,padding,data,key);
+    }
+
+    /**
+     * 对数据进行DES解密
+     *
+     * @author mr.g
+     * @param padding 补码方式
+     * @param data 要解密的数据
+     * @param key 密钥
+     * @return java.lang.String
+     **/
+    public static String decrypt(final Padding padding,final String data, final String key) {
+        return decrypt(Mode.ECB,padding,data,key);
+    }
+
+    /**
+     * 对数据进行DES加密
+     *
+     * @author mr.g
+     * @param mode 加密模式
+     * @param padding 补码方式
+     * @param data 要加密的数据
+     * @param key 密钥
+     * @return java.lang.String
+     **/
+    public static String encrypt(final Mode mode, final Padding padding,final String data,final String key) {
+        return new DES(mode, padding, StringUtil.utf8Bytes(key)).encryptHex(data);
+    }
+
+    /**
+     * 对数据进行DES解密
+     *
+     * @author mr.g
+     * @param mode 加密模式
+     * @param padding 补码方式
+     * @param data 要解密的数据
+     * @param key 密钥
+     * @return java.lang.String
+     **/
+    public static String decrypt(final Mode mode, final Padding padding,final String data, final String key) {
+        return StringUtil.trim(new DES(mode, padding, StringUtil.utf8Bytes(key)).decryptStr(data));
+    }
+
 }

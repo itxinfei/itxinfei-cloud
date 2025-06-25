@@ -18,7 +18,6 @@ import top.jpower.core.util.utils.Fc;
 @Slf4j
 @RequiredArgsConstructor
 public class RestLogClient implements LogClient {
-
     private final RestTemplate restTemplate;
 
     /**
@@ -30,7 +29,7 @@ public class RestLogClient implements LogClient {
     @Override
     public void saveOperateLog(OperateLogDto operateLog) {
         try {
-            ResponseData responseData = restTemplate.postForObject("http://"+ LogConstant.getInstance().getJpowerLog()+"/log/saveOperateLog", operateLog,ResponseData.class);
+            ResponseData responseData = restTemplate.postForObject("http://"+ LogConstant.getInstance().getJpowerLog()+"/log/saveOperateLog", operateLog, ResponseData.class);
             if (Fc.isNull(responseData) || !responseData.isStatus()){
                 log.error("操作日志保存失败={}",responseData);
             }

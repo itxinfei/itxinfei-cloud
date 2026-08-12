@@ -51,7 +51,7 @@ public class CoreRoleDao extends JpowerServiceImpl<CoreRoleMapper, CoreRole> {
 				.where(q->{
 					if (!ShieldUtil.isRoot()){
 						List<Long> roleId = ShieldUtil.getUserRole();
-						q.in(CoreRole::getId, roleId).or(LambdaUtil.getFieldName(CoreRole::getAncestorId)+" regexp ?", Fc.join(roleId, StringPool.SPILT));
+						q.in(CoreRole::getId, roleId).or(LambdaUtil.getQueryColumn(CoreRole::getAncestorId).getName()+" regexp ?", Fc.join(roleId, StringPool.SPILT));
 					}
 				})
 				.orderBy(CoreRole::getCreateTime).desc());

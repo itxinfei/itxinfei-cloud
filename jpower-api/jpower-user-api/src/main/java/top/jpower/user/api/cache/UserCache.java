@@ -46,7 +46,7 @@ public class UserCache {
      * @return 用户信息
      **/
 	public static CoreUserDTO getUserByLoginId(String loginId, String tenantCode) {
-		return CacheUtil.get(CacheNames.USER_KEY,CacheNames.USER_LOGINID_KEY,loginId,() -> {
+		return CacheUtil.get(CacheNames.USER_KEY,CacheNames.USER_LOGINID_KEY,tenantCode+loginId,() -> {
 			R<CoreUserDTO> r = USER_CLIENT.queryUserByLoginId(loginId,tenantCode);
 			return r.getData();
 		});

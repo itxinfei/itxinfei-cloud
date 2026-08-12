@@ -92,6 +92,9 @@ public class CoreFunctionDao extends JpowerServiceImpl<CoreFunctionMapper, CoreF
 	 * @return 功能URL
 	 **/
 	public List<String> listUrlByRole(List<Long> roleIds, Long clientId) {
+        if (Fc.isEmpty(roleIds)) {
+            return ListUtil.empty();
+        }
 		return super.objListAs(Wrappers.getQueryWrapper()
 				.select(CoreFunction::getUrl)
 				.eq(CoreFunction::getClientId, clientId)
@@ -160,6 +163,9 @@ public class CoreFunctionDao extends JpowerServiceImpl<CoreFunctionMapper, CoreF
 	 * @return 功能CODE
 	 **/
 	public List<String> listCodeByRoleIdClientBtn(List<Long> roleIds, Long clientId) {
+        if (Fc.isEmpty(roleIds)) {
+            return ListUtil.empty();
+        }
 		return super.objListAs(Wrappers.getQueryWrapper()
 				.select(CoreFunction::getCode)
 				.eq(CoreFunction::getClientId, clientId)

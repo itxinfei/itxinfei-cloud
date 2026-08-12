@@ -3,6 +3,7 @@ package top.jpower.system.service.tenant.impl;
 import cn.hutool.core.util.NumberUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import top.jpower.common.constants.CacheNames;
 import top.jpower.common.enums.UserTypeEnum;
 import top.jpower.core.auth.utils.ShieldUtil;
@@ -97,6 +98,7 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
 	}
 
     @Override
+    @Transactional
     public Long save(TenantCreateVO tenant) {
 		if (Fc.isNotBlank(tenant.getTenantCode())) {
 			JpowerAssert.notTrue(tenantDao.existsByField(CoreTenant::getTenantCode,tenant.getTenantCode()), JpowerError.Business,CODE_EXIST);

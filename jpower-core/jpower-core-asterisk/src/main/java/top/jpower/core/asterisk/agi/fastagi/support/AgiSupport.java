@@ -347,6 +347,18 @@ public abstract class AgiSupport {
     }
 
     /**
+     * 开始录用户音
+     *
+     * @param file  存储文件
+     * @return 录音ID
+     */
+    public String mixUserMonitor(String file, String userFile) {
+        String monitorId = IdUtil.getSnowflakeNextIdStr();
+        exec("MixMonitor", file, "r("+userFile+")i("+monitorId+")"); //v(4)
+        return getVariable(monitorId);
+    }
+
+    /**
      * 开始双向录音
      *
      * @param file  存储文件
@@ -358,7 +370,7 @@ public abstract class AgiSupport {
     }
 
     /**
-     * 停止双向录音
+     * 停止录音
      *
      * @param monitorId  存储文件
      */
@@ -412,6 +424,8 @@ public abstract class AgiSupport {
         String file = parentPath + fileName +".wav";
         String userFile = parentPath + "user_" + fileName +".wav";
         FileUtil.mkParentDirs(userFile);
+
+        String monitorId = null;
 
         ExecutorService executor = Executors.newFixedThreadPool(3);
         // 创建录音输入流管道
@@ -468,7 +482,7 @@ public abstract class AgiSupport {
             }
 
             // 开始录音
-            exec("MixMonitor", file, "r("+userFile+")i(monitorId)"); //v(4)
+            monitorId = mixUserMonitor(file, userFile);
 
             // 启动线程持续发送录音内容
             executor.execute(()->{
@@ -572,7 +586,9 @@ public abstract class AgiSupport {
             // 完成以后清除资源
             executor.shutdownNow();
             // 停止录音
-            exec("StopMixMonitor", getVariable("monitorId"));
+            if (Fc.isNotBlank(monitorId)) {
+                stopMixMonitor(monitorId);
+            }
         }
 
         return "";

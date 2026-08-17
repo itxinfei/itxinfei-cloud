@@ -5,6 +5,7 @@ import com.mybatisflex.core.query.CPI;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.util.LambdaGetter;
 import top.jpower.core.dbs.page.PaginationContext;
+import top.jpower.core.util.utils.Fc;
 
 import java.util.HashMap;
 import java.util.List;
@@ -32,10 +33,16 @@ public class Wrappers {
     }
 
     public static QueryWrapper getQueryWrapper(Map<String, Object> query) {
+        if (Fc.isEmpty(query)) {
+            return QueryWrapper.create();
+        }
         return getQueryWrapper(query, EXCLUDE);
     }
 
 	public static QueryWrapper getQueryWrapper(Map<String, Object> query, String prefix) {
+        if (Fc.isEmpty(query)) {
+            return QueryWrapper.create();
+        }
 		Map<String, Object> newMap = new HashMap<>();
 		query.forEach((key, value) -> {
 			if (!EXCLUDE.contains(key)) {

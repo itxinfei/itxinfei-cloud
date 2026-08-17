@@ -83,7 +83,7 @@ public abstract class AgiSupport {
      * @param filePath 说话内容语音文件
      * @param content 说话内容
      */
-    protected abstract void realtimeData(Boolean isBot, String filePath, String content);
+    public abstract void realtimeData(Boolean isBot, String filePath, String content);
 
     /**
      * 初始化asr

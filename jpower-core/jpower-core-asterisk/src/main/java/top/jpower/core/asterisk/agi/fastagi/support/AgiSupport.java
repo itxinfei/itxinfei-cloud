@@ -26,6 +26,10 @@ import top.jpower.core.asterisk.ami.action.ControlPlaybackAction;
 import top.jpower.core.asterisk.audio.*;
 import top.jpower.core.asterisk.dto.AsrIdle;
 import top.jpower.core.asterisk.dto.AsrNoInterrupt;
+import top.jpower.core.asterisk.media.AudioSocketConnection;
+import top.jpower.core.asterisk.media.AudioSocketSessionManager;
+import top.jpower.core.asterisk.media.MediaStreamSession;
+import top.jpower.core.asterisk.properties.AsteriskMediaProperties;
 import top.jpower.core.asterisk.properties.AsteriskProperties;
 import top.jpower.core.util.utils.Fc;
 
@@ -34,6 +38,7 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -62,6 +67,13 @@ public abstract class AgiSupport {
     private final ManagerConnection managerConnection = SpringUtil.getBean(ManagerConnection.class);
     private final AgiHangupEventManager agiHangupEventManager = SpringUtil.getBean(AgiHangupEventManager.class);
     private final String rootDir = SpringUtil.getBean(AsteriskProperties.class).getVoiceRootDir();
+    private final AsteriskMediaProperties mediaProperties = SpringUtil.getBean(AsteriskMediaProperties.class);
+    private final AudioSocketSessionManager streamSessionManager = SpringUtil.getBean(AudioSocketSessionManager.class);
+
+    /**
+     * 实时媒体流会话（懒初始化，同一通话内复用）
+     */
+    private volatile MediaStreamSession streamSession;
 
     public AgiSupport(AgiChannel channel, AgiRequest request, Thread thread) {
         this.channel = channel;
@@ -188,6 +200,16 @@ public abstract class AgiSupport {
         streamFile(say, isInterrupt, true);
     }
     public void streamFile(String say, boolean isInterrupt, boolean isSaveFile) {
+        // 实时流模式：TTS 音频直接推送到 Asterisk 播放，无文件中转
+        if (isStreamMode()) {
+            MediaStreamSession session = ensureStreamSession();
+            if (session != null) {
+                log.info("播放通知(实时流)=={}", say);
+                realtimeData(true, StrUtil.EMPTY, say);
+                session.play(ttsClient, say, isInterrupt);
+                return;
+            }
+        }
         try {
             log.info("播放通知=={}", say);
             String path = createWav(say, isSaveFile);
@@ -289,6 +311,16 @@ public abstract class AgiSupport {
      * @param isSaveFile 转换出来的文件是否要保留
      */
     public void playback(String say, boolean isSaveFile) {
+        // 实时流模式：TTS 音频直接推送到 Asterisk 播放，无文件中转
+        if (isStreamMode()) {
+            MediaStreamSession session = ensureStreamSession();
+            if (session != null) {
+                log.info("播放内容(实时流)=={}", say);
+                realtimeData(true, StrUtil.EMPTY, say);
+                session.play(ttsClient, say, false);
+                return;
+            }
+        }
         log.info("播放内容=={}", say);
         String path = createWav(say, isSaveFile);
         realtimeData(true, path+".wav", say);
@@ -322,6 +354,13 @@ public abstract class AgiSupport {
      * @return 收号内容
      */
     public String received(String say, String end, boolean isSaveFile, long timeout) {
+        // 实时流模式：通过 AudioSocket 流中的 DTMF 帧收号
+        if (isStreamMode()) {
+            MediaStreamSession session = ensureStreamSession();
+            if (session != null) {
+                return streamReceived(session, say, end, timeout);
+            }
+        }
         String path = createWav(say, isSaveFile);
         String content = null;
         try {
@@ -415,6 +454,14 @@ public abstract class AgiSupport {
      * @return 录音内容
      */
     public synchronized String radio(String say, boolean isSaveFile, AsrIdle asrIdle, List<AsrNoInterrupt> asrNoInterrupts) {
+
+        // 实时流模式：全双工音频流，无录音文件中转
+        if (isStreamMode()) {
+            MediaStreamSession session = ensureStreamSession();
+            if (session != null) {
+                return streamRadio(session, say, asrIdle, asrNoInterrupts);
+            }
+        }
 
         // 创建录音文件
         String parentPath = StrUtil.concat(true, rootDir, getPhone(), "/voice/");
@@ -594,8 +641,246 @@ public abstract class AgiSupport {
         return "";
     }
 
+    /**
+     * 是否启用实时媒体流模式
+     */
+    public boolean isStreamMode() {
+        return mediaProperties.getStream().isEnabled();
+    }
+
+    /**
+     * 获取实时媒体流会话（懒建立，同一通话内复用）
+     * <br />
+     * 业务方拿到会话后可绕过 AsrClient/TtsClient 直接读写原始音频流：
+     * <ul>
+     *   <li>获取通道音频：{@link MediaStreamSession#setRawAudioListener} / {@link MediaStreamSession#capture}</li>
+     *   <li>推送外部音频：{@link MediaStreamSession#createPlayer}</li>
+     *   <li>TTS/ASR 快捷能力：{@link MediaStreamSession#play} / {@link MediaStreamSession#startAsr}</li>
+     * </ul>
+     * 典型场景：对接端到端实时语音大模型、自定义录音转存等。
+     *
+     * @return 会话；非流式模式或建立失败返回 null（调用方应回退文件模式）
+     */
+    public MediaStreamSession streamSession() {
+        if (!isStreamMode()) {
+            return null;
+        }
+        return ensureStreamSession();
+    }
+
+    /**
+     * 懒建立实时媒体流会话（同一通话内复用）
+     * <br />
+     * 流程：注册 UUID → 异步执行 AudioSocket 应用（占用 AGI 通道直至连接结束）→
+     * Asterisk 反向连接本服务 → 按 UUID 精确匹配建立双向音频流。
+     * <br />
+     * 电话挂断时 Asterisk 会自动关闭 AudioSocket 连接，会话随之失效。
+     *
+     * @return 会话，建立失败返回 null（调用方自动回退文件模式）
+     */
+    private MediaStreamSession ensureStreamSession() {
+        MediaStreamSession session = streamSession;
+        if (session != null && !session.isClosed()) {
+            return session;
+        }
+        synchronized (this) {
+            session = streamSession;
+            if (session != null && !session.isClosed()) {
+                return session;
+            }
+            AsteriskMediaProperties.Stream stream = mediaProperties.getStream();
+            String uuid = streamSessionManager.register();
+            // AudioSocket 应用会阻塞直至连接结束，必须异步执行
+            ThreadUtil.execAsync(() -> {
+                try {
+                    exec("AudioSocket", uuid, mediaProperties.getStreamAddress());
+                } catch (Throwable e) {
+                    log.error("执行 AudioSocket 应用失败[通道={}]==>>{}", getUniqueId(), e.getMessage());
+                    streamSessionManager.fail(uuid, e);
+                }
+            });
+            try {
+                AudioSocketConnection connection = streamSessionManager.await(uuid, stream.getConnectTimeout());
+                streamSession = new MediaStreamSession(connection, getUniqueId());
+                log.info("实时媒体流已建立[通道={}]", getUniqueId());
+                return streamSession;
+            } catch (Exception e) {
+                streamSessionManager.unregister(uuid);
+                log.error("实时媒体流建立失败，回退文件模式[通道={}]==>>{}", getUniqueId(), e.getMessage());
+                return null;
+            }
+        }
+    }
+
+    /**
+     * 实时流收号
+     * <br />
+     * 播放提示音后，通过 AudioSocket 流中的 DTMF 帧接收用户按键，无文件中转。
+     *
+     * @param session 实时媒体流会话
+     * @param say     播放内容
+     * @param end     结束字符
+     * @param timeout 超时时间（毫秒），<=0 表示不超时
+     * @return 收号内容，未收到返回 null
+     */
+    private String streamReceived(MediaStreamSession session, String say, String end, long timeout) {
+        String content = null;
+        try {
+            log.info("播放收号(实时流)=={}", say);
+            realtimeData(true, StrUtil.EMPTY, say);
+            LinkedBlockingQueue<Character> digits = new LinkedBlockingQueue<>();
+            session.setDtmfListener(digits::offer);
+            try {
+                session.play(ttsClient, say, false);
+                long deadline = timeout > 0 ? System.currentTimeMillis() + timeout : Long.MAX_VALUE;
+                StringBuilder sb = new StringBuilder();
+                // 结束符为 # 时累积多位数字（对齐 getData 语义），否则首个按键即返回（对齐 getOption 语义）
+                boolean accumulate = Fc.equalsValue(end, "#");
+                while (!isHangup()) {
+                    long remaining = deadline - System.currentTimeMillis();
+                    if (remaining <= 0) {
+                        break;
+                    }
+                    Character digit = digits.poll(Math.min(remaining, 1000L), TimeUnit.MILLISECONDS);
+                    if (digit == null) {
+                        continue;
+                    }
+                    if (Fc.equalsValue(end, CharUtil.toString(digit))) {
+                        break;
+                    }
+                    sb.append(digit);
+                    if (!accumulate) {
+                        break;
+                    }
+                }
+                content = sb.length() > 0 ? sb.toString() : null;
+            } finally {
+                session.setDtmfListener(null);
+            }
+        } catch (InterruptedException e) {
+            thread.interrupt();
+            log.warn("电话挂断了...中断线程");
+        }
+
+        realtimeData(false, null, content);
+        return content;
+    }
+
+    /**
+     * 实时流录音识别：全双工音频流，TTS 播报与用户语音接收同时进行，
+     * 用户说话立即打断播报（barge-in，纯 Java 侧控制，无需 AMI），全程无磁盘文件中转。
+     *
+     * @param session         实时媒体流会话
+     * @param say             播报内容，为空代表不播放
+     * @param asrIdle         长时间无ASR
+     * @param asrNoInterrupts 识别不打断的内容
+     * @return 识别内容
+     */
+    private String streamRadio(MediaStreamSession session, String say, AsrIdle asrIdle, List<AsrNoInterrupt> asrNoInterrupts) {
+        try {
+            // 用户语音实时送入 ASR
+            AsrResult result = session.startAsr(asrClient);
+
+            // 标识是否播完了
+            AtomicBoolean isVoiceEnd = new AtomicBoolean(false);
+            // 记录停止播放时间
+            AtomicLong voiceStopTime = new AtomicLong(0);
+
+            if (Fc.notNull(asrIdle)) {
+                result.noDataReference().set(ms -> {
+                    // 已经播放完了，但是等了规定时间用户还不说话，就提示
+                    if (isVoiceEnd.get() && !result.isStarted() && voiceStopTime.get() > 0 && DateUtil.spendMs(voiceStopTime.get()) > asrIdle.idleDuration().toMillis()) {
+                        if (Fc.isNotBlank(asrIdle.idleSay())) {
+                            session.play(ttsClient, asrIdle.idleSay(), true);
+                        }
+                        // 播放一次就不用重复播了
+                        result.noDataReference().set(null);
+                    }
+                });
+            }
+
+            AtomicBoolean isSayInterrupt = new AtomicBoolean(true);
+
+            if (Fc.isNotEmpty(asrNoInterrupts)) {
+                isSayInterrupt.set(false);
+                result.dataReference().set(message -> {
+                    if (Fc.isNotBlank(message)) {
+                        // 去掉标点符号
+                        String realTimeSay = message.replaceAll("[^\\p{L}\\p{N}]", "");
+
+                        boolean isMatch = asrNoInterrupts.stream().anyMatch(asrNoInterrupt -> {
+                            if (asrNoInterrupt.isPrecise()) {
+                                return Fc.equalsValue(realTimeSay, asrNoInterrupt.say());
+                            } else {
+                                return realTimeSay.contains(asrNoInterrupt.say());
+                            }
+                        });
+
+                        if (isMatch) {
+                            // 匹配成功代表这些话不能被打断
+                            return false;
+                        } else {
+                            // 如果都不匹配，代表需要打断
+                            isSayInterrupt.set(true);
+                            return true;
+                        }
+                    }
+                    return false;
+                });
+            }
+
+            // 不播放内容就不需要监控
+            if (Fc.isNotBlank(say)) {
+                // 后台线程播放（主线程等待识别结果）
+                ThreadUtil.execute(() -> {
+                    log.info("播放内容(实时流)=={}", say);
+                    realtimeData(true, StrUtil.EMPTY, say);
+                    session.play(ttsClient, say, true);
+                    isVoiceEnd.set(true);
+                    voiceStopTime.set(System.currentTimeMillis());
+                });
+
+                // 监控线程：识别到说话立即打断播放（全双工流天然支持，无需 ControlPlayback）
+                ThreadUtil.execute(() -> {
+                    while (!isHangup() && !result.isDone() && session.isPlaying()) {
+                        if (result.isStarted() && isSayInterrupt.get()) {
+                            log.info("识别到说话了，进行停止播放==>>{}", channel.getName());
+                            session.stopPlay();
+                            break;
+                        }
+                        ThreadUtil.sleep(20);
+                    }
+                });
+            } else {
+                isVoiceEnd.set(true);
+                voiceStopTime.set(System.currentTimeMillis());
+            }
+
+            String str = result.getResult();
+            log.info("识别录音(实时流)={}", str);
+            realtimeData(false, null, str);
+            return Fc.notNull(str) ? str : "";
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("线程断了，可能是电话挂断了==>>{}", e.getMessage());
+        } catch (ExecutionException e) {
+            log.error("实时流识别异常==>>{}", ExceptionUtil.stacktraceToString(e));
+        } finally {
+            session.stopPlay();
+            session.stopAsr();
+        }
+
+        return "";
+    }
+
     public void clear() {
         agiHangupEventManager.removeAgi(getUniqueId());
+
+        // 关闭实时媒体流会话
+        if (streamSession != null) {
+            streamSession.close();
+            streamSession = null;
+        }
 
         String parentPath = StrUtil.concat(true, rootDir, getPhone(), "/voice/");
         FileUtil.del(parentPath);

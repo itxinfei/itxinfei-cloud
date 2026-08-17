@@ -706,7 +706,7 @@ public abstract class AgiSupport {
                 return streamSession;
             } catch (Exception e) {
                 streamSessionManager.unregister(uuid);
-                log.error("实时媒体流建立失败，回退文件模式[通道={}]==>>{}", getUniqueId(), e.getMessage());
+                log.error("实时媒体流建立失败，回退文件模式[通道={}]==>>{}", getUniqueId(), ExceptionUtil.stacktraceToString(e));
                 return null;
             }
         }

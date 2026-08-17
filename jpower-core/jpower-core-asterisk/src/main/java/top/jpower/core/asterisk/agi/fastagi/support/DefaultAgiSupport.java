@@ -20,7 +20,7 @@ public class DefaultAgiSupport extends AgiSupport {
     }
 
     @Override
-    protected void realtimeData(Boolean isBot, String filePath, String content) { }
+    public void realtimeData(Boolean isBot, String filePath, String content) { }
 
     /**
      * 初始化asr

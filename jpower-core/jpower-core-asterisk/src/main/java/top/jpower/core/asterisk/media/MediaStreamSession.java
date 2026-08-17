@@ -2,6 +2,7 @@ package top.jpower.core.asterisk.media;
 
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.thread.ThreadUtil;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import top.jpower.core.asterisk.audio.AsrClient;
 import top.jpower.core.asterisk.audio.AsrResult;
@@ -52,6 +53,7 @@ public class MediaStreamSession implements AutoCloseable {
     private final Object asrLock = new Object();
 
     /** 裸音频监听器（与 ASR 投喂共存，各自独立接收全量音频） */
+    @Setter
     private volatile Consumer<byte[]> rawAudioListener;
 
     /** 本会话创建的裸音频播放器（会话关闭时统一释放） */
@@ -126,18 +128,6 @@ public class MediaStreamSession implements AutoCloseable {
     }
 
     /* ==================== 裸流层：不依赖 ASR/TTS 的原始音频读写 ==================== */
-
-    /**
-     * 设置裸音频监听器，直接获取通道音频数据（无 WAV 头）
-     * <br />
-     * 数据格式：8kHz 16位线性单声道 PCM 小端，与 {@link #startAsr} 的投喂互不干扰。
-     * 同一时刻仅生效一个监听器，重复设置覆盖旧的；传 null 移除。
-     *
-     * @param listener PCM 数据块回调（运行在连接读取线程，回调内不得阻塞）
-     */
-    public void setRawAudioListener(Consumer<byte[]> listener) {
-        this.rawAudioListener = listener;
-    }
 
     /**
      * 开始捕获通道音频并写入指定流（录音/转存等场景的便捷方法）

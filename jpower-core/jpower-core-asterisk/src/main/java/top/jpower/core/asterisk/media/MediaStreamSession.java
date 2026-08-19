@@ -2,40 +2,33 @@ package top.jpower.core.asterisk.media;
 
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.thread.ThreadUtil;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import top.jpower.core.asterisk.audio.AsrClient;
-import top.jpower.core.asterisk.audio.AsrResult;
-import top.jpower.core.asterisk.audio.TtsClient;
 import top.jpower.core.asterisk.audio.WavStreamWriter;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 /**
  * 实时媒体流会话
  * <br />
- * 一通电话对应一个会话，是 {@link AudioSocketConnection} 之上的业务门面，分三层能力：
+ * 一通电话对应一个会话，是 {@link AudioSocketConnection} 之上的传输门面，
+ * 只负责原始音频流的收发与播放控制，不依赖任何 ASR/TTS 客户端：
  * <ul>
- *   <li><b>裸流层（不依赖任何客户端）</b>：
- *       收听用 {@link #setRawAudioListener} / {@link #capture} 直接获取 8kHz 16位线性 PCM，
- *       推送用 {@link #createPlayer} 把外部音频源（如端到端大模型输出）实时送入通道，
- *       适用于录音、转存、对接第三方实时语音模型等自定义场景</li>
- *   <li><b>播放端</b>：{@link #play} 将 TTS 实时合成的 PCM 经重采样、20ms 分帧、节奏控制后推送到 Asterisk，
- *       替代"WAV 落盘 + streamFile/Playback"</li>
- *   <li><b>收听端</b>：{@link #startAsr} 将用户语音经 WAV 封装后管道送入 ASR 引擎，
- *       替代"MixMonitor 落盘 + 文件读取"</li>
+ *   <li><b>收听</b>：{@link #addRawAudioListener} / {@link #capture} 直接获取 8kHz 16位线性 PCM，
+ *       多个监听器可同时挂载，用于 ASR 投喂、录音、转存、对接第三方实时语音模型等</li>
+ *   <li><b>推送</b>：{@link #pump} 将任意来源的 PCM 流经重采样、20ms 分帧、节奏控制后推送到 Asterisk；
+ *       {@link #createPlayer} 提供异步队列式播放器，供外部音频源（如端到端大模型输出）写入</li>
  * </ul>
  * <br />
- * <b>背压控制</b>：TTS → 有界管道 → 发送线程，一旦网络发送变慢，管道写满自然反压到 TTS 合成线程，
- * 不会造成内存无限增长。
+ * <b>背压控制</b>：调用方以有界管道衔接音频源与 {@link #pump}，网络发送变慢时管道写满，
+ * 自然反压到音频源线程，不会造成内存无限增长。
  * <br />
  * <b>打断控制</b>：全双工流天然支持，调用 {@link #stopPlay()} 即停止向通道推送音频，无需 AMI 干预。
  *
@@ -48,13 +41,8 @@ public class MediaStreamSession implements AutoCloseable {
     private final String uniqueId;
     private final AtomicBoolean closed = new AtomicBoolean(false);
 
-    /** ASR 写入端（连接读取线程写入，业务线程关闭） */
-    private WavStreamWriter asrWriter;
-    private final Object asrLock = new Object();
-
-    /** 裸音频监听器（与 ASR 投喂共存，各自独立接收全量音频） */
-    @Setter
-    private volatile Consumer<byte[]> rawAudioListener;
+    /** 裸音频监听器（可同时挂载多个，各自独立接收全量音频） */
+    private final List<Consumer<byte[]>> rawAudioListeners = new CopyOnWriteArrayList<>();
 
     /** 本会话创建的裸音频播放器（会话关闭时统一释放） */
     private final List<MediaStreamPlayer> players = new CopyOnWriteArrayList<>();
@@ -69,65 +57,37 @@ public class MediaStreamSession implements AutoCloseable {
         connection.setCloseListener(this::onConnectionClosed);
     }
 
-    /* ==================== 收听端：通道音频 → ASR ==================== */
-
-    /**
-     * 开始向 ASR 引擎实时投喂用户语音
-     * <br />
-     * 数据格式为 WAV（头 + 8kHz 16位线性 PCM），与 MixMonitor 录音文件一致，
-     * 现有 AsrClient 实现无需任何改动。
-     *
-     * @param asrClient ASR 客户端
-     * @return ASR 异步结果句柄
-     */
-    public AsrResult startAsr(AsrClient asrClient) throws InterruptedException {
-        stopAsr();
-        PipedOutputStream pipeOut = new PipedOutputStream();
-        PipedInputStream pipeIn;
-        try {
-            pipeIn = new PipedInputStream(pipeOut, 512 * 1024);
-        } catch (IOException e) {
-            throw new IllegalStateException("创建 ASR 管道失败", e);
-        }
-        synchronized (asrLock) {
-            try {
-                asrWriter = new WavStreamWriter(pipeOut, AudioSocketProtocol.SAMPLE_RATE, 1, 16);
-            } catch (IOException e) {
-                throw new IllegalStateException("写入 WAV 头失败", e);
-            }
-        }
-        AsrResult result = asrClient.process(pipeIn);
-        // 识别完成后主动关闭写入端，让 ASR 侧收到 EOF
-        result.future().whenComplete((r, t) -> stopAsr());
-        return result;
-    }
+    /* ==================== 收听端：通道音频分发 ==================== */
 
     private void onAudio(byte[] pcm) {
-        // 1、ASR 投喂
-        WavStreamWriter writer;
-        synchronized (asrLock) {
-            writer = asrWriter;
-        }
-        if (writer != null) {
+        for (Consumer<byte[]> listener : rawAudioListeners) {
             try {
-                writer.write(pcm);
-            } catch (IOException e) {
-                // ASR 侧已关闭管道（识别结束），停止投喂
-                stopAsr();
-            }
-        }
-        // 2、裸音频监听器（业务自定义处理：录音、转存、送第三方模型等）
-        Consumer<byte[]> rawListener = rawAudioListener;
-        if (rawListener != null) {
-            try {
-                rawListener.accept(pcm);
+                listener.accept(pcm);
             } catch (Exception e) {
                 log.warn("裸音频监听器处理异常[通道={}]==>>{}", uniqueId, e.getMessage());
             }
         }
     }
 
-    /* ==================== 裸流层：不依赖 ASR/TTS 的原始音频读写 ==================== */
+    /**
+     * 挂载裸音频监听器（支持多个并存）
+     *
+     * @param listener 监听器，接收 8kHz 16位线性 PCM 帧
+     */
+    public void addRawAudioListener(Consumer<byte[]> listener) {
+        if (listener != null) {
+            rawAudioListeners.add(listener);
+        }
+    }
+
+    /**
+     * 移除裸音频监听器
+     *
+     * @param listener 要移除的监听器
+     */
+    public void removeRawAudioListener(Consumer<byte[]> listener) {
+        rawAudioListeners.remove(listener);
+    }
 
     /**
      * 开始捕获通道音频并写入指定流（录音/转存等场景的便捷方法）
@@ -144,7 +104,8 @@ public class MediaStreamSession implements AutoCloseable {
                 throw new IllegalStateException("写入 WAV 头失败", e);
             }
         }
-        setRawAudioListener(pcm -> {
+        AtomicReference<Consumer<byte[]>> ref = new AtomicReference<>();
+        Consumer<byte[]> listener = pcm -> {
             try {
                 synchronized (out) {
                     out.write(pcm);
@@ -152,20 +113,50 @@ public class MediaStreamSession implements AutoCloseable {
                 }
             } catch (IOException e) {
                 log.warn("音频捕获写入失败[通道={}]==>>{}", uniqueId, e.getMessage());
-                setRawAudioListener(null);
+                removeRawAudioListener(ref.get());
             }
-        });
+        };
+        ref.set(listener);
+        addRawAudioListener(listener);
         return () -> {
-            setRawAudioListener(null);
+            removeRawAudioListener(listener);
             IoUtil.close(out);
         };
+    }
+
+    /* ==================== 推送端：PCM 流 → 通道 ==================== */
+
+    /**
+     * 将 PCM 音频流实时推送到通道（阻塞方法，直到流读完、被打断或连接关闭）
+     * <br />
+     * 同一会话内串行播放：若已有播放正在进行，会先打断旧的再播新的。
+     * 音频源（如 TTS 合成）应由调用方通过有界管道与本方法衔接，以获得背压控制。
+     *
+     * @param pcmInput       PCM 音频输入流，读完（EOF）即播放结束
+     * @param sourceSampleRate 源音频采样率（Hz）
+     * @param interruptible  是否允许外部打断（为 true 时可通过 {@link #stopPlay()} 打断）
+     */
+    public synchronized void pump(InputStream pcmInput, int sourceSampleRate, boolean interruptible) {
+        if (isClosed()) {
+            return;
+        }
+        stopPlay();
+        AtomicBoolean stopFlag = new AtomicBoolean(false);
+        playStopFlag = stopFlag;
+        try {
+            pumpToChannel(pcmInput, sourceSampleRate, stopFlag);
+        } finally {
+            if (playStopFlag == stopFlag) {
+                playStopFlag = null;
+            }
+        }
     }
 
     /**
      * 创建裸音频播放器（异步队列式，默认缓冲上限 {@value MediaStreamPlayer#DEFAULT_MAX_BUFFER_MS}ms）
      * <br />
-     * 用于不经过 TtsClient 的推送场景：外部音频源通过 {@link MediaStreamPlayer#write(byte[])}
-     * 非阻塞写入任意采样率的 PCM，框架负责重采样、分帧与实时节奏控制。
+     * 用于外部音频源通过 {@link MediaStreamPlayer#write(byte[])} 非阻塞写入任意采样率的 PCM，
+     * 框架负责重采样、分帧与实时节奏控制。
      *
      * @param sourceSampleRate 源音频采样率（如大模型输出的 24000）
      * @return 播放器，会话关闭时自动停止
@@ -189,55 +180,9 @@ public class MediaStreamSession implements AutoCloseable {
     }
 
     /**
-     * 停止向 ASR 投喂音频（向 ASR 侧发送 EOF）
+     * 从 PCM 输入流读取 → 重采样 → 20ms 分帧 → 按实时节奏发送到通道
      */
-    public void stopAsr() {
-        synchronized (asrLock) {
-            if (asrWriter != null) {
-                IoUtil.close(asrWriter);
-                asrWriter = null;
-            }
-        }
-    }
-
-    /* ==================== 播放端：TTS → 通道 ==================== */
-
-    /**
-     * 实时播放 TTS 语音（阻塞方法，直到播放完成、被打断或连接关闭）
-     * <br />
-     * 同一会话内串行播放：若已有播放正在进行，会先打断旧的再播新的。
-     *
-     * @param ttsClient     TTS 客户端
-     * @param say           播放文本
-     * @param interruptible 是否允许外部打断（为 true 时可通过 {@link #stopPlay()} 打断）
-     */
-    public synchronized void play(TtsClient ttsClient, String say, boolean interruptible) {
-        if (isClosed()) {
-            return;
-        }
-        stopPlay();
-        AtomicBoolean stopFlag = new AtomicBoolean(false);
-        playStopFlag = stopFlag;
-        try {
-            PipedOutputStream ttsOut = new PipedOutputStream();
-            // 先连接管道再启动合成，避免同步写入的 TTS 实现撑满默认管道而阻塞
-            PipedInputStream ttsIn = new PipedInputStream(ttsOut, 256 * 1024);
-            // TTS 实现类在独立线程中向管道写入 PCM，框架负责消费
-            ttsClient.process(say, ttsOut);
-            pumpToChannel(ttsIn, ttsClient.getSampleRate(), stopFlag);
-        } catch (IOException e) {
-            log.error("实时流播放失败[播放内容={}, 通道={}]==>>{}", say, uniqueId, e.getMessage());
-        } finally {
-            if (playStopFlag == stopFlag) {
-                playStopFlag = null;
-            }
-        }
-    }
-
-    /**
-     * 从 TTS 管道读取 → 重采样 → 20ms 分帧 → 按实时节奏发送到通道
-     */
-    private void pumpToChannel(PipedInputStream ttsIn, int sampleRate, AtomicBoolean stopFlag) {
+    private void pumpToChannel(InputStream pcmInput, int sampleRate, AtomicBoolean stopFlag) {
         PcmResampler resampler = new PcmResampler(sampleRate, AudioSocketProtocol.SAMPLE_RATE);
         byte[] readBuf = new byte[4096];
         byte[] acc = new byte[AudioSocketProtocol.FRAME_BYTES];
@@ -245,12 +190,12 @@ public class MediaStreamSession implements AutoCloseable {
         long nextSendTime = System.currentTimeMillis();
         try {
             int len;
-            while ((len = ttsIn.read(readBuf)) != -1) {
+            while ((len = pcmInput.read(readBuf)) != -1) {
                 byte[] pcm = resampler.process(readBuf, 0, len);
                 int off = 0;
                 while (off < pcm.length) {
                     if (stopFlag.get() || connection.isClosed()) {
-                        drain(ttsIn);
+                        drain(pcmInput);
                         return;
                     }
                     int n = Math.min(AudioSocketProtocol.FRAME_BYTES - accLen, pcm.length - off);
@@ -293,10 +238,10 @@ public class MediaStreamSession implements AutoCloseable {
     }
 
     /**
-     * 打断或连接关闭后，静默排空 TTS 管道，
-     * 让 TTS 合成线程能正常写完并退出，避免管道写满导致其阻塞或抛出 Broken pipe
+     * 打断或连接关闭后，静默排空输入流，
+     * 让音频源线程能正常写完并退出，避免管道写满导致其阻塞或抛出 Broken pipe
      */
-    private void drain(PipedInputStream in) {
+    private void drain(InputStream in) {
         byte[] buf = new byte[4096];
         try {
             // 连接已关闭时无需再排空，立即退出释放播放线程
@@ -328,7 +273,7 @@ public class MediaStreamSession implements AutoCloseable {
     /* ==================== DTMF ==================== */
 
     /**
-     * 设置 DTMF 按键监听器（实时流模式下收号使用）
+     * 设置 DTMF 按键监听器（收号使用）
      */
     public void setDtmfListener(Consumer<Character> listener) {
         connection.setDtmfListener(listener);
@@ -354,11 +299,10 @@ public class MediaStreamSession implements AutoCloseable {
             return;
         }
         stopPlay();
-        stopAsr();
-        // 释放所有裸音频播放器
+        // 释放所有裸音频播放器与监听器
         players.forEach(MediaStreamPlayer::stop);
         players.clear();
-        rawAudioListener = null;
+        rawAudioListeners.clear();
         if (sendTerminate) {
             connection.sendTerminate();
         }

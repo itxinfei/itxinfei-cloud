@@ -10,7 +10,7 @@ import java.io.OutputStream;
  * <b>职责划分：</b>
  * <ul>
  *   <li>实现类：音频合成 → 写入 OutputStream → 通过 startLatch 通知框架数据已就绪 → 完成时关闭 OutputStream</li>
- *   <li>框架层：创建文件/目录 → 创建 WavWriter → 提供 PipedOutputStream → 读取管道并写入文件</li>
+ *   <li>框架层：提供输出流（播放管道/缓冲） → 消费 PCM 数据（重采样、分帧、实时推送到通道）</li>
  * </ul>
  */
 public interface TtsClient extends AutoCloseable {

@@ -23,15 +23,6 @@ public class AsteriskMediaProperties {
     @Data
     public static class Stream {
         /**
-         * 是否启用实时媒体流模式（AudioSocket）
-         * <br />
-         * 启用后 AGI 的播放/收听将从"文件中转"模式切换为"实时流传输"模式：
-         * TTS 音频直接推送到 Asterisk 播放，用户语音直接送入 ASR，全程无磁盘文件中转。
-         * <br />
-         * 依赖 Asterisk 18+ 的 app_audiosocket / res_audiosocket 模块
-         */
-        private boolean enabled = true;
-        /**
          * 向 Asterisk 声明的 AudioSocket 服务地址（Asterisk 服务器必须能访问到该地址），
          * 为空时自动获取本机IP；Asterisk 与应用不在同一台机器时必须显式配置
          */

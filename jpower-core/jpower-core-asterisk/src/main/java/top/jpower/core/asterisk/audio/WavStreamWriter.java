@@ -8,7 +8,6 @@ import java.nio.ByteOrder;
 /**
  * WAV 流式写入器
  * <br/>
- * 与 {@link WavWriter} 的差别在于输出目标是任意 {@link OutputStream} 而非文件：
  * 先写入占位 WAV 头（data size = 0x7FFFFFFF），随后流式追加 PCM 数据，
  * 读取方（如 ASR 引擎）读到 EOF 为止，无需回写真实长度。
  * <br/>

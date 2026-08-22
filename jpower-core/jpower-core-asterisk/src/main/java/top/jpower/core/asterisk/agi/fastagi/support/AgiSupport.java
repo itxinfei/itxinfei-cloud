@@ -17,6 +17,7 @@ import org.asteriskjava.fastagi.AgiRequest;
 import top.jpower.core.asterisk.audio.AsrClient;
 import top.jpower.core.asterisk.audio.AsrResult;
 import top.jpower.core.asterisk.audio.TtsClient;
+import top.jpower.core.asterisk.audio.TtsResult;
 import top.jpower.core.asterisk.audio.WavStreamWriter;
 import top.jpower.core.asterisk.dto.AsrIdle;
 import top.jpower.core.asterisk.dto.AsrNoInterrupt;
@@ -43,7 +44,7 @@ import java.util.function.Consumer;
 /**
  * AGI 业务支撑基类
  * <br />
- * 所有音频交互均通过 AudioSocket 实时媒体流完成，全双工传输，无磁盘文件中转：
+ * 所有音频交互均通过 AudioSocket 实时媒体流完成，全双工传输：
  * <ul>
  *   <li>播放：{@link #streamFile} / {@link #playback} 由 TTS 实时合成 PCM 推送到 Asterisk</li>
  *   <li>识别：{@link #radio} 将用户语音实时送入 ASR，支持说话打断播报</li>
@@ -475,7 +476,10 @@ public abstract class AgiSupport {
             // 合成线程同时写入播放管道与 PCM 缓冲：管道供实时推送（背压控制），缓冲供实时反馈
             ThreadUtil.execute(() -> {
                 try {
-                    ttsClient.process(say, new TeeOutputStream(pipeOut, pcmBuffer));
+                    TtsResult result = ttsClient.process(say, new TeeOutputStream(pipeOut, pcmBuffer));
+                    if (result != null && result.future() != null) {
+                        result.future().join();
+                    }
                 } catch (Exception e) {
                     log.error("TTS 合成异常[播放内容={}]==>>{}", say, e.getMessage());
                 } finally {

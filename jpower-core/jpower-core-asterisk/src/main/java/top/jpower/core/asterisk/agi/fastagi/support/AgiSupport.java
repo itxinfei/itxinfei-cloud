@@ -26,6 +26,7 @@ import top.jpower.core.asterisk.media.AudioSocketProtocol;
 import top.jpower.core.asterisk.media.AudioSocketSessionManager;
 import top.jpower.core.asterisk.media.MediaStreamSession;
 import top.jpower.core.asterisk.properties.AsteriskMediaProperties;
+import top.jpower.core.util.constants.StringPool;
 import top.jpower.core.util.utils.Fc;
 
 import java.io.ByteArrayOutputStream;
@@ -462,17 +463,18 @@ public abstract class AgiSupport {
      * @return 合成的语音 PCM（8kHz 16位线性），合成失败返回 null
      */
     private byte[] playVoice(MediaStreamSession session, String say, boolean interruptible) {
+        if (ttsClient == null) {
+            log.error("TTS 合成失败，TTS 客户端为空不可用[播放内容={}]，请检查TTS初始化程序", say);
+            return null;
+        }
+
         // 缓冲不随流关闭而失效，保证合成结果可完整回传
-        ByteArrayOutputStream pcmBuffer = new ByteArrayOutputStream() {
-            @Override
-            public void close() {
-                // 缓冲数据需保留给实时反馈，不执行关闭清理
-            }
-        };
+        ByteArrayOutputStream pcmBuffer = new ByteArrayOutputStream();
+        PipedInputStream pipeIn = null;
         try {
             PipedOutputStream pipeOut = new PipedOutputStream();
             // 先连接管道再启动合成，避免同步写入的实现撑满默认管道而阻塞
-            PipedInputStream pipeIn = new PipedInputStream(pipeOut, 1024 * 1024);
+            pipeIn = new PipedInputStream(pipeOut, 1024 * 1024);
             // 合成线程同时写入播放管道与 PCM 缓冲：管道供实时推送（背压控制），缓冲供实时反馈
             ThreadUtil.execute(() -> {
                 try {
@@ -490,6 +492,8 @@ public abstract class AgiSupport {
         } catch (IOException e) {
             log.error("播放语音失败[播放内容={}]==>>{}", say, e.getMessage());
             return null;
+        } finally {
+            IoUtil.close(pipeIn);
         }
         return pcmBuffer.toByteArray();
     }
@@ -504,6 +508,10 @@ public abstract class AgiSupport {
      * @return ASR 异步结果句柄
      */
     private AsrResult startRecognize(MediaStreamSession session) throws InterruptedException {
+        if (asrClient == null) {
+            log.error("ASR 识别失败，ASR 客户端为空不可用，请检查ASR初始化程序");
+            return null;
+        }
         stopAsr(session);
         PipedOutputStream pipeOut = new PipedOutputStream();
         PipedInputStream pipeIn;
@@ -596,7 +604,7 @@ public abstract class AgiSupport {
                         break;
                     }
                 }
-                content = sb.length() > 0 ? sb.toString() : null;
+                content = !sb.isEmpty() ? sb.toString() : null;
             } finally {
                 session.setDtmfListener(null);
             }
@@ -627,6 +635,10 @@ public abstract class AgiSupport {
         try {
             // 用户语音实时送入 ASR
             AsrResult result = startRecognize(session);
+            if (result == null) {
+                log.error("ASR返回结果为空，请检查ASR初始化程序");
+                return StringPool.EMPTY;
+            }
 
             // 标识是否播完了
             AtomicBoolean isVoiceEnd = new AtomicBoolean(false);
@@ -730,8 +742,12 @@ public abstract class AgiSupport {
             streamSession = null;
         }
 
-        ttsClient.close();
-        asrClient.close();
+        if (ttsClient != null) {
+            ttsClient.close();
+        }
+        if (asrClient != null) {
+            asrClient.close();
+        }
     }
 
     /**

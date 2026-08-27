@@ -11,14 +11,8 @@ import lombok.SneakyThrows;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
 import org.asteriskjava.fastagi.AgiChannel;
-import org.asteriskjava.fastagi.AgiException;
-import org.asteriskjava.fastagi.AgiHangupException;
 import org.asteriskjava.fastagi.AgiRequest;
-import top.jpower.core.asterisk.audio.AsrClient;
-import top.jpower.core.asterisk.audio.AsrResult;
-import top.jpower.core.asterisk.audio.TtsClient;
-import top.jpower.core.asterisk.audio.TtsResult;
-import top.jpower.core.asterisk.audio.WavStreamWriter;
+import top.jpower.core.asterisk.audio.*;
 import top.jpower.core.asterisk.dto.AsrIdle;
 import top.jpower.core.asterisk.dto.AsrNoInterrupt;
 import top.jpower.core.asterisk.media.AudioSocketConnection;
@@ -29,11 +23,7 @@ import top.jpower.core.asterisk.properties.AsteriskMediaProperties;
 import top.jpower.core.util.constants.StringPool;
 import top.jpower.core.util.utils.Fc;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.OutputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
+import java.io.*;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -47,7 +37,7 @@ import java.util.function.Consumer;
  * <br />
  * 所有音频交互均通过 AudioSocket 实时媒体流完成，全双工传输：
  * <ul>
- *   <li>播放：{@link #streamFile} / {@link #playback} 由 TTS 实时合成 PCM 推送到 Asterisk</li>
+ *   <li>播放：{@link #playback} 由 TTS 实时合成 PCM 推送到 Asterisk</li>
  *   <li>识别：{@link #radio} 将用户语音实时送入 ASR，支持说话打断播报</li>
  *   <li>收号：{@link #received} 通过媒体流中的 DTMF 帧接收用户按键</li>
  *   <li>裸流：{@link #streamSession} 提供原始音频读写，用于自定义录音、转存、对接第三方实时语音模型等</li>
@@ -196,30 +186,38 @@ public abstract class AgiSupport {
         return channel.exec(application, options);
     }
 
-    public void playMusicOnHold() throws AgiHangupException {
-        try {
-            channel.playMusicOnHold();
-        } catch (AgiHangupException e){
-            throw e;
-        } catch (AgiException e){
-            log.error("播放音乐失败==={}", ExceptionUtil.stacktraceToString(e));
-        }
-    }
-
-    public void playMusicOnHold(String musicOnHoldClass) throws AgiHangupException {
-        try {
-            channel.playMusicOnHold(musicOnHoldClass);
-        } catch (AgiHangupException e){
-            throw e;
-        } catch (AgiException e){
-            log.error("播放音乐失败==={}", ExceptionUtil.stacktraceToString(e));
-        }
-    }
-
-    @SneakyThrows
-    public void stopMusicOnHold() {
-        channel.stopMusicOnHold();
-    }
+//    public void playMusicOnHold() throws AgiHangupException {
+//        try {
+//            if (streamSession != null && !streamSession.isClosed()) {
+//                log.info("播放音乐保持，先行释放实时流会话[通道={}]", getUniqueId());
+//                streamSession.close();
+//            }
+//            channel.playMusicOnHold();
+//        } catch (AgiHangupException e){
+//            throw e;
+//        } catch (AgiException e){
+//            log.error("播放音乐失败==={}", ExceptionUtil.stacktraceToString(e));
+//        }
+//    }
+//
+//    public void playMusicOnHold(String musicOnHoldClass) throws AgiHangupException {
+//        try {
+//            if (streamSession != null && !streamSession.isClosed()) {
+//                log.info("播放音乐保持，先行释放实时流会话[通道={}]", getUniqueId());
+//                streamSession.close();
+//            }
+//            channel.playMusicOnHold(musicOnHoldClass);
+//        } catch (AgiHangupException e){
+//            throw e;
+//        } catch (AgiException e){
+//            log.error("播放音乐失败==={}", ExceptionUtil.stacktraceToString(e));
+//        }
+//    }
+//
+//    @SneakyThrows
+//    public void stopMusicOnHold() {
+//        channel.stopMusicOnHold();
+//    }
 
     @SneakyThrows
     public void setVariable(String name, String value) {
@@ -231,51 +229,51 @@ public abstract class AgiSupport {
         return channel.getVariable(name);
     }
 
-    /**
-     * 播放通知语音
-     *
-     * @param say 播放内容
-     */
-    public void streamFile(String say) {
-        streamFile(say, false);
-    }
-
-    /**
-     * 播放通知语音
-     *
-     * @param say         播放内容
-     * @param isInterrupt 是否允许用户按键打断
-     */
-    public void streamFile(String say, boolean isInterrupt) {
-        streamFile(say, isInterrupt, true);
-    }
-
-    /**
-     * 播放通知语音（阻塞方法，直到播放完成或被打断）
-     *
-     * @param say         播放内容
-     * @param isInterrupt 是否允许用户按键打断（播放期间用户按下任意键即停止播放）
-     * @param isSaveFile  流式传输不产生文件，该参数不生效
-     */
-    public void streamFile(String say, boolean isInterrupt, boolean isSaveFile) {
-        MediaStreamSession session = ensureStreamSession();
-        if (session == null) {
-            log.error("播放通知失败，媒体流会话不可用[通道={}]=={}", getUniqueId(), say);
-            return;
-        }
-        log.info("播放通知=={}", say);
-        if (isInterrupt) {
-            // 播放期间监听按键，按下任意键立即打断播放
-            session.setDtmfListener(digit -> session.stopPlay());
-            try {
-                realtimeData(true, playVoice(session, say, true), say);
-            } finally {
-                session.setDtmfListener(null);
-            }
-        } else {
-            realtimeData(true, playVoice(session, say, false), say);
-        }
-    }
+//    /**
+//     * 播放通知语音
+//     *
+//     * @param say 播放内容
+//     */
+//    public void streamFile(String say) {
+//        streamFile(say, false);
+//    }
+//
+//    /**
+//     * 播放通知语音
+//     *
+//     * @param say         播放内容
+//     * @param isInterrupt 是否允许用户按键打断
+//     */
+//    public void streamFile(String say, boolean isInterrupt) {
+//        streamFile(say, isInterrupt, true);
+//    }
+//
+//    /**
+//     * 播放通知语音（阻塞方法，直到播放完成或被打断）
+//     *
+//     * @param say         播放内容
+//     * @param isInterrupt 是否允许用户按键打断（播放期间用户按下任意键即停止播放）
+//     * @param isSaveFile  流式传输不产生文件，该参数不生效
+//     */
+//    public void streamFile(String say, boolean isInterrupt, boolean isSaveFile) {
+//        MediaStreamSession session = ensureStreamSession();
+//        if (session == null) {
+//            log.error("播放通知失败，媒体流会话不可用[通道={}]=={}", getUniqueId(), say);
+//            return;
+//        }
+//        log.info("播放通知=={}", say);
+//        if (isInterrupt) {
+//            // 播放期间监听按键，按下任意键立即打断播放
+//            session.setDtmfListener(digit -> session.stopPlay());
+//            try {
+//                realtimeData(true, playVoice(session, say, true), say);
+//            } finally {
+//                session.setDtmfListener(null);
+//            }
+//        } else {
+//            realtimeData(true, playVoice(session, say, false), say);
+//        }
+//    }
 
     /**
      * 播放语音
@@ -394,7 +392,7 @@ public abstract class AgiSupport {
     /**
      * 获取实时媒体流会话（懒建立，同一通话内复用）
      * <br />
-     * TTS 播放与 ASR 识别已由本类的 {@link #streamFile} / {@link #playback} / {@link #received} / {@link #radio}
+     * TTS 播放与 ASR 识别已由本类的 {@link #playback} / {@link #received} / {@link #radio}
      * 统一封装，业务方拿到会话后用于裸音频流操作：
      * <ul>
      *   <li>获取通道音频：{@link MediaStreamSession#addRawAudioListener} / {@link MediaStreamSession#capture}</li>

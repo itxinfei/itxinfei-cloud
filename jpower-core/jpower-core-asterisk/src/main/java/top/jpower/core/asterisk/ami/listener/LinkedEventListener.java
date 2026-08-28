@@ -106,9 +106,6 @@ public class LinkedEventListener extends EventAbstractListener {
                 }
             }
             COUNTERS.remove(eventKey);
-            log.debug("为 linkedID 缓存事件：{}", linkedId);
-        } else {
-            log.debug("事件由一名监听器处理，剩余： {}", remaining);
         }
     }
 

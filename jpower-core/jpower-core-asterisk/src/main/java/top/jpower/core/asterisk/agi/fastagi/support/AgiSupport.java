@@ -168,6 +168,10 @@ public abstract class AgiSupport {
 
     @SneakyThrows
     public void hangup() {
+        if (streamSession != null && !streamSession.isClosed()) {
+            log.info("先行释放实时流会话[通道={}]", getUniqueId());
+            streamSession.close();
+        }
         isBotHuang = Boolean.TRUE;
         channel.hangup();
     }
@@ -178,11 +182,20 @@ public abstract class AgiSupport {
 
     @SneakyThrows
     public int exec(String application) {
+        if (streamSession != null && !streamSession.isClosed()) {
+            log.info("先行释放实时流会话[通道={}]", getUniqueId());
+            streamSession.close();
+        }
         return channel.exec(application);
     }
 
     @SneakyThrows
     public int exec(String application, String... options) {
+        if (streamSession != null && !streamSession.isClosed()) {
+            log.info("先行释放实时流会话[通道={}]", getUniqueId());
+            streamSession.close();
+        }
+
         return channel.exec(application, options);
     }
 
@@ -221,76 +234,20 @@ public abstract class AgiSupport {
 
     @SneakyThrows
     public void setVariable(String name, String value) {
+        if (streamSession != null && !streamSession.isClosed()) {
+            log.info("先行释放实时流会话[通道={}]", getUniqueId());
+            streamSession.close();
+        }
         channel.setVariable(name, value);
     }
 
     @SneakyThrows
     public String getVariable(String name) {
-        return channel.getVariable(name);
-    }
-
-//    /**
-//     * 播放通知语音
-//     *
-//     * @param say 播放内容
-//     */
-//    public void streamFile(String say) {
-//        streamFile(say, false);
-//    }
-//
-//    /**
-//     * 播放通知语音
-//     *
-//     * @param say         播放内容
-//     * @param isInterrupt 是否允许用户按键打断
-//     */
-//    public void streamFile(String say, boolean isInterrupt) {
-//        streamFile(say, isInterrupt, true);
-//    }
-//
-//    /**
-//     * 播放通知语音（阻塞方法，直到播放完成或被打断）
-//     *
-//     * @param say         播放内容
-//     * @param isInterrupt 是否允许用户按键打断（播放期间用户按下任意键即停止播放）
-//     * @param isSaveFile  流式传输不产生文件，该参数不生效
-//     */
-//    public void streamFile(String say, boolean isInterrupt, boolean isSaveFile) {
-//        MediaStreamSession session = ensureStreamSession();
-//        if (session == null) {
-//            log.error("播放通知失败，媒体流会话不可用[通道={}]=={}", getUniqueId(), say);
-//            return;
-//        }
-//        log.info("播放通知=={}", say);
-//        if (isInterrupt) {
-//            // 播放期间监听按键，按下任意键立即打断播放
-//            session.setDtmfListener(digit -> session.stopPlay());
-//            try {
-//                realtimeData(true, playVoice(session, say, true), say);
-//            } finally {
-//                session.setDtmfListener(null);
-//            }
-//        } else {
-//            realtimeData(true, playVoice(session, say, false), say);
-//        }
-//    }
-
-    /**
-     * 播放语音
-     * <br />
-     * 可以通过 {@link #stopPlay()} 进行停止
-     *
-     * @param say        播放内容
-     * @param isSaveFile 流式传输不产生文件，该参数不生效
-     */
-    public void playback(String say, boolean isSaveFile) {
-        MediaStreamSession session = ensureStreamSession();
-        if (session == null) {
-            log.error("播放失败，媒体流会话不可用[通道={}]=={}", getUniqueId(), say);
-            return;
+        if (streamSession != null && !streamSession.isClosed()) {
+            log.info("先行释放实时流会话[通道={}]", getUniqueId());
+            streamSession.close();
         }
-        log.info("播放内容=={}", say);
-        realtimeData(true, playVoice(session, say, true), say);
+        return channel.getVariable(name);
     }
 
     /**
@@ -301,7 +258,13 @@ public abstract class AgiSupport {
      * @param say 播放内容
      */
     public void playback(String say) {
-        playback(say, false);
+        MediaStreamSession session = ensureStreamSession();
+        if (session == null) {
+            log.error("播放失败，媒体流会话不可用[通道={}]=={}", getUniqueId(), say);
+            return;
+        }
+        log.info("播放内容=={}", say);
+        realtimeData(true, playVoice(session, say, true), say);
     }
 
     /**
@@ -314,12 +277,8 @@ public abstract class AgiSupport {
         }
     }
 
-    public String received(String say, String end, boolean isSaveFile) {
-        return received(say, end, isSaveFile, -1L);
-    }
-
     public String received(String say, String end) {
-        return received(say, end, false);
+        return received(say, end, -1);
     }
 
     /**
@@ -329,11 +288,10 @@ public abstract class AgiSupport {
      *
      * @param say        播放内容
      * @param end        结束字符
-     * @param isSaveFile 流式传输不产生文件，该参数不生效
      * @param timeout    超时时间
      * @return 收号内容
      */
-    public String received(String say, String end, boolean isSaveFile, long timeout) {
+    public String received(String say, String end, long timeout) {
         MediaStreamSession session = ensureStreamSession();
         if (session == null) {
             log.error("收号失败，媒体流会话不可用[通道={}]=={}", getUniqueId(), say);
@@ -348,23 +306,20 @@ public abstract class AgiSupport {
      * @return 录音内容
      */
     public String radio() {
-        return radio(null, false, null, null);
+        return radio(null, null, null);
     }
 
     public String radio(String say) {
-        return radio(say, false, null, null);
+        return radio(say, null, null);
     }
 
-    public String radio(String say, boolean isSaveFile) {
-        return radio(say, isSaveFile, null, null);
+
+    public String radio(String say, AsrIdle asrIdle) {
+        return radio(say, asrIdle, null);
     }
 
-    public String radio(String say, boolean isSaveFile, AsrIdle asrIdle) {
-        return radio(say, isSaveFile, asrIdle, null);
-    }
-
-    public String radio(String say, boolean isSaveFile, List<AsrNoInterrupt> asrNoInterrupts) {
-        return radio(say, isSaveFile, null, asrNoInterrupts);
+    public String radio(String say, List<AsrNoInterrupt> asrNoInterrupts) {
+        return radio(say, null, asrNoInterrupts);
     }
 
     /**
@@ -375,12 +330,11 @@ public abstract class AgiSupport {
      * 用户语音经媒体流实时送入 ASR，说话即打断播报，全程全双工传输
      *
      * @param say             播报内容,为空代表不播放
-     * @param isSaveFile      流式传输不产生文件，该参数不生效
      * @param asrIdle         长时间无ASR
      * @param asrNoInterrupts 识别不打断的内容
      * @return 录音内容
      */
-    public synchronized String radio(String say, boolean isSaveFile, AsrIdle asrIdle, List<AsrNoInterrupt> asrNoInterrupts) {
+    public synchronized String radio(String say, AsrIdle asrIdle, List<AsrNoInterrupt> asrNoInterrupts) {
         MediaStreamSession session = ensureStreamSession();
         if (session == null) {
             log.error("录音识别失败，媒体流会话不可用[通道={}]", getUniqueId());

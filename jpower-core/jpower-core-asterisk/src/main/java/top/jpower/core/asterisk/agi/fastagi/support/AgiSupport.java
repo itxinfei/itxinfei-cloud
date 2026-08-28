@@ -130,7 +130,7 @@ public abstract class AgiSupport {
     }
 
     public String getPhone() {
-        return Fc.equalsValue(getCallType(), 2) ? request.getCallerIdNumber() : request.getRequest().get("callerid");
+        return Fc.toStr(request.getDnid(), request.getCallerIdNumber());
     }
 
     public String getUniqueId() {

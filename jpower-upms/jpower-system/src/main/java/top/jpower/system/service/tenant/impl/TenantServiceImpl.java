@@ -87,13 +87,16 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
 	public boolean removeByIds(List<Long> ids) {
 		CacheUtil.clear(CacheNames.TENANT_KEY);
 
-		List<String> tenantCodes = tenantDao.listTenantCode();
+		List<String> tenantCodes = tenantDao.listTenantCodeInIds(ids);
 
-		orgDao.remove(Wrappers.getQueryWrapper().in(CoreOrg::getTenantCode, tenantCodes));
-		roleDao.remove(Wrappers.getQueryWrapper().in(CoreOrg::getTenantCode, tenantCodes));
-		roleFunctionDao.remove(Wrappers.getQueryWrapper().in(CoreOrg::getTenantCode, tenantCodes));
-		dictDao.remove(Wrappers.getQueryWrapper().in(CoreOrg::getTenantCode, tenantCodes));
-		userClient.removeTenantAll(tenantCodes);
+        if (Fc.isNotEmpty(tenantCodes)) {
+            orgDao.remove(Wrappers.getQueryWrapper().in(CoreOrg::getTenantCode, tenantCodes));
+            roleDao.remove(Wrappers.getQueryWrapper().in(CoreOrg::getTenantCode, tenantCodes));
+            roleFunctionDao.remove(Wrappers.getQueryWrapper().in(CoreOrg::getTenantCode, tenantCodes));
+            dictDao.remove(Wrappers.getQueryWrapper().in(CoreOrg::getTenantCode, tenantCodes));
+            userClient.removeTenantAll(tenantCodes);
+        }
+
 		return tenantDao.removeByIds(ids);
 	}
 

@@ -42,6 +42,10 @@ import java.util.function.Consumer;
  *   <li>收号：{@link #received} 通过媒体流中的 DTMF 帧接收用户按键</li>
  *   <li>裸流：{@link #streamSession} 提供原始音频读写，用于自定义录音、转存、对接第三方实时语音模型等</li>
  * </ul>
+ * <br />
+ * <b>通道命令副作用：</b>{@link #exec} / {@link #setVariable} / {@link #getVariable} / {@link #hangup}
+ * 均需独占 AGI 命令通道，执行前会先行关闭实时媒体流会话（向 Asterisk 发送终止帧使 AudioSocket 应用退出）；
+ * 之后如需继续使用媒体流，调用 {@link #streamSession()} 会按新 UUID 自动重建
  *
  * @author mr.g
  */
@@ -178,6 +182,17 @@ public abstract class AgiSupport {
 
     public boolean isHangup() {
         return agiHangupEventManager.isAgiHangup(getUniqueId());
+    }
+
+    /**
+     * 注册挂机回调：AMI 挂机事件到达即异步触发，取代轮询延迟
+     * <br />
+     * 若注册时通道已挂断（挂机事件先于注册到达），回调会立即补触发一次
+     *
+     * @param callback 挂机时执行的动作（内部保证至多触发一次）
+     */
+    public void registerHangupCallback(Runnable callback) {
+        agiHangupEventManager.registerHangupCallback(getUniqueId(), callback);
     }
 
     @SneakyThrows
@@ -687,6 +702,7 @@ public abstract class AgiSupport {
 
     public void clear() {
         agiHangupEventManager.removeAgi(getUniqueId());
+        agiHangupEventManager.unregisterHangupCallback(getUniqueId());
 
         // 关闭实时媒体流会话
         if (streamSession != null) {

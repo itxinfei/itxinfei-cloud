@@ -43,7 +43,8 @@ public class RoleController extends BaseController {
     private final CoreRoleFunctionService coreRoleFunctionService;
 
 	@Function(value = "角色树形",menus = {
-			@Menu(client = "admin",menuCode = "SYSTEM_USER",btnCode = "SYSTEM_USER_UPDATEROLE",code = "USER_ROLE_TREE",type = Menu.TYPE.INTERFACE)
+			@Menu(client = "admin",menuCode = "SYSTEM_USER",btnCode = "SYSTEM_USER_UPDATEROLE",code = "USER_ROLE_TREE",type = Menu.TYPE.INTERFACE),
+            @Menu(client = "admin",menuCode = "SYSTEM_ROLE",code = "SYSTEM_ROLE_TREE",type = Menu.TYPE.INTERFACE)
 	})
 	@Operation(summary = "查询角色树结构")
 	@GetMapping(value = "/tree",produces = APPLICATION_JSON_VALUE)

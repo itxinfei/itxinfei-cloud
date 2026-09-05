@@ -227,7 +227,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
 
         multipartFile.transferTo(file);
 
-        log.info("文件保存成功，文件路径={}",file.getAbsolutePath());
+        log.debug("文件保存成功，文件路径={}",file.getAbsolutePath());
 
         return new File(savePath + File.separator + DateUtil.today() + File.separator + file.getName());
     }
@@ -255,7 +255,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
 
         FileUtil.writeBytes(bytes, file);
 
-        log.info("文件保存成功，文件路径={}", file.getAbsolutePath());
+        log.debug("文件保存成功，文件路径={}", file.getAbsolutePath());
 
         return file;
     }

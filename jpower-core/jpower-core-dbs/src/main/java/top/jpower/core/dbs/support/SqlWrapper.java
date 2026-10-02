@@ -82,6 +82,9 @@ class SqlWrapper {
                 case NOT_NULL:
                     wrapper.isNotNull(column);
                     break;
+                case IN:
+                    wrapper.in(column, Fc.toIntList(String.valueOf(v)));
+                    break;
                 case IGNORE:
                 default:
                     wrapper.eq(column, v, false);

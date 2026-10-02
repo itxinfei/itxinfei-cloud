@@ -29,6 +29,7 @@ public enum WrapperKeyword {
     DATE_LE("datele"),
     IS_NULL("null"),
     NOT_NULL("notnull"),
+    IN("in"),
     IGNORE("ignore");
 
     @Getter

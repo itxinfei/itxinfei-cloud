@@ -25,6 +25,7 @@ import top.jpower.core.util.utils.*;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 /**
  * 全局异常获取
@@ -39,6 +40,22 @@ public class JpowerExceptionHandler {
     private UserConfig userConfig;
 
     private static final String ROOT_PACKAGE;
+
+    /**
+     * Tomcat 客户端断连异常类名，用字符串判断避免强依赖 Tomcat（当前容器为 Undertow）
+     */
+    private static final String CLIENT_ABORT_EXCEPTION = "org.apache.catalina.connector.ClientAbortException";
+
+    /**
+     * 客户端主动断开连接（Broken pipe）时可能出现的异常消息关键字，兼容中英文及不同 JDK/容器环境
+     */
+    private static final String[] CLIENT_ABORT_KEYWORDS = {
+            "Broken pipe",
+            "Connection reset",
+            "aborted by the software in your host machine",
+            "你的主机中的软件中止了一个已建立的连接",
+            "远程主机强迫关闭了一个现有的连接"
+    };
 
     static {
         ROOT_PACKAGE = ClassUtil.getPackage(SpringUtil.getMainClass());
@@ -111,6 +128,11 @@ public class JpowerExceptionHandler {
     @ExceptionHandler(value = Exception.class)
     public ErrorReturnJson defaultErrorHandler(HttpServletRequest request, HttpServletResponse response, Exception e){
 
+        if (isClientAbort(e)) {
+            log.warn("客户端中断连接,url===>>{},msg===>>{}", request.getRequestURI(), e.getMessage());
+            return null;
+        }
+
         ErrorReturnJson r = new ErrorReturnJson();
         r.setMessage(ExceptionUtil.unwrap(e).getMessage());
         if (e instanceof BusinessException) {
@@ -147,6 +169,35 @@ public class JpowerExceptionHandler {
         errorLog.setError(ExceptionUtil.getStackTraceAsString(e));
         errorLog.setExceptionName(e.getClass().getName());
         SpringUtil.publishEvent(new ErrorLogEvent(errorLog));
+    }
+
+    /**
+     * 判断是否为客户端主动断开连接导致的异常（Broken pipe / Connection reset）。
+     * <p>
+     * 此类异常发生在服务端向 socket 写响应体时对端已关闭连接，属于正常网络现象，
+     * 不应作为系统错误记录日志与发布错误事件。沿 cause 链采用类型/类名/关键字三重判定，
+     * 兼容 Undertow、Tomcat 及中英文 JDK 环境。
+     *
+     * @param e 待判断的异常
+     * @return true 表示客户端断连异常
+     */
+    private boolean isClientAbort(Throwable e) {
+        Throwable cause = e;
+        while (Fc.notNull(cause)) {
+            if (CLIENT_ABORT_EXCEPTION.equals(cause.getClass().getName())) {
+                return true;
+            }
+            if (cause instanceof IOException && StrUtil.isNotBlank(cause.getMessage())) {
+                for (String keyword : CLIENT_ABORT_KEYWORDS) {
+                    if (StrUtil.containsIgnoreCase(cause.getMessage(), keyword)) {
+                        return true;
+                    }
+                }
+            }
+            // 防止异常自引用导致死循环
+            cause = cause.getCause() == cause ? null : cause.getCause();
+        }
+        return false;
     }
 
     private StackTraceElement getStackTrace(StackTraceElement[] elements){

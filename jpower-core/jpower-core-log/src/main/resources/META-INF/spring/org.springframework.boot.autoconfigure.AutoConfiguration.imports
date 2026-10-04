@@ -1,2 +1,3 @@
 top.jpower.core.log.config.LogConfig
 top.jpower.core.log.config.SkywalkingConfig
+top.jpower.core.log.config.RequestLogConfig

@@ -3,6 +3,9 @@ package top.jpower.core.log.property;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 日志配置
  *
@@ -33,6 +36,24 @@ public class JpowerLogProperties {
      * 文件配置
      */
     private Skywalking skywalking = new Skywalking();
+
+    /**
+     * 接口请求日志配置
+     */
+    private Request request = new Request();
+
+    @Data
+    public static class Request {
+        /**
+         * 是否开启接口请求日志
+         */
+        private boolean enable = true;
+
+        /**
+         * 排除的路径，支持通配符，eg: /actuator/**
+         */
+        private List<String> excludes = new ArrayList<>();
+    }
 
     @Data
     public static class Skywalking {

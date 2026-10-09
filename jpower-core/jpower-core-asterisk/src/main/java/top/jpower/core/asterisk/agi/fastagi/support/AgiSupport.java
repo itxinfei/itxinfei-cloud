@@ -2,9 +2,12 @@ package top.jpower.core.asterisk.agi.fastagi.support;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.exceptions.ExceptionUtil;
+import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.CharUtil;
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import lombok.Getter;
 import lombok.SneakyThrows;
@@ -20,8 +23,10 @@ import top.jpower.core.asterisk.media.AudioSocketProtocol;
 import top.jpower.core.asterisk.media.AudioSocketSessionManager;
 import top.jpower.core.asterisk.media.MediaStreamSession;
 import top.jpower.core.asterisk.properties.AsteriskMediaProperties;
+import top.jpower.core.asterisk.properties.AsteriskProperties;
 import top.jpower.core.util.constants.StringPool;
 import top.jpower.core.util.utils.Fc;
+import top.jpower.core.util.utils.RandomUtil;
 
 import java.io.*;
 import java.util.List;
@@ -73,6 +78,7 @@ public abstract class AgiSupport {
 
     private final AgiHangupEventManager agiHangupEventManager = SpringUtil.getBean(AgiHangupEventManager.class);
     private final AsteriskMediaProperties mediaProperties = SpringUtil.getBean(AsteriskMediaProperties.class);
+    private final AsteriskProperties asteriskProperties = SpringUtil.getBean(AsteriskProperties.class);
     private final AudioSocketSessionManager streamSessionManager = SpringUtil.getBean(AudioSocketSessionManager.class);
 
     /**
@@ -148,12 +154,24 @@ public abstract class AgiSupport {
     /**
      * 开始双向录音
      *
-     * @param file  存储文件
+     * @param url  上传成功后回调的 URL
      * @return 录音ID
      */
-    public String mixMonitor(String file) {
-        exec("MixMonitor", file, "i(mixMonitorId)");
-        return getVariable("mixMonitorId");
+    public String mixMonitor(String url) {
+        String file = asteriskProperties.getVoiceRootDir() + "file" + File.separator + IdUtil.objectId() + ".wav";
+
+        String dir = FileUtil.getParent(file, 1);
+        if (StrUtil.isNotBlank(dir)) {
+            exec("System", StrUtil.format("mkdir -p '{}'", dir));
+        }
+
+        String mixMonitorId = "monitorId"+ RandomUtil.randomStringLower(3);
+
+        String command = StrUtil.format("curl -sf -m 120 -F recordId=${"+mixMonitorId+"} -F file=@{} {} && rm -f {}",
+                file, url, file);
+        exec("MixMonitor", file, "i("+mixMonitorId+")", command);
+
+        return getVariable(mixMonitorId);
     }
 
     /**

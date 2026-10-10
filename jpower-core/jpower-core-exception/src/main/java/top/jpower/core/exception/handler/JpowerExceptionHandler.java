@@ -3,6 +3,7 @@ package top.jpower.core.exception.handler;
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import top.jpower.core.exception.enums.JpowerError;
 import top.jpower.core.exception.listener.ErrorLogEvent;
@@ -25,6 +27,8 @@ import top.jpower.core.util.utils.*;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import java.io.IOException;
 
 /**
@@ -83,17 +87,59 @@ public class JpowerExceptionHandler {
         return r;
     }
 
+    /**
+     * 请求体/表单对象绑定校验失败（@RequestBody、@ModelAttribute 上的 @Valid/@Validated 触发）
+     */
     @ExceptionHandler(value = {MethodArgumentNotValidException.class, BindException.class})
     public ErrorReturnJson methodArgumentNotValidHandler(BindException e){
-
-        ErrorReturnJson r = new ErrorReturnJson();
         FieldError fieldError = e.getBindingResult().getFieldError();
-        if (Fc.notNull(fieldError)){
-            r.setMessage(fieldError.getDefaultMessage());
-        }
+        String message = Fc.notNull(fieldError) ? fieldError.getDefaultMessage() : e.getMessage();
+        return buildArgError(message);
+    }
+
+    /**
+     * 方法级参数校验异常处理。
+     * <p>
+     * 控制器类标注 {@code @Validated} 时，方法参数上的约束注解（@NotBlank 等）由 AOP
+     * {@code MethodValidationInterceptor} 校验并抛出 {@link ConstraintViolationException}。
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ErrorReturnJson constraintViolationHandler(ConstraintViolationException e) {
+        String message = e.getConstraintViolations().stream()
+                .map(ConstraintViolation::getMessage)
+                .filter(Fc::isNotBlank)
+                .findFirst()
+                .orElse(e.getMessage());
+        return buildArgError(message);
+    }
+
+    /**
+     * Spring 6.1+ 控制器内建方法校验异常处理。
+     * <p>
+     * 当控制器未使用类级 {@code @Validated}，而方法参数上直接标注约束注解时，
+     * 由 Spring MVC 内建方法校验抛出 {@link HandlerMethodValidationException}。
+     */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ErrorReturnJson handlerMethodValidationHandler(HandlerMethodValidationException e) {
+        String message = e.getAllErrors().stream()
+                .map(MessageSourceResolvable::getDefaultMessage)
+                .filter(Fc::isNotBlank)
+                .findFirst()
+                .orElse(e.getMessage());
+        return buildArgError(message);
+    }
+
+    /**
+     * 构建统一的参数校验错误响应
+     *
+     * @param message 校验错误提示信息
+     * @return 参数错误响应体
+     */
+    private ErrorReturnJson buildArgError(String message) {
+        ErrorReturnJson r = new ErrorReturnJson();
+        r.setMessage(message);
         r.setCode(JpowerError.Arg.getCode());
         r.setStatus(false);
-
         return r;
     }
 

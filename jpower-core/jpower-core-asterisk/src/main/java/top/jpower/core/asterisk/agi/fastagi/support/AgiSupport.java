@@ -26,7 +26,6 @@ import top.jpower.core.asterisk.properties.AsteriskMediaProperties;
 import top.jpower.core.asterisk.properties.AsteriskProperties;
 import top.jpower.core.util.constants.StringPool;
 import top.jpower.core.util.utils.Fc;
-import top.jpower.core.util.utils.RandomUtil;
 
 import java.io.*;
 import java.util.List;
@@ -96,6 +95,11 @@ public abstract class AgiSupport {
      */
     private volatile Consumer<byte[]> asrFeedListener;
 
+    /**
+     * MixMonitor 录音ID通道变量名前缀：i() 回填 Asterisk 分配的录音ID，供 stopMixMonitor 精确停止本次录音
+     */
+    private static final String MONITOR_ID_VAR_PREFIX = "monitorId";
+
     public AgiSupport(AgiChannel channel, AgiRequest request, Thread thread) {
         this.channel = channel;
         this.request = request;
@@ -158,28 +162,36 @@ public abstract class AgiSupport {
      * @return 录音ID
      */
     public String mixMonitor(String url) {
-        String file = asteriskProperties.getVoiceRootDir() + "file" + File.separator + IdUtil.objectId() + ".wav";
+        // 录音ID由 Java 侧生成并作为字面值注入上传命令，不依赖 MixMonitor i() 变量在命令执行时的替换：
+        // 通道异常拆除（如 AGI 非零退出）时 ${i变量} 会被解析为空，导致回传 recordId 缺失、上传接口校验失败
+        String recordId = IdUtil.objectId();
+        String file = asteriskProperties.getVoiceRootDir() + "file" + File.separator + recordId + ".wav";
 
         String dir = FileUtil.getParent(file, 1);
         if (StrUtil.isNotBlank(dir)) {
             exec("System", StrUtil.format("mkdir -p '{}'", dir));
         }
 
-        String mixMonitorId = "monitorId"+ RandomUtil.randomStringLower(3);
+        // i() 仅用于回填 Asterisk 分配的录音ID，供 stopMixMonitor 精确停止本次录音（避免误停同通道的其他录音）
+        String command = StrUtil.format("curl -sf -m 120 -F recordId={} -F file=@{} {} && rm -f {}",
+                recordId, file, url, file);
+        exec("MixMonitor", file, "i(" + MONITOR_ID_VAR_PREFIX + recordId + ")", command);
 
-        String command = StrUtil.format("curl -sf -m 120 -F recordId=${"+mixMonitorId+"} -F file=@{} {} && rm -f {}",
-                file, url, file);
-        exec("MixMonitor", file, "i("+mixMonitorId+")", command);
-
-        return getVariable(mixMonitorId);
+        return recordId;
     }
 
     /**
      * 停止录音
      *
-     * @param monitorId  存储文件
+     * @param recordId {@link #mixMonitor} 返回的录音ID
      */
-    public void stopMixMonitor(String monitorId) {
+    public void stopMixMonitor(String recordId) {
+        // 由 recordId 还原 i() 变量名，取回 Asterisk 分配的录音ID后再精确停止对应录音
+        String monitorId = getVariable(MONITOR_ID_VAR_PREFIX + recordId);
+        if (StrUtil.isBlank(monitorId)) {
+            log.warn("停止录音跳过：未取到 Asterisk 录音ID[recordId={}]", recordId);
+            return;
+        }
         exec("StopMixMonitor", monitorId);
     }
 

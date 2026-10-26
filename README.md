@@ -5,7 +5,6 @@
 [![Gitter](https://img.shields.io/badge/Release-V3.0.5-green.svg)](https://gitee.com/gdzWork/JPower)   [![License](https://img.shields.io/badge/Author-mr.g-orange.svg)](https://gitee.com/gdzWork/JPower)
 [![Gitter](https://img.shields.io/badge/Copyright%20-@Jpower-%23ff3f59.svg)](https://gitee.com/gdzWork/JPower)
 
-
 ### QQ群 : <img src="docs/image/qrcode.jpg" width="15%" syt height="5%" /> 
  > tip: 加群后凭Star截图可免费获取代码生成器一份
 -------
@@ -196,6 +195,7 @@ JPower
 [![JetBrains](docs/image/jetbrains.png)](https://www.jetbrains.com/?from=lamp-cloud)
 
 # 友情链接 & 特别鸣谢
+* [AtomGit](https://gitee.com/AtomGit/AtomGit)： AtomGit 托管, 访问 https://gitcode.com/ding1254646/JPower 跳转
 * 微服务快速开发平台：[https://gitee.com/gdzWork/JPower](https://gitee.com/gdzWork/JPower)
 * JPowerWeb [https://gitee.com/deep_letters/jpower](https://gitee.com/deep_letters/jpower)
 * jpower-ui：[https://gitee.com/gdzWork/jpower-ui](https://gitee.com/gdzWork/jpower-ui)

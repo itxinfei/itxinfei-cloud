@@ -30,10 +30,12 @@ import top.jpower.core.util.utils.Fc;
 import java.io.*;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 /**
@@ -460,6 +462,9 @@ public abstract class AgiSupport {
      * @return 合成的语音 PCM（8kHz 16位线性），合成失败返回 null
      */
     private byte[] playVoice(MediaStreamSession session, String say, boolean interruptible) {
+        if (session.isClosed()) {
+            return null;
+        }
         if (ttsClient == null) {
             log.error("TTS 合成失败，TTS 客户端为空不可用[播放内容={}]，请检查TTS初始化程序", say);
             return null;
@@ -467,20 +472,43 @@ public abstract class AgiSupport {
 
         // 缓冲不随流关闭而失效，保证合成结果可完整回传
         ByteArrayOutputStream pcmBuffer = new ByteArrayOutputStream();
+        AtomicReference<TtsResult> synthesis = new AtomicReference<>();
+        AtomicBoolean inputEof = new AtomicBoolean(false);
+        AtomicBoolean stopSynthesis = new AtomicBoolean(false);
         PipedInputStream pipeIn = null;
         try {
             PipedOutputStream pipeOut = new PipedOutputStream();
             // 先连接管道再启动合成，避免同步写入的实现撑满默认管道而阻塞
-            pipeIn = new PipedInputStream(pipeOut, 1024 * 1024);
+            pipeIn = new PipedInputStream(pipeOut, 1024 * 1024) {
+                @Override
+                public synchronized int read(byte[] bytes, int off, int len) throws IOException {
+                    int count = super.read(bytes, off, len);
+                    if (count == -1) {
+                        inputEof.set(true);
+                    }
+                    return count;
+                }
+            };
             // 合成线程同时写入播放管道与 PCM 缓冲：管道供实时推送（背压控制），缓冲供实时反馈
             ThreadUtil.execute(() -> {
                 try {
                     TtsResult result = ttsClient.process(say, new TeeOutputStream(pipeOut, pcmBuffer));
+                    synthesis.set(result);
                     if (result != null && result.future() != null) {
+                        // process 可能晚于播放端退出才返回，仍需取消迟到的结果。
+                        if (stopSynthesis.get() || session.isClosed()) {
+                            result.cancel();
+                        }
                         result.future().join();
                     }
                 } catch (Exception e) {
-                    log.error("TTS 合成异常[播放内容={}]==>>{}", say, e.getMessage());
+                    TtsResult result = synthesis.get();
+                    if (session.isClosed() || e instanceof CancellationException
+                            || (result != null && result.future() != null && result.future().isCancelled())) {
+                        log.debug("播放结束后停止 TTS[播放内容={}]==>>{}", say, e.getMessage());
+                    } else {
+                        log.error("TTS 合成异常[播放内容={}]==>>{}", say, e.getMessage());
+                    }
                 } finally {
                     IoUtil.close(pipeOut);
                 }
@@ -490,6 +518,14 @@ public abstract class AgiSupport {
             log.error("播放语音失败[播放内容={}]==>>{}", say, e.getMessage());
             return null;
         } finally {
+            // 先停止生产者，再关闭读管道。正常 EOF 时不要取消尚在完成收尾的 future。
+            if (!inputEof.get() || session.isClosed() || Thread.currentThread().isInterrupted()) {
+                stopSynthesis.set(true);
+                TtsResult result = synthesis.get();
+                if (result != null && result.future() != null && !result.future().isDone()) {
+                    result.cancel();
+                }
+            }
             IoUtil.close(pipeIn);
         }
         return pcmBuffer.toByteArray();

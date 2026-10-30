@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.net.SocketException;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -141,8 +142,12 @@ public class AudioSocketConnection implements AutoCloseable {
         if (closed.get()) {
             throw new IOException("AudioSocket 连接已关闭");
         }
-        out.write(AudioSocketProtocol.header(AudioSocketProtocol.KIND_AUDIO_8K, len));
-        out.write(pcm, off, len);
+        // 帧头与 PCM 必须一起交给 Socket，避免 TCP_NODELAY 下帧头先到、
+        // 写线程被调度挂起时触发 Asterisk 对帧体仅 5ms 的等待超时。
+        byte[] header = AudioSocketProtocol.header(AudioSocketProtocol.KIND_AUDIO_8K, len);
+        byte[] frame = Arrays.copyOf(header, header.length + len);
+        System.arraycopy(pcm, off, frame, header.length, len);
+        out.write(frame);
         out.flush();
     }
 

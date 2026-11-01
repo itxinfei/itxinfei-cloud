@@ -29,7 +29,9 @@ import top.jpower.core.util.utils.Fc;
 
 import java.io.*;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -65,10 +67,13 @@ public abstract class AgiSupport {
     private final AgiRequest request;
     @Getter
     private final Thread thread;
-    @Getter
-    private final AsrClient asrClient;
-    @Getter
-    private final TtsClient ttsClient;
+    private AsrClient asrClient;
+    private TtsClient ttsClient;
+    private boolean asrInitialized;
+    private boolean ttsInitialized;
+    private final Object clientLock = new Object();
+    private final Object streamLock = new Object();
+    private final AtomicBoolean cleared = new AtomicBoolean();
 
     /**
      * 是否机器人主动挂断
@@ -86,6 +91,7 @@ public abstract class AgiSupport {
      * 实时媒体流会话（懒初始化，同一通话内复用）
      */
     private volatile MediaStreamSession streamSession;
+    private volatile CompletableFuture<Void> streamExecution = CompletableFuture.completedFuture(null);
 
     /**
      * 当前 ASR 识别的音频写入端（向 ASR 管道发送 EOF 即结束投喂）
@@ -106,10 +112,6 @@ public abstract class AgiSupport {
         this.channel = channel;
         this.request = request;
         this.thread = thread;
-
-        // 补全Bean
-        this.asrClient = initAsr();
-        this.ttsClient = initTts();
 
         // 添加监听
         agiHangupEventManager.addAgi(channel.getUniqueId());
@@ -137,6 +139,46 @@ public abstract class AgiSupport {
      * @return ttsClient
      */
     protected abstract TtsClient initTts();
+
+    /** 按需获取 ASR，空结果也只初始化一次。 */
+    public AsrClient asrClient() {
+        synchronized (clientLock) {
+            checkNotCleared();
+            if (!asrInitialized) {
+                AsrClient created = initAsr();
+                if (cleared.get()) {
+                    closeResource(created);
+                    checkNotCleared();
+                }
+                asrClient = created;
+                asrInitialized = true;
+            }
+            return asrClient;
+        }
+    }
+
+    /** 按需获取 TTS，不连带创建 ASR 或媒体流。 */
+    public TtsClient ttsClient() {
+        synchronized (clientLock) {
+            checkNotCleared();
+            if (!ttsInitialized) {
+                TtsClient created = initTts();
+                if (cleared.get()) {
+                    closeResource(created);
+                    checkNotCleared();
+                }
+                ttsClient = created;
+                ttsInitialized = true;
+            }
+            return ttsClient;
+        }
+    }
+
+    private void checkNotCleared() {
+        if (cleared.get()) {
+            throw new IllegalStateException("通话资源已释放");
+        }
+    }
 
     /**
      * 1=呼入 2=呼出
@@ -199,15 +241,13 @@ public abstract class AgiSupport {
 
     @SneakyThrows
     public void answer() {
+        beforeCommand();
         channel.answer();
     }
 
     @SneakyThrows
     public void hangup() {
-        if (streamSession != null && !streamSession.isClosed()) {
-            log.info("先行释放实时流会话[通道={}]", getUniqueId());
-            streamSession.close();
-        }
+        beforeCommand();
         isBotHuang = Boolean.TRUE;
         channel.hangup();
     }
@@ -229,19 +269,13 @@ public abstract class AgiSupport {
 
     @SneakyThrows
     public int exec(String application) {
-        if (streamSession != null && !streamSession.isClosed()) {
-            log.info("先行释放实时流会话[通道={}]", getUniqueId());
-            streamSession.close();
-        }
+        beforeCommand();
         return channel.exec(application);
     }
 
     @SneakyThrows
     public int exec(String application, String... options) {
-        if (streamSession != null && !streamSession.isClosed()) {
-            log.info("先行释放实时流会话[通道={}]", getUniqueId());
-            streamSession.close();
-        }
+        beforeCommand();
 
         return channel.exec(application, options);
     }
@@ -281,19 +315,13 @@ public abstract class AgiSupport {
 
     @SneakyThrows
     public void setVariable(String name, String value) {
-        if (streamSession != null && !streamSession.isClosed()) {
-            log.info("先行释放实时流会话[通道={}]", getUniqueId());
-            streamSession.close();
-        }
+        beforeCommand();
         channel.setVariable(name, value);
     }
 
     @SneakyThrows
     public String getVariable(String name) {
-        if (streamSession != null && !streamSession.isClosed()) {
-            log.info("先行释放实时流会话[通道={}]", getUniqueId());
-            streamSession.close();
-        }
+        beforeCommand();
         return channel.getVariable(name);
     }
 
@@ -305,6 +333,7 @@ public abstract class AgiSupport {
      * @param say 播放内容
      */
     public void playback(String say) {
+        ttsClient();
         MediaStreamSession session = ensureStreamSession();
         if (session == null) {
             log.error("播放失败，媒体流会话不可用[通道={}]=={}", getUniqueId(), say);
@@ -339,6 +368,7 @@ public abstract class AgiSupport {
      * @return 收号内容
      */
     public String received(String say, String end, long timeout) {
+        ttsClient();
         MediaStreamSession session = ensureStreamSession();
         if (session == null) {
             log.error("收号失败，媒体流会话不可用[通道={}]=={}", getUniqueId(), say);
@@ -382,6 +412,10 @@ public abstract class AgiSupport {
      * @return 录音内容
      */
     public synchronized String radio(String say, AsrIdle asrIdle, List<AsrNoInterrupt> asrNoInterrupts) {
+        asrClient();
+        if (StrUtil.isNotBlank(say) || (asrIdle != null && StrUtil.isNotBlank(asrIdle.idleSay()))) {
+            ttsClient();
+        }
         MediaStreamSession session = ensureStreamSession();
         if (session == null) {
             log.error("录音识别失败，媒体流会话不可用[通道={}]", getUniqueId());
@@ -407,6 +441,40 @@ public abstract class AgiSupport {
         return ensureStreamSession();
     }
 
+    private void checkCommandOwner() {
+        if (Thread.currentThread() != thread) {
+            throw new IllegalStateException("AGI 命令只能由所属通话线程执行");
+        }
+    }
+
+    private void beforeCommand() {
+        checkCommandOwner();
+        checkNotCleared();
+        synchronized (streamLock) {
+            MediaStreamSession session = streamSession;
+            if (session != null) {
+                session.close();
+            }
+            awaitStreamExecution();
+            checkNotCleared();
+        }
+    }
+
+    private void awaitStreamExecution() {
+        long timeout = mediaProperties.getStream().getCommandReleaseTimeout();
+        if (timeout <= 0) {
+            throw new IllegalStateException("AGI 命令归还期限必须为正数");
+        }
+        try {
+            streamExecution.get(timeout, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("等待 AGI 命令通道时被中断", e);
+        } catch (ExecutionException | TimeoutException e) {
+            throw new IllegalStateException("AudioSocket 尚未归还 AGI 命令通道", e);
+        }
+    }
+
     /**
      * 懒建立实时媒体流会话（同一通话内复用）
      * <br />
@@ -418,33 +486,60 @@ public abstract class AgiSupport {
      * @return 会话，建立失败返回 null
      */
     private MediaStreamSession ensureStreamSession() {
+        if (cleared.get()) {
+            return null;
+        }
         MediaStreamSession session = streamSession;
         if (session != null && !session.isClosed()) {
             return session;
         }
-        synchronized (this) {
+        synchronized (streamLock) {
+            if (cleared.get()) {
+                return null;
+            }
             session = streamSession;
             if (session != null && !session.isClosed()) {
                 return session;
             }
+            checkCommandOwner();
+            awaitStreamExecution();
             String uuid = streamSessionManager.register();
-            // AudioSocket 应用会阻塞直至连接结束，必须异步执行
-            ThreadUtil.execAsync(() -> {
-                try {
-                    exec("AudioSocket", uuid, mediaProperties.getStreamAddress());
-                } catch (Throwable e) {
-                    log.error("执行 AudioSocket 应用失败[通道={}]==>>{}", getUniqueId(), e.getMessage());
-                    streamSessionManager.fail(uuid, e);
-                }
-            });
+            CompletableFuture<Void> execution = new CompletableFuture<>();
+            streamExecution = execution;
+            try {
+                // AudioSocket 应用会阻塞直至连接结束，必须异步执行
+                ThreadUtil.execAsync(() -> {
+                    try {
+                        checkNotCleared();
+                        channel.exec("AudioSocket", uuid, mediaProperties.getStreamAddress());
+                        streamSessionManager.fail(uuid, new IllegalStateException("AudioSocket 应用已退出"));
+                    } catch (Throwable e) {
+                        log.warn("执行 AudioSocket 应用失败[通道={}, error={}]", getUniqueId(), e.getClass().getSimpleName());
+                        streamSessionManager.fail(uuid, e);
+                    } finally {
+                        execution.complete(null);
+                    }
+                });
+            } catch (RuntimeException e) {
+                execution.complete(null);
+                streamSessionManager.unregister(uuid);
+                throw e;
+            }
             try {
                 AudioSocketConnection connection = streamSessionManager.await(uuid, mediaProperties.getStream().getConnectTimeout());
+                if (cleared.get()) {
+                    closeResource(connection);
+                    return null;
+                }
                 streamSession = new MediaStreamSession(connection, getUniqueId());
                 log.info("实时媒体流已建立[通道={}]", getUniqueId());
                 return streamSession;
             } catch (Exception e) {
+                if (e instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                }
                 streamSessionManager.unregister(uuid);
-                log.error("实时媒体流建立失败[通道={}]==>>{}", getUniqueId(), ExceptionUtil.stacktraceToString(e));
+                log.warn("实时媒体流建立失败[通道={}, error={}]", getUniqueId(), e.getClass().getSimpleName());
                 return null;
             }
         }
@@ -465,6 +560,7 @@ public abstract class AgiSupport {
         if (session.isClosed()) {
             return null;
         }
+        TtsClient ttsClient = ttsClient();
         if (ttsClient == null) {
             log.error("TTS 合成失败，TTS 客户端为空不可用[播放内容={}]，请检查TTS初始化程序", say);
             return null;
@@ -541,6 +637,7 @@ public abstract class AgiSupport {
      * @return ASR 异步结果句柄
      */
     private AsrResult startRecognize(MediaStreamSession session) throws InterruptedException {
+        AsrClient asrClient = asrClient();
         if (asrClient == null) {
             log.error("ASR 识别失败，ASR 客户端为空不可用，请检查ASR初始化程序");
             return null;
@@ -767,20 +864,52 @@ public abstract class AgiSupport {
     }
 
     public void clear() {
+        if (!cleared.compareAndSet(false, true)) {
+            return;
+        }
         agiHangupEventManager.removeAgi(getUniqueId());
         agiHangupEventManager.unregisterHangupCallback(getUniqueId());
 
         // 关闭实时媒体流会话
-        if (streamSession != null) {
-            streamSession.close();
+        MediaStreamSession session;
+        synchronized (streamLock) {
+            session = streamSession;
             streamSession = null;
         }
-
-        if (ttsClient != null) {
-            ttsClient.close();
+        if (session != null) {
+            stopAsr(session);
+            closeResource(session);
         }
-        if (asrClient != null) {
-            asrClient.close();
+        AsrClient asr;
+        TtsClient tts;
+        synchronized (clientLock) {
+            asr = asrClient;
+            tts = ttsClient;
+            asrClient = null;
+            ttsClient = null;
+        }
+        closeResource(tts);
+        closeResource(asr);
+        boolean interrupted = Thread.interrupted();
+        try {
+            awaitStreamExecution();
+        } catch (IllegalStateException e) {
+            log.warn("通话资源已关闭，但媒体应用未确认退出[通道={}]", getUniqueId());
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    private static void closeResource(AutoCloseable resource) {
+        if (resource == null) {
+            return;
+        }
+        try {
+            resource.close();
+        } catch (Exception e) {
+            log.warn("通话资源释放失败[type={}, error={}]", resource.getClass().getSimpleName(), e.getClass().getSimpleName());
         }
     }
 

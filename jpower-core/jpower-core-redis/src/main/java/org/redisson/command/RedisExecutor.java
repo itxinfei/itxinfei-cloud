@@ -709,7 +709,12 @@ public class RedisExecutor<V, R> {
             }
 
             // JPower 打印日志
-            RedisLog redisLog = SpringUtil.getBean(RedisLog.class);
+            RedisLog redisLog = null;
+            try { redisLog = SpringUtil.getBean(RedisLog.class); }
+            catch (RuntimeException unavailable) {
+                // 日志为可选增强；无 Spring 上下文或日志 Bean 时不能中断 Redis 命令。
+                log.debug("Redis日志扩展不可用，继续发送命令");
+            }
             if (Fc.notNull(redisLog)){
                 writeFuture = redisLog.broker(command, params, mainPromise, ()->{
                     return connection.send(new CommandData<>(attemptPromise, codec, command, params));

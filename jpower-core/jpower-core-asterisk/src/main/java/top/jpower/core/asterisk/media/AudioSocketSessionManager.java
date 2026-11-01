@@ -4,6 +4,7 @@ import cn.hutool.core.util.IdUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -47,9 +48,17 @@ public class AudioSocketSessionManager {
             throw new IllegalStateException("UUID 未注册: " + uuid);
         }
         try {
-            return future.get(timeoutMs, TimeUnit.MILLISECONDS);
+            AudioSocketConnection connection = future.get(timeoutMs, TimeUnit.MILLISECONDS);
+            if (!waiters.remove(uuid, future)) {
+                throw new CancellationException("AudioSocket 会话已取消");
+            }
+            return connection;
         } catch (ExecutionException e) {
-            throw new IllegalStateException("AudioSocket 连接建立失败: " + e.getCause().getMessage(), e.getCause());
+            throw new IllegalStateException("AudioSocket 连接建立失败", e.getCause());
+        } finally {
+            if (waiters.remove(uuid, future)) {
+                discard(future);
+            }
         }
     }
 
@@ -59,15 +68,20 @@ public class AudioSocketSessionManager {
     public void unregister(String uuid) {
         CompletableFuture<AudioSocketConnection> future = waiters.remove(uuid);
         if (future != null) {
-            future.cancel(true);
+            discard(future);
         }
+    }
+
+    private void discard(CompletableFuture<AudioSocketConnection> future) {
+        future.thenAccept(AudioSocketConnection::close);
+        future.cancel(true);
     }
 
     /**
      * AudioSocket 应用执行失败时让等待者快速失败
      */
     public void fail(String uuid, Throwable cause) {
-        CompletableFuture<AudioSocketConnection> future = waiters.remove(uuid);
+        CompletableFuture<AudioSocketConnection> future = waiters.get(uuid);
         if (future != null) {
             future.completeExceptionally(cause);
         }
@@ -79,13 +93,12 @@ public class AudioSocketSessionManager {
      * @return true=匹配成功；false=无对应等待者（连接应被关闭）
      */
     public boolean accept(String uuid, AudioSocketConnection connection) {
-        CompletableFuture<AudioSocketConnection> future = waiters.remove(uuid);
+        CompletableFuture<AudioSocketConnection> future = waiters.get(uuid);
         if (future == null) {
             log.warn("收到未注册的 AudioSocket 连接[uuid={}]", uuid);
             return false;
         }
-        future.complete(connection);
-        return true;
+        return future.complete(connection);
     }
 
 }

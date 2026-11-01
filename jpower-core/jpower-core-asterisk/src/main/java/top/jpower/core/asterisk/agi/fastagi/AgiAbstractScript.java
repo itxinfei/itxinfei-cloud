@@ -40,27 +40,43 @@ public abstract class AgiAbstractScript implements AgiScript {
             if (!hangupHandled.compareAndSet(false, true)) {
                 return;
             }
-            hangup(agiSupport);
-            // 挂断后0.5秒清除
-            ThreadUtil.sleep(500);
-            agiSupport.clear();
+            try {
+                hangup(agiSupport);
+            } finally {
+                // 挂断后0.5秒清除
+                ThreadUtil.sleep(500);
+                agiSupport.clear();
+            }
         };
 
-        // 主路径：AMI 挂机事件到达即毫秒级触发（原先依赖固定 1 秒轮询，最坏延迟 1 秒）
-        agiSupport.registerHangupCallback(onHangup);
+        Thread poller = null;
+        try {
+            // 主路径：AMI 挂机事件到达即毫秒级触发（原先依赖固定 1 秒轮询，最坏延迟 1 秒）
+            agiSupport.registerHangupCallback(onHangup);
 
-        // 兜底轮询：事件丢失（AMI 断连/未订阅）时仍能收尾，频率远低于主路径
-        ThreadUtil.execAsync(() -> {
-            while (!hangupHandled.get()) {
-                if (agiSupport.isHangup()) {
-                    onHangup.run();
-                    break;
+            // 兜底轮询：事件丢失（AMI 断连/未订阅）时仍能收尾，频率远低于主路径
+            poller = Thread.ofVirtual().name("agi-hangup-poller").start(() -> {
+                while (!hangupHandled.get() && !Thread.currentThread().isInterrupted()) {
+                    if (agiSupport.isHangup()) {
+                        onHangup.run();
+                        break;
+                    }
+                    try {
+                        Thread.sleep(HANGUP_POLL_FALLBACK_MS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
                 }
-                ThreadUtil.safeSleep(HANGUP_POLL_FALLBACK_MS);
+            });
+            service(agiSupport);
+        } finally {
+            hangupHandled.set(true);
+            if (poller != null) {
+                poller.interrupt();
             }
-        }, false);
-
-        service(agiSupport);
+            agiSupport.clear();
+        }
     }
 
     /**

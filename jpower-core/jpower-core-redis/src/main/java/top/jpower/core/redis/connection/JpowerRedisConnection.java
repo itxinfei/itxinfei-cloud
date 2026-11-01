@@ -86,6 +86,16 @@ public class JpowerRedisConnection implements RedisConnection {
         return key;
     }
 
+    /** Lua 只转换 KEYS，ARGV 是数据，且不能修改调用方传入的数组。 */
+    private byte[][] scriptingArgs(int numKeys, byte[]... keysAndArgs) {
+        if (numKeys < 0 || numKeys > keysAndArgs.length) {
+            throw new IllegalArgumentException("Lua numKeys 超出参数范围");
+        }
+        byte[][] mapped = Arrays.copyOf(keysAndArgs, keysAndArgs.length);
+        for (int i = 0; i < numKeys; i++) { mapped[i] = addPrefix(keysAndArgs[i]); }
+        return mapped;
+    }
+
     private byte[][] addPrefix(byte[]... keys){
         for (int i = 0; i < keys.length; i++) {
             keys[i] = addPrefix(keys[i]);
@@ -350,7 +360,7 @@ public class JpowerRedisConnection implements RedisConnection {
 
     @Override
     public RedisScriptingCommands scriptingCommands() {
-        return delegate.scriptingCommands();
+        return this; // 保持新 Commands 入口与旧 API 的前缀语义一致
     }
 
     @Override
@@ -360,7 +370,7 @@ public class JpowerRedisConnection implements RedisConnection {
 
     @Override
     public RedisStreamCommands streamCommands() {
-        return delegate.streamCommands();
+        return this; // 保持新 Commands 入口与旧 API 的前缀语义一致
     }
 
     @Override
@@ -2027,7 +2037,7 @@ public class JpowerRedisConnection implements RedisConnection {
      */
     @Override
     public <T> T eval(byte[] script, ReturnType returnType, int numKeys, byte[]... keysAndArgs) {
-        return convertAndReturn(delegate.eval(script, returnType, numKeys, keysAndArgs), Converters.identityConverter());
+        return convertAndReturn(delegate.eval(script, returnType, numKeys, scriptingArgs(numKeys, keysAndArgs)), Converters.identityConverter());
     }
 
     /*
@@ -2036,7 +2046,7 @@ public class JpowerRedisConnection implements RedisConnection {
      */
     @Override
     public <T> T evalSha(String scriptSha1, ReturnType returnType, int numKeys, byte[]... keysAndArgs) {
-        return convertAndReturn(delegate.evalSha(scriptSha1, returnType, numKeys, keysAndArgs),
+        return convertAndReturn(delegate.evalSha(scriptSha1, returnType, numKeys, scriptingArgs(numKeys, keysAndArgs)),
                 Converters.identityConverter());
     }
 
@@ -2046,7 +2056,7 @@ public class JpowerRedisConnection implements RedisConnection {
      */
     @Override
     public <T> T evalSha(byte[] scriptSha1, ReturnType returnType, int numKeys, byte[]... keysAndArgs) {
-        return convertAndReturn(delegate.evalSha(scriptSha1, returnType, numKeys, keysAndArgs),
+        return convertAndReturn(delegate.evalSha(scriptSha1, returnType, numKeys, scriptingArgs(numKeys, keysAndArgs)),
                 Converters.identityConverter());
     }
 

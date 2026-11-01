@@ -39,6 +39,8 @@ public class AsteriskMediaProperties {
          * 执行 AudioSocket 应用后，等待 Asterisk 反向连接建立会话的超时时间（毫秒）
          */
         private long connectTimeout = 5000;
+        /** 等待 AudioSocket EXEC 退出、归还 AGI 命令通道的上限（毫秒）。 */
+        private long commandReleaseTimeout = 5000;
     }
 
     /**

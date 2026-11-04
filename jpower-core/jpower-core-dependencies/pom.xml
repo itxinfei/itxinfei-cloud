@@ -71,7 +71,6 @@
         <javax.mail.version>1.6.2</javax.mail.version>
 
         <!-- 通信集成（jpower-core-asterisk） -->
-        <asterisk.version>4.10.2</asterisk.version>
         <websocket.version>1.5.4</websocket.version>
 
         <!-- BOM 自身构建插件 -->
@@ -281,13 +280,6 @@
                 <groupId>io.swagger.core.v3</groupId>
                 <artifactId>swagger-core-jakarta</artifactId>
                 <version>${swagger.version}</version>
-            </dependency>
-
-            <!-- Asterisk PBX -->
-            <dependency>
-                <groupId>org.apache.camel.springboot</groupId>
-                <artifactId>camel-asterisk-starter</artifactId>
-                <version>${asterisk.version}</version>
             </dependency>
 
             <!-- Java-WebSocket -->

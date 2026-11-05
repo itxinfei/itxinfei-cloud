@@ -70,9 +70,6 @@
         <!-- core 与业务共享依赖 -->
         <javax.mail.version>1.6.2</javax.mail.version>
 
-        <!-- 通信集成（jpower-core-asterisk） -->
-        <websocket.version>1.5.4</websocket.version>
-
         <!-- BOM 自身构建插件 -->
         <flatten-maven-plugin.version>1.6.0</flatten-maven-plugin.version>
         <maven-central-publishing.version>0.10.0</maven-central-publishing.version>
@@ -282,13 +279,6 @@
                 <version>${swagger.version}</version>
             </dependency>
 
-            <!-- Java-WebSocket -->
-            <dependency>
-                <groupId>org.java-websocket</groupId>
-                <artifactId>Java-WebSocket</artifactId>
-                <version>${websocket.version}</version>
-            </dependency>
-
             <!-- ==================== JPower Core 模块 ==================== -->
 
             <dependency>
@@ -354,11 +344,6 @@
             <dependency>
                 <groupId>top.jpower</groupId>
                 <artifactId>jpower-core-ai</artifactId>
-                <version>${top.jpower.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>top.jpower</groupId>
-                <artifactId>jpower-core-asterisk</artifactId>
                 <version>${top.jpower.version}</version>
             </dependency>
 

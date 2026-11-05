@@ -14,8 +14,7 @@ import java.io.IOException;
  * 将纯 PCM 原始字节流（无文件头）封装为标准 WAV 数据（44 字节 RIFF/fmt 头 + PCM 数据），
  * 采样率、位深（16bit）、声道数（单声道）与输入 PCM 保持一致。
  * <br/>
- * 框架层 {@code top.jpower.core.asterisk.audio.WavWriter} 面向文件流式落盘、
- * {@code WavStreamWriter} 面向管道流（占位头，不回写真实长度），均不适用于
+ * 面向文件流式落盘或使用占位头的管道流 WAV 写入器均不适用于
  * “内存 byte[] 一次性封装后上传留档”的场景，故基于 JDK 标准 {@link AudioSystem}
  * 生成带真实数据长度的 WAV 头。
  *

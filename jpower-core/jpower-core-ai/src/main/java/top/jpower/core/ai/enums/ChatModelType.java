@@ -28,6 +28,11 @@ public enum ChatModelType {
     OPENAI("openai", "OpenAI"),
 
     /**
+     * OpenAI 模型
+     */
+    DOUBAO("doubao", "火山引擎"),
+
+    /**
      * Azure OpenAI 模型
      */
     AZURE_OPENAI("azure-openai", "Azure OpenAI"),

@@ -3,3 +3,4 @@ top.jpower.core.boot.config.JpowerJacksonConfig
 top.jpower.core.boot.config.XssConfig
 top.jpower.core.boot.config.TransactionConfig
 top.jpower.core.boot.config.AsyncSupportConfig
+top.jpower.core.boot.config.DemoConfig

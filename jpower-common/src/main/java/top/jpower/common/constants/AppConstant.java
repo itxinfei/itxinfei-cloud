@@ -79,7 +79,7 @@ public class AppConstant implements LogConstant, ClientNameConstant {
         }
         for (String prefix : SERVICE_PREFIX_MAP.values()) {
             String prefixWithSlash = "/" + prefix;
-            if (path.startsWith(prefixWithSlash)) {
+            if (path.equals(prefixWithSlash) || path.startsWith(prefixWithSlash + "/")) {
                 return path.substring(prefixWithSlash.length());
             }
         }

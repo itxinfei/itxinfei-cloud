@@ -1,10 +1,13 @@
 package top.jpower.boot.config;
 
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.method.HandlerTypePredicate;
 import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import top.jpower.common.constants.AppConstant;
+
+import java.util.function.UnaryOperator;
 
 /**
  * 单体应用服务路径前缀配置
@@ -23,6 +26,11 @@ public class ServicePathPrefixConfiguration implements WebMvcConfigurer {
         AppConstant.SERVICE_PREFIX_MAP.forEach((basePackage, prefix) ->
                 configurer.addPathPrefix(prefix, HandlerTypePredicate.forBasePackage(basePackage))
         );
+    }
+
+    @Bean
+    public UnaryOperator<String> demoRequestPathNormalizer() {
+        return AppConstant::stripServicePrefix;
     }
 
 }

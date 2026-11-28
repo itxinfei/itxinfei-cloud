@@ -6,18 +6,19 @@ import org.springframework.ai.chat.client.DefaultChatClient;
 import org.springframework.ai.chat.client.advisor.ChatModelCallAdvisor;
 import org.springframework.ai.chat.client.advisor.ChatModelStreamAdvisor;
 import org.springframework.ai.chat.client.advisor.DefaultAroundAdvisorChain;
+import org.springframework.ai.chat.client.advisor.ToolCallingAdvisor;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.client.advisor.api.BaseAdvisorChain;
 import org.springframework.ai.chat.client.advisor.observation.AdvisorObservationConvention;
 import org.springframework.ai.chat.client.observation.ChatClientObservationConvention;
 import org.springframework.ai.chat.client.observation.DefaultChatClientObservationConvention;
-import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.content.Media;
 import org.springframework.ai.template.TemplateRenderer;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
+import org.springframework.lang.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,13 @@ import java.util.Map;
 
 /**
  * chatclient request spec
+ * <p>
+ * spring-ai 2.x 变化适配：
+ * <ul>
+ *   <li>Spec 构造器不再接收 toolNames 与 ChatOptions 实例（改传 ChatOptions.Builder 与 ToolCallingAdvisor.Builder）</li>
+ *   <li>工具名不再进入 ChatOptions，由本类持有并在请求构建期经 ToolCallbackResolver 解析</li>
+ *   <li>options() 重载兼容 1.x 直接传 ChatOptions 实例的用法</li>
+ * </ul>
  *
  * @author mr.g
  */
@@ -36,7 +44,7 @@ public class JpowerChatClientRequestSpec extends DefaultChatClient.DefaultChatCl
 
     private final ChatClientObservationConvention chatClientObservationConvention;
 
-    @org.springframework.lang.Nullable
+    @Nullable
     private final AdvisorObservationConvention advisorObservationConvention;
 
     private final ChatModel chatModel;
@@ -46,14 +54,75 @@ public class JpowerChatClientRequestSpec extends DefaultChatClient.DefaultChatCl
     private final List<Advisor> advisors = new ArrayList<>();
 
     /**
+     * 工具名列表，请求构建期经 ToolCallbackResolver 解析为 ToolCallback
+     */
+    private final List<String> toolNames = new ArrayList<>();
+
+    /**
+     * 通过 {@link #options(ChatOptions)} 直接设置的选项实例（1.x 用法）
+     */
+    @Nullable
+    private ChatOptions chatOptions;
+
+    /**
+     * 通过 {@link #options(ChatOptions.Builder)} 设置的选项构建器（2.x 用法）
+     */
+    @Nullable
+    private ChatOptions.Builder<?> optionsBuilder;
+
+    /**
      * 获取当前请求关联的 ChatModel
      */
     public ChatModel getChatModel() {
         return chatModel;
     }
 
-    public JpowerChatClientRequestSpec(ChatModel chatModel, @org.jspecify.annotations.Nullable String userText, Map<String, Object> userParams, Map<String, Object> userMetadata, @org.jspecify.annotations.Nullable String systemText, Map<String, Object> systemParams, Map<String, Object> systemMetadata, List<ToolCallback> toolCallbacks, List<ToolCallbackProvider> toolCallbackProviders, List<Message> messages, List<String> toolNames, List<Media> media, @org.jspecify.annotations.Nullable ChatOptions chatOptions, List<Advisor> advisors, Map<String, Object> advisorParams, ObservationRegistry observationRegistry, @org.jspecify.annotations.Nullable ChatClientObservationConvention chatClientObservationConvention, Map<String, Object> toolContext, @org.jspecify.annotations.Nullable TemplateRenderer templateRenderer, @org.jspecify.annotations.Nullable AdvisorObservationConvention advisorObservationConvention, ChatClientRequestBuilder chatClientRequestBuilder) {
-        super(chatModel, userText, userParams, userMetadata, systemText, systemParams, systemMetadata, toolCallbacks, toolCallbackProviders, messages, toolNames, media, chatOptions, advisors, advisorParams, observationRegistry, chatClientObservationConvention, toolContext, templateRenderer, advisorObservationConvention);
+    /**
+     * 获取当前请求的工具名列表
+     */
+    public List<String> getToolNames() {
+        return toolNames;
+    }
+
+    /**
+     * 获取当前请求的选项（优先取直接设置的实例，其次取构建器产物）
+     */
+    @Nullable
+    public ChatOptions getChatOptions() {
+        if (chatOptions != null) {
+            return chatOptions;
+        }
+        return optionsBuilder != null ? optionsBuilder.build() : null;
+    }
+
+    /**
+     * 追加工具名（1.x API 兼容）
+     */
+    public ChatClient.ChatClientRequestSpec toolNames(String... names) {
+        this.toolNames.addAll(List.of(names));
+        return this;
+    }
+
+    /**
+     * 1.x 兼容：直接传 ChatOptions 实例
+     */
+    public ChatClient.ChatClientRequestSpec options(@Nullable ChatOptions chatOptions) {
+        this.chatOptions = chatOptions;
+        return this;
+    }
+
+    /**
+     * 2.x 形式：接收 ChatOptions.Builder，记录到本地供请求构建期读取
+     */
+    @Override
+    public <B extends ChatOptions.Builder<?>> ChatClient.ChatClientRequestSpec options(B customizer) {
+        this.optionsBuilder = customizer;
+        return this;
+    }
+
+    public JpowerChatClientRequestSpec(ChatModel chatModel, @Nullable String userText, Map<String, Object> userParams, Map<String, Object> userMetadata, @Nullable String systemText, Map<String, Object> systemParams, Map<String, Object> systemMetadata, List<ToolCallback> toolCallbacks, List<ToolCallbackProvider> toolCallbackProviders, List<org.springframework.ai.chat.messages.Message> messages, List<Media> media, List<Advisor> advisors, Map<String, Object> advisorParams, ObservationRegistry observationRegistry, @Nullable ChatClientObservationConvention chatClientObservationConvention, Map<String, Object> toolContext, @Nullable TemplateRenderer templateRenderer, @Nullable AdvisorObservationConvention advisorObservationConvention, ChatClientRequestBuilder chatClientRequestBuilder) {
+        // spring-ai 2.x 构造器：toolNames 移除、ChatOptions 改为 Builder、末尾新增 ToolCallingAdvisor.Builder
+        super(chatModel, userText, userParams, userMetadata, systemText, systemParams, systemMetadata, toolCallbacks, toolCallbackProviders, messages, media, null, advisors, advisorParams, observationRegistry, chatClientObservationConvention, toolContext, templateRenderer, advisorObservationConvention, ToolCallingAdvisor.builder());
         this.observationRegistry = observationRegistry;
         this.advisorObservationConvention = advisorObservationConvention;
         this.advisors.addAll(advisors);

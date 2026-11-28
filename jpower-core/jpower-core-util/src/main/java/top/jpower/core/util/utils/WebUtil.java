@@ -29,7 +29,7 @@ import java.nio.charset.Charset;
 import java.util.Enumeration;
 import java.util.Objects;
 
-import static org.springframework.http.MediaType.APPLICATION_JSON_UTF8_VALUE;
+import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 
 /**
@@ -185,7 +185,7 @@ public class WebUtil extends JakartaServletUtil {
      * @param result   结果对象
      */
     public static void renderJson(HttpServletResponse response, Object result) {
-        renderJson(response, result, APPLICATION_JSON_UTF8_VALUE);
+        renderJson(response, result, APPLICATION_JSON_VALUE);
     }
 
     /**

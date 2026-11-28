@@ -1,6 +1,6 @@
 package top.jpower.core.redis.handler;
 
-import org.redisson.api.NameMapper;
+import org.redisson.config.NameMapper;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;

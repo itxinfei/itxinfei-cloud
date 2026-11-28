@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import top.jpower.core.redis.cache.RedisService;
 import top.jpower.core.redis.lock.LockAspect;
@@ -20,8 +20,8 @@ import top.jpower.core.redis.lock.RedissonLockHandler;
  * @description
  */
 @AutoConfiguration
-// @AutoConfigureAfter({RedisConfig.class, RedisAutoConfiguration.class, RedissonAutoConfigurationV2.class}) 这个是高版本的Redisson
-@AutoConfigureAfter({RedisConfig.class, RedisAutoConfiguration.class, RedissonAutoConfiguration.class})
+// @AutoConfigureAfter({RedisConfig.class, DataRedisAutoConfiguration.class, RedissonAutoConfigurationV2.class}) 这个是高版本的Redisson
+@AutoConfigureAfter({RedisConfig.class, DataRedisAutoConfiguration.class, RedissonAutoConfiguration.class})
 public class RedisLockConfig {
 
     @Bean

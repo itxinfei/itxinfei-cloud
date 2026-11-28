@@ -2,7 +2,7 @@ package top.jpower.core.redis.handler;
 
 import lombok.Setter;
 import org.redisson.Redisson;
-import org.redisson.api.NameMapper;
+import org.redisson.config.NameMapper;
 import org.redisson.api.RedissonClient;
 import org.redisson.spring.cache.CacheConfig;
 import org.redisson.spring.cache.RedissonSpringCacheManager;

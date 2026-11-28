@@ -157,8 +157,18 @@ public class JpowerChatOptions implements ChatOptions {
         this.incrementalOutput = builder.incrementalOutput;
     }
 
+    /**
+     * spring-ai 2.x 起 ChatOptions 接口以 mutate() 取代 copy()
+     */
     @Override
-    public ChatOptions copy() {
+    public Builder mutate() {
+        return Builder.from(this);
+    }
+
+    /**
+     * 兼容保留：1.x 的 copy 语义
+     */
+    public JpowerChatOptions copy() {
         return new JpowerChatOptions(Builder.from(this));
     }
 
@@ -166,7 +176,7 @@ public class JpowerChatOptions implements ChatOptions {
         return new Builder();
     }
 
-    public static class Builder {
+    public static class Builder implements ChatOptions.Builder<Builder> {
         private String model;
         private Double temperature;
         private Integer maxTokens;
@@ -281,6 +291,49 @@ public class JpowerChatOptions implements ChatOptions {
 
         public JpowerChatOptions build() {
             return new JpowerChatOptions(this);
+        }
+
+        /**
+         * spring-ai 2.x ChatOptions.Builder 接口要求：克隆当前构建器
+         */
+        @Override
+        public Builder clone() {
+            return from(this.build());
+        }
+
+        /**
+         * spring-ai 2.x ChatOptions.Builder 接口要求：以 other 构建出的选项覆盖当前显式设置的字段
+         */
+        @Override
+        public Builder combineWith(ChatOptions.Builder<?> other) {
+            if (other != null) {
+                ChatOptions overrides = other.build();
+                if (overrides.getModel() != null) {
+                    this.model = overrides.getModel();
+                }
+                if (overrides.getTemperature() != null) {
+                    this.temperature = overrides.getTemperature();
+                }
+                if (overrides.getMaxTokens() != null) {
+                    this.maxTokens = overrides.getMaxTokens();
+                }
+                if (overrides.getTopP() != null) {
+                    this.topP = overrides.getTopP();
+                }
+                if (overrides.getTopK() != null) {
+                    this.topK = overrides.getTopK();
+                }
+                if (overrides.getFrequencyPenalty() != null) {
+                    this.frequencyPenalty = overrides.getFrequencyPenalty();
+                }
+                if (overrides.getPresencePenalty() != null) {
+                    this.presencePenalty = overrides.getPresencePenalty();
+                }
+                if (overrides.getStopSequences() != null) {
+                    this.stopSequences = overrides.getStopSequences();
+                }
+            }
+            return this;
         }
 
         static Builder from(JpowerChatOptions source) {

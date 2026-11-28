@@ -3,7 +3,7 @@ package top.jpower.core.redis.handler;
 import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.redisson.api.NameMapper;
+import org.redisson.config.NameMapper;
 import org.redisson.client.codec.Codec;
 import org.redisson.config.*;
 import org.redisson.spring.starter.RedissonAutoConfigurationCustomizer;

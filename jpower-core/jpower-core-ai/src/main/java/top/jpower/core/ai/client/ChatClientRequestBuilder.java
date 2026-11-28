@@ -8,13 +8,12 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.ChatOptions;
-import org.springframework.ai.chat.prompt.DefaultChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
-import org.springframework.ai.model.ModelOptionsUtils;
 import org.springframework.ai.model.tool.DefaultToolCallingChatOptions;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.resolution.ToolCallbackResolver;
 import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
@@ -29,6 +28,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Utility class for converting {@link JpowerChatClientRequestSpec} to {@link ChatClientRequest}.
+ * <p>
+ * spring-ai 2.x 适配：工具名不再进入 ChatOptions，改由 {@link ToolCallbackResolver} 在请求构建期解析。
  *
  * @author mr.g
  */
@@ -37,6 +38,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ChatClientRequestBuilder {
 
     private final PromptProcessed promptProcessed;
+
+    private final ToolCallbackResolver toolCallbackResolver;
 
     public ChatClientRequest builder(JpowerChatClientRequestSpec inputRequest) {
         Assert.notNull(inputRequest, "inputRequest cannot be null");
@@ -114,45 +117,55 @@ public class ChatClientRequestBuilder {
             processedChatOptions = convertJpowerOptions(jpowerOpts, inputRequest.getChatModel());
         }
 
-        // If we have tool-related configuration but no tool or non-tool options,
-        // create ToolCallingChatOptions
-        if (!inputRequest.getToolNames().isEmpty() || !inputRequest.getToolCallbacks().isEmpty()
-                || !inputRequest.getToolCallbackProviders().isEmpty()
-                || !CollectionUtils.isEmpty(inputRequest.getToolContext())) {
-
-            if (processedChatOptions == null) {
-                processedChatOptions = new DefaultToolCallingChatOptions();
-            } else if (processedChatOptions instanceof DefaultChatOptions defaultChatOptions
-                    && !(processedChatOptions instanceof ToolCallingChatOptions)) {
-                processedChatOptions = ModelOptionsUtils.copyToTarget(defaultChatOptions, ChatOptions.class,
-                        DefaultToolCallingChatOptions.class);
+        // 汇集运行时工具：显式 ToolCallback + Provider 展开 + toolNames 经 resolver 解析
+        // （spring-ai 2.x 起 ChatOptions/Spec 不再携带工具名）
+        List<ToolCallback> runtimeCallbacks = new ArrayList<>(inputRequest.getToolCallbacks());
+        for (var provider : inputRequest.getToolCallbackProviders()) {
+            runtimeCallbacks.addAll(java.util.List.of(provider.getToolCallbacks()));
+        }
+        for (String toolName : inputRequest.getToolNames()) {
+            ToolCallback resolved = toolCallbackResolver != null ? toolCallbackResolver.resolve(toolName) : null;
+            if (resolved != null) {
+                runtimeCallbacks.add(resolved);
+            } else {
+                log.warn("toolNames 中的工具 [{}] 未能解析为 ToolCallback，已跳过", toolName);
             }
         }
+        Map<String, Object> runtimeContext = inputRequest.getToolContext();
 
-        if (processedChatOptions instanceof ToolCallingChatOptions toolCallingChatOptions) {
-            if (!inputRequest.getToolNames().isEmpty()) {
-                Set<String> toolNames = ToolCallingChatOptions
-                        .mergeToolNames(new HashSet<>(inputRequest.getToolNames()), toolCallingChatOptions.getToolNames());
-                toolCallingChatOptions.setToolNames(toolNames);
-            }
+        boolean hasTools = !runtimeCallbacks.isEmpty() || !CollectionUtils.isEmpty(runtimeContext);
 
-            // Lazily resolve ToolCallbackProvider instances to ToolCallback instances
-            List<ToolCallback> allToolCallbacks = new ArrayList<>(inputRequest.getToolCallbacks());
-            for (var provider : inputRequest.getToolCallbackProviders()) {
-                allToolCallbacks.addAll(java.util.List.of(provider.getToolCallbacks()));
+        if (processedChatOptions == null) {
+            if (hasTools) {
+                processedChatOptions = DefaultToolCallingChatOptions.builder()
+                        .toolCallbacks(runtimeCallbacks)
+                        .toolContext(runtimeContext)
+                        .build();
             }
-
-            if (!allToolCallbacks.isEmpty()) {
-                List<ToolCallback> toolCallbacks = ToolCallingChatOptions.mergeToolCallbacks(allToolCallbacks,
-                        toolCallingChatOptions.getToolCallbacks());
-                ToolCallingChatOptions.validateToolCallbacks(toolCallbacks);
-                toolCallingChatOptions.setToolCallbacks(toolCallbacks);
-            }
-            if (!CollectionUtils.isEmpty(inputRequest.getToolContext())) {
-                Map<String, Object> toolContext = ToolCallingChatOptions.mergeToolContext(inputRequest.getToolContext(),
-                        toolCallingChatOptions.getToolContext());
-                toolCallingChatOptions.setToolContext(toolContext);
-            }
+        } else if (processedChatOptions instanceof ToolCallingChatOptions toolCallingChatOptions) {
+            List<ToolCallback> mergedCallbacks = ToolCallingChatOptions.mergeToolCallbacks(runtimeCallbacks,
+                    toolCallingChatOptions.getToolCallbacks());
+            ToolCallingChatOptions.validateToolCallbacks(mergedCallbacks);
+            Map<String, Object> mergedContext = ToolCallingChatOptions.mergeToolContext(runtimeContext,
+                    toolCallingChatOptions.getToolContext());
+            processedChatOptions = toolCallingChatOptions.mutate()
+                    .toolCallbacks(mergedCallbacks)
+                    .toolContext(mergedContext)
+                    .build();
+        } else if (hasTools) {
+            // 非工具型选项 + 存在工具：平移通用字段到工具型选项（2.x 起无 copyToTarget，改为 builder 平移）
+            processedChatOptions = DefaultToolCallingChatOptions.builder()
+                    .model(processedChatOptions.getModel())
+                    .temperature(processedChatOptions.getTemperature())
+                    .maxTokens(processedChatOptions.getMaxTokens())
+                    .topP(processedChatOptions.getTopP())
+                    .topK(processedChatOptions.getTopK())
+                    .frequencyPenalty(processedChatOptions.getFrequencyPenalty())
+                    .presencePenalty(processedChatOptions.getPresencePenalty())
+                    .stopSequences(processedChatOptions.getStopSequences())
+                    .toolCallbacks(runtimeCallbacks)
+                    .toolContext(runtimeContext)
+                    .build();
         }
 
         /*
@@ -227,7 +240,8 @@ public class ChatClientRequestBuilder {
 
         try {
             // 1. 以模型默认配置为基底（保留所有配置文件中的值，含 DashScope 特有参数）
-            ChatOptions result = modelDefaults.copy();
+            // spring-ai 2.x 起 ChatOptions 接口以 mutate() 取代 copy()
+            ChatOptions result = modelDefaults.mutate().build();
 
             // 2. 仅覆盖用户显式设置的通用字段
             applyCommonOverrides(result, jpowerOpts);
@@ -526,17 +540,17 @@ public class ChatClientRequestBuilder {
     /**
      * 将 JpowerChatOptions 转换为 DefaultToolCallingChatOptions（降级方案）
      */
-    private DefaultToolCallingChatOptions toDefaultToolCallingOptions(JpowerChatOptions opts) {
-        DefaultToolCallingChatOptions result = new DefaultToolCallingChatOptions();
-        result.setTemperature(opts.getTemperature());
-        result.setMaxTokens(opts.getMaxTokens());
-        result.setTopP(opts.getTopP());
-        result.setTopK(opts.getTopK());
-        result.setModel(opts.getModel());
-        result.setFrequencyPenalty(opts.getFrequencyPenalty());
-        result.setPresencePenalty(opts.getPresencePenalty());
-        result.setStopSequences(opts.getStopSequences());
-        return result;
+    private ChatOptions toDefaultToolCallingOptions(JpowerChatOptions opts) {
+        return DefaultToolCallingChatOptions.builder()
+                .temperature(opts.getTemperature())
+                .maxTokens(opts.getMaxTokens())
+                .topP(opts.getTopP())
+                .topK(opts.getTopK())
+                .model(opts.getModel())
+                .frequencyPenalty(opts.getFrequencyPenalty())
+                .presencePenalty(opts.getPresencePenalty())
+                .stopSequences(opts.getStopSequences())
+                .build();
     }
 
 }

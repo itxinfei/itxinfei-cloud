@@ -5,7 +5,7 @@
     <parent>
         <artifactId>jpower-core</artifactId>
         <groupId>top.jpower</groupId>
-        <version>3.0.7</version>
+        <version>3.0.7-xfhj-boot4</version>
     </parent>
 
     <modelVersion>4.0.0</modelVersion>
@@ -43,7 +43,7 @@
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-aop</artifactId>
+            <artifactId>spring-boot-starter-aspectj</artifactId>
         </dependency>
 
         <dependency>

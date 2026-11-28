@@ -5,7 +5,7 @@
     <parent>
         <artifactId>jpower-core</artifactId>
         <groupId>top.jpower</groupId>
-        <version>3.0.7</version>
+        <version>3.0.7-xfhj-boot4</version>
     </parent>
 
     <modelVersion>4.0.0</modelVersion>
@@ -30,6 +30,12 @@
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-autoconfigure-model-chat-client</artifactId>
+        </dependency>
+
+        <!-- spring-ai 2.x 起 autoconfigure 模块对核心包声明 optional，需显式引入 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-client-chat</artifactId>
         </dependency>
 
         <dependency>

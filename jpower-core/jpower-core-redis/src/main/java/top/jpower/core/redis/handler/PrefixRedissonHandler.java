@@ -1,7 +1,7 @@
 package top.jpower.core.redis.handler;
 
 import lombok.AllArgsConstructor;
-import org.redisson.api.NameMapper;
+import org.redisson.config.NameMapper;
 import org.springframework.util.AntPathMatcher;
 import top.jpower.core.redis.properties.RedisProperties;
 import top.jpower.core.redis.utils.CachePrefix;

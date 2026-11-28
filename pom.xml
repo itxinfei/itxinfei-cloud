@@ -6,30 +6,30 @@
 
     <groupId>top.jpower</groupId>
     <artifactId>jpower</artifactId>
-    <version>3.0.7</version>
+    <version>3.0.7-xfhj-boot4</version>
     <packaging>pom</packaging>
 
     <name>JPower</name>
     <description>
-        JPower微服务快速开发平台
+        JPower微服务快速开发平台（xfhj fork：基于上游 v3.0.7，升级到 Spring Boot 4.1 生态）
     </description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <java.version>17</java.version>
+        <java.version>25</java.version>
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
-        <top.jpower.version>3.0.7</top.jpower.version>
+        <top.jpower.version>3.0.7-xfhj-boot4</top.jpower.version>
 
         <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
         <maven-resources.version>3.4.0</maven-resources.version>
         <jib-maven-plugin.version>3.5.1</jib-maven-plugin.version>
-        <spring-boot.version>3.5.8</spring-boot.version>
-        <mybatis-flex.version>1.11.5</mybatis-flex.version>
+        <spring-boot.version>4.1.3</spring-boot.version>
+        <mybatis-flex.version>1.11.8</mybatis-flex.version>
         <auto.service.version>1.1.1</auto.service.version>
 
         <easy-captcha.version>1.6.2</easy-captcha.version>
-        <spring-boot-admin.version>3.5.6</spring-boot-admin.version>
+        <spring-boot-admin.version>4.1.5</spring-boot-admin.version>
         <fastdfs.version>1.27.2</fastdfs.version>
         <aliyun.sms.version>4.3.1</aliyun.sms.version>
         <aliyun.oss.version>3.18.3</aliyun.oss.version>
@@ -103,7 +103,7 @@
                     <version>${jib-maven-plugin.version}</version>
                     <configuration>
                         <from>
-                            <image>registry.cn-hangzhou.aliyuncs.com/dockerhub_mirror/java:17-anolis</image>
+                            <image>eclipse-temurin:25-jre</image>
                         </from>
                         <to>
                             <image>${docker.registry}/${docker.image.prefix}/${project.build.finalName}</image>
@@ -171,6 +171,8 @@
                     <target>${java.version}</target>
                     <release>${java.version}</release>
                     <encoding>${project.build.sourceEncoding}</encoding>
+					<!-- JDK 23+ 默认关闭注解处理，Lombok/Flex 处理器必须显式开启 -->
+					<proc>full</proc>
 					<compilerArgs>
 						<arg>-parameters</arg>
 					</compilerArgs>

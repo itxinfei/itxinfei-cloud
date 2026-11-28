@@ -2,7 +2,7 @@ package top.jpower.core.redis.connection;
 
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.redisson.api.NameMapper;
+import org.redisson.config.NameMapper;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.data.geo.Circle;
 import org.springframework.data.geo.Distance;

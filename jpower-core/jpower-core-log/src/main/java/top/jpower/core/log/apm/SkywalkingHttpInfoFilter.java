@@ -79,7 +79,8 @@ public class SkywalkingHttpInfoFilter extends HttpFilter {
             return;
         }
 
-        ContentCachingRequestWrapper requestWrapper = new ContentCachingRequestWrapper(request);
+        // Spring Framework 7 起构造器要求显式指定缓存上限，日志缓存给 1MB
+        ContentCachingRequestWrapper requestWrapper = new ContentCachingRequestWrapper(request, 1024 * 1024);
         ContentCachingResponseWrapper responseWrapper = new ContentCachingResponseWrapper(response);
 
         try {

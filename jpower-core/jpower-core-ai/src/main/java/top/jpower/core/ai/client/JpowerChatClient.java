@@ -65,6 +65,9 @@ public class JpowerChatClient extends DefaultChatClient {
 
     /**
      * 将 DefaultChatClientRequestSpec 转换为 JpowerChatClientRequestSpec
+     * <p>
+     * spring-ai 2.x 起父类 Spec 不再暴露 toolNames 与 ChatOptions，
+     * 工具名与选项由 JpowerChatClientRequestSpec 通过自身 options()/toolNames() 记录。
      */
     private JpowerChatClientRequestSpec toJpowerSpec(DefaultChatClientRequestSpec spec) {
         return new JpowerChatClientRequestSpec(
@@ -78,9 +81,7 @@ public class JpowerChatClient extends DefaultChatClient {
                 spec.getToolCallbacks(),
                 spec.getToolCallbackProviders(),
                 spec.getMessages(),
-                spec.getToolNames(),
                 spec.getMedia(),
-                spec.getChatOptions(),
                 spec.getAdvisors(),
                 spec.getAdvisorParams(),
                 observationRegistry,

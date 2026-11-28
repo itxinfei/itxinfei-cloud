@@ -7,6 +7,8 @@ import org.springframework.ai.chat.client.advisor.observation.AdvisorObservation
 import org.springframework.ai.chat.client.observation.ChatClientObservationConvention;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.model.chat.client.autoconfigure.ChatClientBuilderConfigurer;
+import org.springframework.ai.tool.resolution.DelegatingToolCallbackResolver;
+import org.springframework.ai.tool.resolution.ToolCallbackResolver;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -20,6 +22,7 @@ import top.jpower.core.ai.enums.ChatModelType;
 import top.jpower.core.ai.prompt.PromptProcessed;
 import top.jpower.core.ai.properties.AiProperties;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -135,8 +138,11 @@ public class ChatClientAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public ChatClientRequestBuilder chatClientRequestBuilder(PromptProcessed promptProcessed) {
-        return new ChatClientRequestBuilder(promptProcessed);
+    public ChatClientRequestBuilder chatClientRequestBuilder(PromptProcessed promptProcessed,
+                                                             ObjectProvider<ToolCallbackResolver> toolCallbackResolverProvider) {
+        // spring-ai 2.x：toolNames 在请求构建期经 resolver 解析为 ToolCallback
+        return new ChatClientRequestBuilder(promptProcessed,
+                toolCallbackResolverProvider.getIfUnique(() -> new DelegatingToolCallbackResolver(List.of())));
     }
 
     /**

@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import top.jpower.core.redis.log.RedisLog;
 import top.jpower.core.redis.properties.RedisProperties;
@@ -18,8 +18,8 @@ import top.jpower.core.redis.serializer.CodecRedisSerializer;
  * @date 2024-11-7 22:30
  */
 @AutoConfiguration
-//@AutoConfigureAfter({RedisConfig.class, RedisAutoConfiguration.class, RedissonAutoConfigurationV2.class})  这个是高版本的Redisson
-@AutoConfigureAfter({RedisConfig.class, RedisAutoConfiguration.class, RedissonAutoConfiguration.class})
+//@AutoConfigureAfter({RedisConfig.class, DataRedisAutoConfiguration.class, RedissonAutoConfigurationV2.class})  这个是高版本的Redisson
+@AutoConfigureAfter({RedisConfig.class, DataRedisAutoConfiguration.class, RedissonAutoConfiguration.class})
 @ConditionalOnBean(RedisProperties.class)
 public class RedisLogConfig {
 

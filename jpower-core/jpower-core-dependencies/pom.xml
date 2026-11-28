@@ -50,14 +50,14 @@
         <mybatis-flex.version>1.11.8</mybatis-flex.version>
         <knife4j.version>4.5.0</knife4j.version>
 
-        <!-- API 文档（jpower-core-swagger） -->
+        <!-- API 文档（jpower-core-swagger）：springdoc 3.x 配套 swagger-core 3.x -->
         <springdoc.version>3.2.1</springdoc.version>
-        <swagger.version>2.2.28</swagger.version>
+        <swagger.version>3.0.0</swagger.version>
 
         <!-- core 模块中间件与工具 -->
         <hutool.version>5.8.42</hutool.version>
         <redisson.version>4.8.0</redisson.version>
-        <druid-spring.version>1.2.27</druid-spring.version>
+        <druid-spring.version>1.2.28</druid-spring.version>
         <fastjson.version>2.0.58</fastjson.version>
         <jwt.version>0.13.0</jwt.version>
         <ttl.version>2.14.5</ttl.version>
@@ -166,12 +166,24 @@
                 <scope>import</scope>
             </dependency>
 
+            <!-- Boot 4 配套 starter（1.11.6+ 官方提供，替代 spring-boot3-starter） -->
+            <dependency>
+                <groupId>com.mybatis-flex</groupId>
+                <artifactId>mybatis-flex-spring-boot4-starter</artifactId>
+                <version>${mybatis-flex.version}</version>
+            </dependency>
+
             <!-- ==================== 版本锁定（解决 BOM 间冲突） ==================== -->
 
-            <!-- 统一 swagger 版本，防止 knife4j 传递的旧版本与 springdoc 冲突 -->
+            <!-- 统一 swagger 版本（3.x），防止 knife4j 传递的 2.x 版本与 springdoc 3 冲突 -->
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
                 <artifactId>swagger-annotations</artifactId>
+                <version>${swagger.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-models</artifactId>
                 <version>${swagger.version}</version>
             </dependency>
 
@@ -195,10 +207,10 @@
                 <version>${redisson.version}</version>
             </dependency>
 
-            <!-- Druid -->
+            <!-- Druid（Boot 4 配套官方 spring-boot4-starter） -->
             <dependency>
                 <groupId>com.alibaba</groupId>
-                <artifactId>druid-spring-boot-3-starter</artifactId>
+                <artifactId>druid-spring-boot-4-starter</artifactId>
                 <version>${druid-spring.version}</version>
             </dependency>
 
@@ -292,10 +304,10 @@
                 <version>${springdoc.version}</version>
             </dependency>
 
-            <!-- Swagger Core -->
+            <!-- Swagger Core（3.x 起合并为单一 artifact，不再有 jakarta 变体） -->
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
-                <artifactId>swagger-core-jakarta</artifactId>
+                <artifactId>swagger-core</artifactId>
                 <version>${swagger.version}</version>
             </dependency>
 

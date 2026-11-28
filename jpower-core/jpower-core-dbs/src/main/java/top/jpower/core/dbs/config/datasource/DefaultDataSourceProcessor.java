@@ -2,7 +2,7 @@ package top.jpower.core.dbs.config.datasource;
 
 import com.mybatisflex.core.datasource.processor.DataSourceProcessor;
 import com.mybatisflex.core.util.StringUtil;
-import com.mybatisflex.spring.boot.MybatisFlexProperties;
+import com.mybatisflex.spring.boot.v4.MybatisFlexProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.Ordered;
 import top.jpower.core.util.utils.Fc;

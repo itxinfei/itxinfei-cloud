@@ -5,8 +5,6 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-import java.io.File;
-
 @Data
 @Component
 @ConfigurationProperties(prefix = "asterisk")
@@ -43,7 +41,8 @@ public class AsteriskProperties {
     }
 
     public String getVoiceRootDir() {
-        return StrUtil.appendIfMissing(voiceRootDir, File.separator);
+        // 目标是 Asterisk(Linux) 侧路径，本服务跑在 Windows 时也必须用 '/'
+        return StrUtil.appendIfMissing(voiceRootDir, "/");
     }
 
 }

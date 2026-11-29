@@ -165,9 +165,14 @@ public abstract class AgiSupport {
         // 录音ID由 Java 侧生成并作为字面值注入上传命令，不依赖 MixMonitor i() 变量在命令执行时的替换：
         // 通道异常拆除（如 AGI 非零退出）时 ${i变量} 会被解析为空，导致回传 recordId 缺失、上传接口校验失败
         String recordId = IdUtil.objectId();
-        String file = asteriskProperties.getVoiceRootDir() + "file" + File.separator + recordId + ".wav";
+        // Asterisk 是 Linux 侧，路径分隔符必须固定为 '/'：本服务可能跑在 Windows（File.separator='\\'），
+        // 用平台分隔符会拼出 /data/\file\xx.wav 这类非法路径，mkdir/MixMonitor 落到畸形目录、录音丢失
+        String file = asteriskProperties.getVoiceRootDir() + "file/" + recordId + ".wav";
 
-        String dir = FileUtil.getParent(file, 1);
+        // 直接用 '/' 截取父目录：FileUtil.getParent 走 java.io.File 语义，在 Windows 上会把
+        // /data/file 规范化成 D:\data\file（补盘符 + 反斜杠），mkdir 就落到畸形目录名上了
+        int lastSlash = file.lastIndexOf('/');
+        String dir = lastSlash > 0 ? file.substring(0, lastSlash) : "";
         if (StrUtil.isNotBlank(dir)) {
             exec("System", StrUtil.format("mkdir -p '{}'", dir));
         }

@@ -4,7 +4,7 @@
 
 > **本仓库为 Boot 4 维护线（fork）**
 > - 基线：上游 [gdzWork/JPower](https://gitee.com/gdzWork/JPower) `v3.0.7`，版本号 `3.0.7-xfhj-boot4`
-> - 技术栈：Spring Boot 4.1.3 / Spring Cloud 2025.1.4 / Spring Cloud Alibaba 2025.1.0.0 / JDK 25 / Spring AI 2.1 / Redisson 4.8 / Tomcat（Boot 4 已移除 Undertow）
+> - 技术栈：Spring Boot 4.1.3 / Spring Cloud 2025.1.5 / Spring Cloud Alibaba 2025.1.0.0 / JDK 25 / Spring AI 2.1 / Redisson 4.8 / Tomcat（Boot 4 已移除 Undertow）
 > - 与上游差异与运行时适配记录见 git log；asterisk/ai/deploy 模块在本线保留（上游 3.0.8 起已移除 asterisk）
 > - 同步上游补丁：`git fetch upstream && git cherry-pick <commit>`
 

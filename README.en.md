@@ -24,7 +24,7 @@ The Boot version has been changed to the [jpower-boot](jpower-boot) module
 
 [//]: # (Boot version：[JPowerBoot]&#40;https://gitee.com/gdzWork/JPowerBoot&#41;)
 
-`JPower` is a rapid development platform for microservices based on `SpringCloud(2025.0.0)` + `SpringBoot(3.5.8)`.
+`JPower` is a rapid development platform for microservices based on `Spring Cloud 2025.1.1` + `Spring Boot 4.0.10`.
 It has multiple modules such as unified gateway authentication, XSS anti-cross-site attack, and distributed transactions, supporting parallel development of multiple business systems
 and multiple services. It can be used as a development scaffolding for back-end services. The code is concise, well-commented, and clearly structured, making it very suitable for learning and use as a foundational framework.
 The blueprint of `JPower` is to create a development framework that integrates a variety of useful tools, such as configuring various reports on the page, integrating ECharts for rapid page generation, data transmission in various scenarios, and other types of tools.

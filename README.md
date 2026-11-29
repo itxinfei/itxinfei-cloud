@@ -4,7 +4,7 @@
 
 > **本仓库为 Boot 4 维护线（fork）**
 > - 基线：上游 [gdzWork/JPower](https://gitee.com/gdzWork/JPower) `v3.0.7`，版本号 `3.0.7-xfhj-boot4`
-> - 技术栈：Spring Boot 4.1.3 / Spring Cloud 2025.1.5 / Spring Cloud Alibaba 2025.1.0.0 / JDK 25 / Spring AI 2.1 / Redisson 4.8 / Tomcat（Boot 4 已移除 Undertow）
+> - 技术栈：Spring Boot 4.0.10 / Spring Cloud 2025.1.1 / Spring Cloud Alibaba 2025.1.0.0 / JDK 25 / Spring AI 2.1 / Redisson 4.8 / Tomcat（Boot 4 已移除 Undertow）
 > - 与上游差异与运行时适配记录见 git log；asterisk/ai/deploy 模块在本线保留（上游 3.0.8 起已移除 asterisk）
 > - 同步上游补丁：`git fetch upstream && git cherry-pick <commit>`
 
@@ -30,7 +30,7 @@ Boot版本已经改为[jpower-boot](jpower-boot)模块
 
 [//]: # (Boot版本：[JPowerBoot]&#40;https://gitee.com/gdzWork/JPowerBoot&#41;)
 
-`JPower` 基于`SpringCloud(2025.0.0)`  + `SpringBoot(3.5.8)` 的微服务快速开发平台.
+`JPower` 基于`Spring Cloud 2025.1.1`  + `Spring Boot 4.0.10` 的微服务快速开发平台.
 具备网关统一鉴权、Xss防跨站攻击、分布式事务等多个模块，支持多业务系统并行开发，
 支持多服务并行开发，可以作为后端服务的开发脚手架。代码简洁，注释齐全，架构清晰，非常适合学习和作为基础框架使用。
 `JPower` 的目标蓝图是能够打造一款集成各种比较好用的工具于一体的开发框架，例如可在页面配置各种报表，集成echarts可实现快速生成页面，各种场景下的数据传输等等各类工具。

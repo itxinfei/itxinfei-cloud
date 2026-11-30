@@ -52,7 +52,7 @@
         <mybatis-flex.version>1.11.8</mybatis-flex.version>
         <mybatis-plus.version>3.5.18.1</mybatis-plus.version>
         <knife4j.version>4.5.0</knife4j.version>
-        <spring-boot-admin.version>4.1.5</spring-boot-admin.version>
+        <spring-boot-admin.version>4.0.4</spring-boot-admin.version>
 
         <!-- API 文档（jpower-core-swagger）：springdoc 3.x 配套 swagger-core 3.x -->
         <springdoc.version>3.2.1</springdoc.version>

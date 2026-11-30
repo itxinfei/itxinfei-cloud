@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JPower · 微服务快速开发平台（Boot 4 维护线）</title>
+<meta name="description" content="JPower：基于 Spring Cloud 2025.1.1 + Spring Boot 4.0.10 的微服务快速开发平台，本仓库为上游 v3.0.7 的 Boot 4 维护 fork（3.0.7-xfhj-boot4），网关统一鉴权、Sentinel 熔断、Seata 分布式事务。">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-inner">
+    <div class="nav-logo">JPower <span class="nav-logo-sub">BOOT 4 FORK</span></div>
+    <nav class="nav-links">
+      <a href="#position">定位</a>
+      <a href="#features">业务功能</a>
+      <a href="#highlights">平台亮点</a>
+      <a href="#modules">工程结构</a>
+      <a href="#run">运行</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-primary" href="https://gitee.com/itxinfei/jpower">Gitee 仓库</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="badges">
+        <span class="tag">fork · 上游 v3.0.7</span>
+        <span class="tag">Spring Boot 4.0.10</span>
+        <span class="tag">Spring Cloud 2025.1.1</span>
+        <span class="tag">Alibaba 2025.1.0.0</span>
+        <span class="tag">JDK 25</span>
+        <span class="tag">Spring AI 2.1</span>
+      </div>
+      <h1>微服务快速开发平台 · Boot 4 维护线</h1>
+      <p class="lead">基于 Spring Cloud 2025.1.1 + Spring Boot 4.0.10 的微服务快速开发平台：网关统一鉴权、Xss 防跨站攻击、分布式事务，支持多业务系统并行开发，可以作为后端服务的开发脚手架。代码简洁、注释齐全、架构清晰，适合学习和作为基础框架使用。</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://gitee.com/itxinfei/jpower">查看源码</a>
+        <a class="btn btn-outline" href="#run">演示环境</a>
+      </div>
+      <div class="stats">
+        <div><div class="num">8</div><div class="lab">顶层模块</div></div>
+        <div><div class="num">12</div><div class="lab">平台亮点</div></div>
+        <div><div class="num">6</div><div class="lab">业务功能</div></div>
+      </div>
+    </div>
+    <figure class="hero-shot">
+      <div class="hero-shot-media"><img src="logo.png" alt="JPower 标识"></div>
+      <figcaption>JPower · Boot 4 维护线（3.0.7-xfhj-boot4），fork 自上游 gdzWork/JPower v3.0.7。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="position">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">POSITION</span>
+      <h2>目标蓝图：从基础框架到系统监测</h2>
+      <p>README 写明的路线图，本项目旨在实现基础能力，不涉及具体业务。</p>
+    </div>
+    <ol class="flow">
+      <li>基础框架</li>
+      <li>分布式微服务架构</li>
+      <li>工具集成</li>
+      <li>系统监测</li>
+    </ol>
+    <div class="card-grid three">
+      <div class="card">
+        <h3>JWT 令牌认证</h3>
+        <p>采用 JWT 做 Token 认证，可拓展集成 Redis 等细颗粒度控制方案。</p>
+      </div>
+      <div class="card">
+        <h3>Nacos 注册与配置中心</h3>
+        <p>为工程瘦身的同时加强各模块之间的联动；Sentinel 从流量控制、熔断降级等维度保护服务稳定性。</p>
+      </div>
+      <div class="card">
+        <h3>前后端分离</h3>
+        <p>前端开源项目 jpower-ui，基于 VBen、Vue3、Element-PLUS；Boot 版本已改为 jpower-boot 模块。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">FEATURES</span>
+      <h2>平台自带的业务功能</h2>
+      <p>来自 README「业务功能介绍」，是底座能力，不包含具体行业业务。</p>
+    </div>
+    <div class="card-grid three">
+      <div class="card">
+        <h3>租户管理</h3>
+        <p>超级用户角色管理所有的租户创建。</p>
+      </div>
+      <div class="card">
+        <h3>组织管理</h3>
+        <p>部门、用户数据维护、重置用户密码等。</p>
+      </div>
+      <div class="card">
+        <h3>权限设置</h3>
+        <p>数据权限、角色管理、给角色绑定用户、给角色授权菜单和资源。</p>
+      </div>
+      <div class="card">
+        <h3>系统设置</h3>
+        <p>菜单功能、附件管理、字典、行政地区、系统参数、应用管理等。</p>
+      </div>
+      <div class="card">
+        <h3>网关管理</h3>
+        <p>限流和阻止访问、注册中心。</p>
+      </div>
+      <div class="card">
+        <h3>系统监控</h3>
+        <p>接口文档、服务监控、SkyWalking 监控、ELK 日志等。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="highlights">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">HIGHLIGHTS</span>
+      <h2>十二项平台亮点</h2>
+      <p>README「项目亮点功能介绍」逐条列出，此处只压缩了描述文字。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>能力</th><th>实现方式</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>服务注册与发现、调用</td><td>基于 Nacos 实现注册与发现，OpenFeign 服务互调，远程调用与本地方法编码体验一致</td></tr>
+          <tr><td>服务鉴权</td><td>通过 JWT 加强服务之间调度的权限验证</td></tr>
+          <tr><td>熔断机制</td><td>Sentinel 作为熔断器，避免服务之间调用「雪崩」</td></tr>
+          <tr><td>监控</td><td>Spring Boot Admin 监控各个独立 Service 的运行状态</td></tr>
+          <tr><td>链路调用监控</td><td>SkyWalking 作为全链路性能监控，跨应用调用链性能信息集中展现</td></tr>
+          <tr><td>数据权限</td><td>利用基于 Mybatis 的拦截器实现</td></tr>
+          <tr><td>防跨站脚本攻击（XSS）</td><td>通过过滤器对所有请求中的表单参数进行过滤</td></tr>
+          <tr><td>在线 API</td><td>采用国内开源的 knife4j 并做成 starter，方便 Spring Boot 用户使用</td></tr>
+          <tr><td>分布式事务</td><td>集成 Seata，以高效且对业务 0 侵入的方式解决分布式事务问题</td></tr>
+          <tr><td>字典数据自动查询</td><td>跨表、跨库、跨服务的分页或单对象属性回显字典数据</td></tr>
+          <tr><td>灰度发布</td><td>修改 spring load balancing 的负载均衡策略实现</td></tr>
+          <tr><td>接口监控</td><td>对接口进行监控，可实现自定义参数设置，也可监控其他服务接口</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="modules">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">MODULES</span>
+      <h2>工程结构</h2>
+      <p>八个顶层模块，按 api / auth / boot / common / core / gateway / ops / upms 分包。</p>
+    </div>
+    <pre class="code-block"><code>JPower
+├── jpower-api -- Feign API模块
+│    ├── jpower-resource-api -- 资源API模块
+│    ├── jpower-system-api -- 系统管理API模块
+│    └── jpower-user-api -- 用户API模块
+├── jpower-auth -- 授权登录模块
+├── jpower-boot -- 单体启动模块
+├── jpower-common -- 公共模块（常量、枚举、校验）
+├── jpower-core -- 核心工具包模块
+│    ├── jpower-core-auth / boot / dbs / deploy / exception
+│    ├── jpower-core-feign（集成Sentinel）/ log / nacos / redis
+│    ├── jpower-core-seata / swagger / util
+├── jpower-gateway -- 网关模块
+├── jpower-ops -- 运维模块
+│    ├── jpower-admin -- SpringBootAdmin
+│    ├── jpower-doc -- Swagger聚合文档
+│    └── jpower-log -- 日志服务
+└── jpower-upms -- 核心业务模块
+     ├── jpower-resource -- 资源模块
+     ├── jpower-system -- 系统模块
+     └── jpower-user -- 用户模块</code></pre>
+    <div class="notice">
+      与上游的差异：asterisk / ai / deploy 模块在本线保留（上游 3.0.8 起已移除 asterisk）。同步上游补丁用 <code>git fetch upstream &amp;&amp; git cherry-pick &lt;commit&gt;</code>。本仓库 origin 为 <code>gitee.com/itxinfei/jpower</code>，上游为 <code>gitee.com/gdzWork/JPower</code>。
+    </div>
+  </div>
+</section>
+
+<section class="section" id="run">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">RUN</span>
+      <h2>技术栈与运行环境</h2>
+      <p>README「技术栈」清单；技术文档见看云《JPower 开发手册》。</p>
+    </div>
+    <div class="chips">
+      <span class="chip">Redis</span>
+      <span class="chip">MySQL 8</span>
+      <span class="chip">Mybatis-Flex</span>
+      <span class="chip">Gateway</span>
+      <span class="chip">Nacos</span>
+      <span class="chip">OpenFeign</span>
+      <span class="chip">spring load balancing</span>
+      <span class="chip">Sentinel</span>
+      <span class="chip">Maven 3.8</span>
+      <span class="chip">Seata</span>
+      <span class="chip">spring-boot-admin</span>
+      <span class="chip">SkyWalking</span>
+      <span class="chip">Nginx</span>
+      <span class="chip">Docker</span>
+      <span class="chip">CentOS</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>项</th><th>值</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>演示地址</td><td><code>http://jpower.top:81</code></td></tr>
+          <tr><td>超级管理员</td><td><code>root / 123456</code>（租户编码 <code>000000</code>）</td></tr>
+          <tr><td>租户用户</td><td><code>admin / 123456</code>（租户编码 <code>LXD0DP</code>）</td></tr>
+          <tr><td>演示环境写入权限</td><td>没有写入权限</td></tr>
+          <tr><td>分支</td><td>master 最新稳定版；dev 开发分支（可能报错、漏提）；tag 固定版本</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div>
+      仓库：<a href="https://gitee.com/itxinfei/jpower">gitee.com/itxinfei/jpower</a>
+      　上游：<a href="https://gitee.com/gdzWork/JPower">gdzWork/JPower v3.0.7</a>
+    </div>
+    <div>作者：心飞为你飞（itxinfei） · 3.0.7-xfhj-boot4</div>
+  </div>
+</footer>
+
+</body>
+</html>

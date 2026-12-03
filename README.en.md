@@ -1,21 +1,21 @@
 <img src="docs/image/logo.png" width="50%" syt height="50%" />
 
-# Xinfei: A Rapid Development Platform for Microservices
+# Itxinfei: A Rapid Development Platform for Microservices
 
 <p align="center">
   <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/jpower/"><b>🌐 Official site</b></a> ·
-  <a href="https://itxinfei.github.io/jpower/demo/admin/"><b>🖥 Admin demo</b></a>
+  <a href="https://itxinfei.github.io/itxinfei-cloud/"><b>🌐 Official site</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/admin/"><b>🖥 Admin demo</b></a>
 </p>
 
 <p align="center">
   <b>Cloudflare</b>　
-  <a href="https://itxinfei-jpower.pages.dev/jpower/"><b>🌐 Official site</b></a> ·
-  <a href="https://itxinfei-jpower.pages.dev/jpower/demo/admin/"><b>🖥 Admin demo</b></a>
+  <a href="https://itxinfei-cloud.pages.dev/itxinfei-cloud/"><b>🌐 Official site</b></a> ·
+  <a href="https://itxinfei-cloud.pages.dev/itxinfei-cloud/demo/admin/"><b>🖥 Admin demo</b></a>
 </p>
 
 [![Gitter](https://img.shields.io/badge/Release-V3.0.5-green.svg)](https://gitee.com/gdzWork/Xinfei)   [![License](https://img.shields.io/badge/Author-mr.g-orange.svg)](https://gitee.com/gdzWork/Xinfei)
-[![Gitter](https://img.shields.io/badge/Copyright%20-@Xinfei-%23ff3f59.svg)](https://gitee.com/gdzWork/Xinfei)
+[![Gitter](https://img.shields.io/badge/Copyright%20-@Itxinfei-%23ff3f59.svg)](https://gitee.com/gdzWork/Xinfei)
 
 
 ### QQ Group : <img src="docs/image/qrcode.jpg" width="15%" syt height="5%" /> 
@@ -26,20 +26,20 @@
 
 -------
 
-## Xinfei Introduction
-`Xinfei` is upgraded and optimized from a government commercial project.
+## Itxinfei Introduction
+`Itxinfei` is upgraded and optimized from a government commercial project.
 
 Adopting the front-end and back-end separation model, front-end open source project: [jpower-ui](https://gitee.com/gdzWork/jpower-ui) (based on VBen, Vue3, Element-PLUS)
 
 
-The Boot version has been changed to the [xinfei-boot](xinfei-boot) module
+The Boot version has been changed to the [itxinfei-boot](itxinfei-boot) module
 
-[//]: # (Boot version：[XinfeiBoot]&#40;https://gitee.com/gdzWork/XinfeiBoot&#41;)
+[//]: # (Boot version：[ItxinfeiBoot]&#40;https://gitee.com/gdzWork/XinfeiBoot&#41;)
 
-`Xinfei` is a rapid development platform for microservices based on `Spring Cloud 2025.1.1` + `Spring Boot 4.0.10`.
+`Itxinfei` is a rapid development platform for microservices based on `Spring Cloud 2025.1.1` + `Spring Boot 4.0.10`.
 It has multiple modules such as unified gateway authentication, XSS anti-cross-site attack, and distributed transactions, supporting parallel development of multiple business systems
 and multiple services. It can be used as a development scaffolding for back-end services. The code is concise, well-commented, and clearly structured, making it very suitable for learning and use as a foundational framework.
-The blueprint of `Xinfei` is to create a development framework that integrates a variety of useful tools, such as configuring various reports on the page, integrating ECharts for rapid page generation, data transmission in various scenarios, and other types of tools.
+The blueprint of `Itxinfei` is to create a development framework that integrates a variety of useful tools, such as configuring various reports on the page, integrating ECharts for rapid page generation, data transmission in various scenarios, and other types of tools.
 Currently, only the basic architecture has been developed, and various tools will be gradually developed into the framework in the future.
 
 Core technologies adopt Spring Cloud Alibaba, SpringBoot, Mybatis, Seata, Sentinel, SkyWalking and other major frameworks and middleware.
@@ -57,7 +57,7 @@ Sentinel is integrated to protect the stability of services from multiple dimens
 3. Each fixed version will be tagged for easy switching to any version.
 
 ## Technical Documentation
-* [Xinfei Development Manual](https://www.kancloud.cn/guodingzhi/jpower/)
+* [Itxinfei Development Manual](https://www.kancloud.cn/guodingzhi/jpower/)
 
 ## Project Demo
 - Project demo address: http://jpower.top:81
@@ -127,36 +127,36 @@ Sentinel is integrated to protect the stability of services from multiple dimens
     
 ## Project Structure:
 ~~~
-Xinfei
-├── xinfei-api -- Feign API Module
-│    ├── xinfei-resource-api -- Resource API Module
-│    ├── xinfei-system-api -- System API Module
-│    └── xinfei-user-api -- User API Module
-├── xinfei-auth -- Authorization & Login Module
-├── xinfei-boot -- Standalone Boot Module
-├── xinfei-common -- Common Module (Constants, Enums, Validation)
-├── xinfei-core -- Core Toolkit Module
-│    ├── xinfei-core-auth -- Authorization Toolkit
-│    ├── xinfei-core-boot -- Base Boot Toolkit
-│    ├── xinfei-core-dbs -- Database Toolkit
-│    ├── xinfei-core-deploy -- Base Startup Toolkit
-│    ├── xinfei-core-exception -- Exception Toolkit
-│    ├── xinfei-core-feign -- Feign Toolkit (with Sentinel)
-│    ├── xinfei-core-log -- Log Toolkit
-│    ├── xinfei-core-nacos -- Nacos Toolkit
-│    ├── xinfei-core-redis -- Cache Toolkit
-│    ├── xinfei-core-seata -- Distributed Transaction Toolkit
-│    ├── xinfei-core-swagger -- Swagger Toolkit
-│    └── xinfei-core-util -- Utility Classes
-├── xinfei-gateway -- Gateway Module
-├── xinfei-ops -- Operations & Maintenance Module
-│    ├── xinfei-admin -- SpringBootAdmin
-│    ├── xinfei-doc -- Swagger Aggregation Docs
-│    └── xinfei-log -- Log Service
-└── xinfei-upms -- Core Business Module
-     ├── xinfei-resource -- Resource Module
-     ├── xinfei-system -- System Module
-     └── xinfei-user -- User Module
+Itxinfei
+├── itxinfei-api -- Feign API Module
+│    ├── itxinfei-resource-api -- Resource API Module
+│    ├── itxinfei-system-api -- System API Module
+│    └── itxinfei-user-api -- User API Module
+├── itxinfei-auth -- Authorization & Login Module
+├── itxinfei-boot -- Standalone Boot Module
+├── itxinfei-common -- Common Module (Constants, Enums, Validation)
+├── itxinfei-core -- Core Toolkit Module
+│    ├── itxinfei-core-auth -- Authorization Toolkit
+│    ├── itxinfei-core-boot -- Base Boot Toolkit
+│    ├── itxinfei-core-dbs -- Database Toolkit
+│    ├── itxinfei-core-deploy -- Base Startup Toolkit
+│    ├── itxinfei-core-exception -- Exception Toolkit
+│    ├── itxinfei-core-feign -- Feign Toolkit (with Sentinel)
+│    ├── itxinfei-core-log -- Log Toolkit
+│    ├── itxinfei-core-nacos -- Nacos Toolkit
+│    ├── itxinfei-core-redis -- Cache Toolkit
+│    ├── itxinfei-core-seata -- Distributed Transaction Toolkit
+│    ├── itxinfei-core-swagger -- Swagger Toolkit
+│    └── itxinfei-core-util -- Utility Classes
+├── itxinfei-gateway -- Gateway Module
+├── itxinfei-ops -- Operations & Maintenance Module
+│    ├── itxinfei-admin -- SpringBootAdmin
+│    ├── itxinfei-doc -- Swagger Aggregation Docs
+│    └── itxinfei-log -- Log Service
+└── itxinfei-upms -- Core Business Module
+     ├── itxinfei-resource -- Resource Module
+     ├── itxinfei-system -- System Module
+     └── itxinfei-user -- User Module
 ~~~
     
 ## Technology Stack:
@@ -209,7 +209,7 @@ Xinfei
 
 # Links & Special Thanks
 * Microservice Rapid Development Platform: [https://gitee.com/gdzWork/Xinfei](https://gitee.com/gdzWork/Xinfei)
-* XinfeiWeb [https://gitee.com/deep_letters/jpower](https://gitee.com/deep_letters/jpower)
+* ItxinfeiWeb [https://gitee.com/deep_letters/jpower](https://gitee.com/deep_letters/jpower)
 * jpower-ui: [https://gitee.com/gdzWork/jpower-ui](https://gitee.com/gdzWork/jpower-ui)
 * Avue: [https://gitee.com/smallweigit/avue](https://www.avuejs.com/)
 * JWchat: [https://gitee.com/CodeGI/chat](https://gitee.com/CodeGI/chat)

@@ -1,6 +1,6 @@
 <img src="docs/image/logo.png" width="50%" syt height="50%" />
 
-# Xinfei：微服务快速开发平台
+# Itxinfei：微服务快速开发平台
 
 > **本仓库为 Boot 4 维护线（fork）**
 > - 基线：上游 [gdzWork/Xinfei](https://gitee.com/gdzWork/Xinfei) `v3.0.7`，版本号 `3.0.7-xfhj-boot4`
@@ -10,18 +10,18 @@
 
 <p align="center">
   <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/jpower/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei.github.io/jpower/demo/admin/"><b>🖥 后台演示</b></a>
+  <a href="https://itxinfei.github.io/itxinfei-cloud/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/admin/"><b>🖥 后台演示</b></a>
 </p>
 
 <p align="center">
   <b>Cloudflare</b>　
-  <a href="https://itxinfei-jpower.pages.dev/jpower/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei-jpower.pages.dev/jpower/demo/admin/"><b>🖥 后台演示</b></a>
+  <a href="https://itxinfei-cloud.pages.dev/itxinfei-cloud/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-cloud.pages.dev/itxinfei-cloud/demo/admin/"><b>🖥 后台演示</b></a>
 </p>
 
 [![Gitter](https://img.shields.io/badge/Release-V3.0.5-green.svg)](https://gitee.com/gdzWork/Xinfei)   [![License](https://img.shields.io/badge/Author-mr.g-orange.svg)](https://gitee.com/gdzWork/Xinfei)
-[![Gitter](https://img.shields.io/badge/Copyright%20-@Xinfei-%23ff3f59.svg)](https://gitee.com/gdzWork/Xinfei)
+[![Gitter](https://img.shields.io/badge/Copyright%20-@Itxinfei-%23ff3f59.svg)](https://gitee.com/gdzWork/Xinfei)
 
 
 ### QQ群 : <img src="docs/image/qrcode.jpg" width="15%" syt height="5%" /> 
@@ -32,20 +32,20 @@
 
 -------
 
-## Xinfei 简介
-`Xinfei`是由一款政府商业项目升级优化而来。
+## Itxinfei 简介
+`Itxinfei`是由一款政府商业项目升级优化而来。
 
 采用前后端分离的模式，前端开源项目：[jpower-ui](https://gitee.com/gdzWork/jpower-ui) (基于 VBen、Vue3、Element-PLUS)
 
 
-Boot版本已经改为[xinfei-boot](xinfei-boot)模块
+Boot版本已经改为[itxinfei-boot](itxinfei-boot)模块
 
-[//]: # (Boot版本：[XinfeiBoot]&#40;https://gitee.com/gdzWork/XinfeiBoot&#41;)
+[//]: # (Boot版本：[ItxinfeiBoot]&#40;https://gitee.com/gdzWork/XinfeiBoot&#41;)
 
-`Xinfei` 基于`Spring Cloud 2025.1.1`  + `Spring Boot 4.0.10` 的微服务快速开发平台.
+`Itxinfei` 基于`Spring Cloud 2025.1.1`  + `Spring Boot 4.0.10` 的微服务快速开发平台.
 具备网关统一鉴权、Xss防跨站攻击、分布式事务等多个模块，支持多业务系统并行开发，
 支持多服务并行开发，可以作为后端服务的开发脚手架。代码简洁，注释齐全，架构清晰，非常适合学习和作为基础框架使用。
-`Xinfei` 的目标蓝图是能够打造一款集成各种比较好用的工具于一体的开发框架，例如可在页面配置各种报表，集成echarts可实现快速生成页面，各种场景下的数据传输等等各类工具。
+`Itxinfei` 的目标蓝图是能够打造一款集成各种比较好用的工具于一体的开发框架，例如可在页面配置各种报表，集成echarts可实现快速生成页面，各种场景下的数据传输等等各类工具。
 目前只是开发了基础的架构，后续会逐渐开发各种各样的工具到框架中。
 
 核心技术采用Spring Cloud Alibaba、SpringBoot、Mybatis、Seata、Sentinel、SkyWalking等主要框架和中间件。
@@ -63,10 +63,10 @@ Boot版本已经改为[xinfei-boot](xinfei-boot)模块
 3. tag 每个固定的版本都会打一个tag方便后续切换任意版本。
 
 ## 技术文档
-* [Xinfei开发手册](https://www.kancloud.cn/guodingzhi/jpower/)
+* [Itxinfei开发手册](https://www.kancloud.cn/guodingzhi/jpower/)
 
 ## 项目演示地址
-- 项目演示地址： https://itxinfei-jpower.pages.dev/jpower/demo/admin/#/auth/login
+- 项目演示地址： https://itxinfei-cloud.pages.dev/itxinfei-cloud/demo/admin/#/auth/login
 - 超级用户登录（租户编码：000000）：
 - 超级管理员： root/123456
 - 租户用户登录（租户编码：LXD0DP）：
@@ -133,36 +133,36 @@ Boot版本已经改为[xinfei-boot](xinfei-boot)模块
 
 ## 工程结构：
 ~~~
-Xinfei
-├── xinfei-api -- Feign API模块
-│    ├── xinfei-resource-api -- 资源API模块
-│    ├── xinfei-system-api -- 系统管理API模块
-│    └── xinfei-user-api -- 用户API模块
-├── xinfei-auth -- 授权登录模块
-├── xinfei-boot -- 单体启动模块
-├── xinfei-common -- 公共模块（常量、枚举、校验）
-├── xinfei-core -- 核心工具包模块
-│    ├── xinfei-core-auth -- 授权工具包
-│    ├── xinfei-core-boot -- 基础Boot工具包
-│    ├── xinfei-core-dbs -- 数据库工具包
-│    ├── xinfei-core-deploy -- 基础启动工具包
-│    ├── xinfei-core-exception -- 异常工具包
-│    ├── xinfei-core-feign -- Feign工具包（集成Sentinel）
-│    ├── xinfei-core-log -- 日志工具包
-│    ├── xinfei-core-nacos -- Nacos工具包
-│    ├── xinfei-core-redis -- 缓存工具包
-│    ├── xinfei-core-seata -- 分布式事务工具包
-│    ├── xinfei-core-swagger -- Swagger工具包
-│    └── xinfei-core-util -- 工具类
-├── xinfei-gateway -- 网关模块
-├── xinfei-ops -- 运维模块
-│    ├── xinfei-admin -- SpringBootAdmin
-│    ├── xinfei-doc -- Swagger聚合文档
-│    └── xinfei-log -- 日志服务
-└── xinfei-upms -- 核心业务模块
-     ├── xinfei-resource -- 资源模块
-     ├── xinfei-system -- 系统模块
-     └── xinfei-user -- 用户模块
+Itxinfei
+├── itxinfei-api -- Feign API模块
+│    ├── itxinfei-resource-api -- 资源API模块
+│    ├── itxinfei-system-api -- 系统管理API模块
+│    └── itxinfei-user-api -- 用户API模块
+├── itxinfei-auth -- 授权登录模块
+├── itxinfei-boot -- 单体启动模块
+├── itxinfei-common -- 公共模块（常量、枚举、校验）
+├── itxinfei-core -- 核心工具包模块
+│    ├── itxinfei-core-auth -- 授权工具包
+│    ├── itxinfei-core-boot -- 基础Boot工具包
+│    ├── itxinfei-core-dbs -- 数据库工具包
+│    ├── itxinfei-core-deploy -- 基础启动工具包
+│    ├── itxinfei-core-exception -- 异常工具包
+│    ├── itxinfei-core-feign -- Feign工具包（集成Sentinel）
+│    ├── itxinfei-core-log -- 日志工具包
+│    ├── itxinfei-core-nacos -- Nacos工具包
+│    ├── itxinfei-core-redis -- 缓存工具包
+│    ├── itxinfei-core-seata -- 分布式事务工具包
+│    ├── itxinfei-core-swagger -- Swagger工具包
+│    └── itxinfei-core-util -- 工具类
+├── itxinfei-gateway -- 网关模块
+├── itxinfei-ops -- 运维模块
+│    ├── itxinfei-admin -- SpringBootAdmin
+│    ├── itxinfei-doc -- Swagger聚合文档
+│    └── itxinfei-log -- 日志服务
+└── itxinfei-upms -- 核心业务模块
+     ├── itxinfei-resource -- 资源模块
+     ├── itxinfei-system -- 系统模块
+     └── itxinfei-user -- 用户模块
 ~~~
 
 ## 技术栈：
@@ -215,7 +215,7 @@ Xinfei
 
 # 友情链接 & 特别鸣谢
 * 微服务快速开发平台：[https://gitee.com/gdzWork/Xinfei](https://gitee.com/gdzWork/Xinfei)
-* XinfeiWeb [https://gitee.com/deep_letters/jpower](https://gitee.com/deep_letters/jpower)
+* ItxinfeiWeb [https://gitee.com/deep_letters/jpower](https://gitee.com/deep_letters/jpower)
 * jpower-ui：[https://gitee.com/gdzWork/jpower-ui](https://gitee.com/gdzWork/jpower-ui)
 * Avue：[https://gitee.com/smallweigit/avue](https://www.avuejs.com/)
 * JWchat：[https://gitee.com/CodeGI/chat](https://gitee.com/CodeGI/chat)

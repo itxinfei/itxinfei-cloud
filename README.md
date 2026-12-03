@@ -3,13 +3,25 @@
 # Xinfei：微服务快速开发平台
 
 > **本仓库为 Boot 4 维护线（fork）**
-> - 基线：上游 [gdzWork/JPower](https://gitee.com/gdzWork/JPower) `v3.0.7`，版本号 `3.0.7-xfhj-boot4`
+> - 基线：上游 [gdzWork/Xinfei](https://gitee.com/gdzWork/Xinfei) `v3.0.7`，版本号 `3.0.7-xfhj-boot4`
 > - 技术栈：Spring Boot 4.0.10 / Spring Cloud 2025.1.1 / Spring Cloud Alibaba 2025.1.0.0 / JDK 25 / Spring AI 2.1 / Redisson 4.8 / Tomcat（Boot 4 已移除 Undertow）
 > - 与上游差异与运行时适配记录见 git log；asterisk/ai/deploy 模块在本线保留（上游 3.0.8 起已移除 asterisk）
 > - 同步上游补丁：`git fetch upstream && git cherry-pick <commit>`
 
-[![Gitter](https://img.shields.io/badge/Release-V3.0.5-green.svg)](https://gitee.com/gdzWork/JPower)   [![License](https://img.shields.io/badge/Author-mr.g-orange.svg)](https://gitee.com/gdzWork/JPower)
-[![Gitter](https://img.shields.io/badge/Copyright%20-@Jpower-%23ff3f59.svg)](https://gitee.com/gdzWork/JPower)
+<p align="center">
+  <b>GitHub Pages</b>　
+  <a href="https://itxinfei.github.io/jpower/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei.github.io/jpower/demo/admin/"><b>🖥 后台演示</b></a>
+</p>
+
+<p align="center">
+  <b>Cloudflare</b>　
+  <a href="https://itxinfei-jpower.pages.dev/jpower/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-jpower.pages.dev/jpower/demo/admin/"><b>🖥 后台演示</b></a>
+</p>
+
+[![Gitter](https://img.shields.io/badge/Release-V3.0.5-green.svg)](https://gitee.com/gdzWork/Xinfei)   [![License](https://img.shields.io/badge/Author-mr.g-orange.svg)](https://gitee.com/gdzWork/Xinfei)
+[![Gitter](https://img.shields.io/badge/Copyright%20-@Jpower-%23ff3f59.svg)](https://gitee.com/gdzWork/Xinfei)
 
 
 ### QQ群 : <img src="docs/image/qrcode.jpg" width="15%" syt height="5%" /> 
@@ -20,20 +32,20 @@
 
 -------
 
-## JPower 简介
-`JPower`是由一款政府商业项目升级优化而来。
+## Xinfei 简介
+`Xinfei`是由一款政府商业项目升级优化而来。
 
 采用前后端分离的模式，前端开源项目：[jpower-ui](https://gitee.com/gdzWork/jpower-ui) (基于 VBen、Vue3、Element-PLUS)
 
 
-Boot版本已经改为[jpower-boot](jpower-boot)模块
+Boot版本已经改为[xinfei-boot](xinfei-boot)模块
 
-[//]: # (Boot版本：[JPowerBoot]&#40;https://gitee.com/gdzWork/JPowerBoot&#41;)
+[//]: # (Boot版本：[XinfeiBoot]&#40;https://gitee.com/gdzWork/XinfeiBoot&#41;)
 
-`JPower` 基于`Spring Cloud 2025.1.1`  + `Spring Boot 4.0.10` 的微服务快速开发平台.
+`Xinfei` 基于`Spring Cloud 2025.1.1`  + `Spring Boot 4.0.10` 的微服务快速开发平台.
 具备网关统一鉴权、Xss防跨站攻击、分布式事务等多个模块，支持多业务系统并行开发，
 支持多服务并行开发，可以作为后端服务的开发脚手架。代码简洁，注释齐全，架构清晰，非常适合学习和作为基础框架使用。
-`JPower` 的目标蓝图是能够打造一款集成各种比较好用的工具于一体的开发框架，例如可在页面配置各种报表，集成echarts可实现快速生成页面，各种场景下的数据传输等等各类工具。
+`Xinfei` 的目标蓝图是能够打造一款集成各种比较好用的工具于一体的开发框架，例如可在页面配置各种报表，集成echarts可实现快速生成页面，各种场景下的数据传输等等各类工具。
 目前只是开发了基础的架构，后续会逐渐开发各种各样的工具到框架中。
 
 核心技术采用Spring Cloud Alibaba、SpringBoot、Mybatis、Seata、Sentinel、SkyWalking等主要框架和中间件。
@@ -51,7 +63,7 @@ Boot版本已经改为[jpower-boot](jpower-boot)模块
 3. tag 每个固定的版本都会打一个tag方便后续切换任意版本。
 
 ## 技术文档
-* [JPower开发手册](https://www.kancloud.cn/guodingzhi/jpower/)
+* [Xinfei开发手册](https://www.kancloud.cn/guodingzhi/jpower/)
 
 ## 项目演示地址
 - 项目演示地址： http://jpower.top:81
@@ -121,36 +133,36 @@ Boot版本已经改为[jpower-boot](jpower-boot)模块
 
 ## 工程结构：
 ~~~
-JPower
-├── jpower-api -- Feign API模块
-│    ├── jpower-resource-api -- 资源API模块
-│    ├── jpower-system-api -- 系统管理API模块
-│    └── jpower-user-api -- 用户API模块
-├── jpower-auth -- 授权登录模块
-├── jpower-boot -- 单体启动模块
-├── jpower-common -- 公共模块（常量、枚举、校验）
-├── jpower-core -- 核心工具包模块
-│    ├── jpower-core-auth -- 授权工具包
-│    ├── jpower-core-boot -- 基础Boot工具包
-│    ├── jpower-core-dbs -- 数据库工具包
-│    ├── jpower-core-deploy -- 基础启动工具包
-│    ├── jpower-core-exception -- 异常工具包
-│    ├── jpower-core-feign -- Feign工具包（集成Sentinel）
-│    ├── jpower-core-log -- 日志工具包
-│    ├── jpower-core-nacos -- Nacos工具包
-│    ├── jpower-core-redis -- 缓存工具包
-│    ├── jpower-core-seata -- 分布式事务工具包
-│    ├── jpower-core-swagger -- Swagger工具包
-│    └── jpower-core-util -- 工具类
-├── jpower-gateway -- 网关模块
-├── jpower-ops -- 运维模块
-│    ├── jpower-admin -- SpringBootAdmin
-│    ├── jpower-doc -- Swagger聚合文档
-│    └── jpower-log -- 日志服务
-└── jpower-upms -- 核心业务模块
-     ├── jpower-resource -- 资源模块
-     ├── jpower-system -- 系统模块
-     └── jpower-user -- 用户模块
+Xinfei
+├── xinfei-api -- Feign API模块
+│    ├── xinfei-resource-api -- 资源API模块
+│    ├── xinfei-system-api -- 系统管理API模块
+│    └── xinfei-user-api -- 用户API模块
+├── xinfei-auth -- 授权登录模块
+├── xinfei-boot -- 单体启动模块
+├── xinfei-common -- 公共模块（常量、枚举、校验）
+├── xinfei-core -- 核心工具包模块
+│    ├── xinfei-core-auth -- 授权工具包
+│    ├── xinfei-core-boot -- 基础Boot工具包
+│    ├── xinfei-core-dbs -- 数据库工具包
+│    ├── xinfei-core-deploy -- 基础启动工具包
+│    ├── xinfei-core-exception -- 异常工具包
+│    ├── xinfei-core-feign -- Feign工具包（集成Sentinel）
+│    ├── xinfei-core-log -- 日志工具包
+│    ├── xinfei-core-nacos -- Nacos工具包
+│    ├── xinfei-core-redis -- 缓存工具包
+│    ├── xinfei-core-seata -- 分布式事务工具包
+│    ├── xinfei-core-swagger -- Swagger工具包
+│    └── xinfei-core-util -- 工具类
+├── xinfei-gateway -- 网关模块
+├── xinfei-ops -- 运维模块
+│    ├── xinfei-admin -- SpringBootAdmin
+│    ├── xinfei-doc -- Swagger聚合文档
+│    └── xinfei-log -- 日志服务
+└── xinfei-upms -- 核心业务模块
+     ├── xinfei-resource -- 资源模块
+     ├── xinfei-system -- 系统模块
+     └── xinfei-user -- 用户模块
 ~~~
 
 ## 技术栈：
@@ -189,7 +201,7 @@ JPower
 
 # 如果觉得本项目对您有任何一点帮助，请点右上角 "Star" 支持一下， 并向您的基友、同事们宣传一下吧，谢谢！
 
-# 发现bug请提交 [issues](https://gitee.com/gdzWork/JPower/issues)
+# 发现bug请提交 [issues](https://gitee.com/gdzWork/Xinfei/issues)
 
 # 参与贡献
 1. Fork 本仓库
@@ -202,8 +214,8 @@ JPower
 [![JetBrains](docs/image/jetbrains.png)](https://www.jetbrains.com/?from=lamp-cloud)
 
 # 友情链接 & 特别鸣谢
-* 微服务快速开发平台：[https://gitee.com/gdzWork/JPower](https://gitee.com/gdzWork/JPower)
-* JPowerWeb [https://gitee.com/deep_letters/jpower](https://gitee.com/deep_letters/jpower)
+* 微服务快速开发平台：[https://gitee.com/gdzWork/Xinfei](https://gitee.com/gdzWork/Xinfei)
+* XinfeiWeb [https://gitee.com/deep_letters/jpower](https://gitee.com/deep_letters/jpower)
 * jpower-ui：[https://gitee.com/gdzWork/jpower-ui](https://gitee.com/gdzWork/jpower-ui)
 * Avue：[https://gitee.com/smallweigit/avue](https://www.avuejs.com/)
 * JWchat：[https://gitee.com/CodeGI/chat](https://gitee.com/CodeGI/chat)

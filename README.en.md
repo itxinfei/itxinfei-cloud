@@ -1,9 +1,21 @@
 <img src="docs/image/logo.png" width="50%" syt height="50%" />
 
-# JPower: A Rapid Development Platform for Microservices
+# Xinfei: A Rapid Development Platform for Microservices
 
-[![Gitter](https://img.shields.io/badge/Release-V3.0.5-green.svg)](https://gitee.com/gdzWork/JPower)   [![License](https://img.shields.io/badge/Author-mr.g-orange.svg)](https://gitee.com/gdzWork/JPower)
-[![Gitter](https://img.shields.io/badge/Copyright%20-@Jpower-%23ff3f59.svg)](https://gitee.com/gdzWork/JPower)
+<p align="center">
+  <b>GitHub Pages</b>　
+  <a href="https://itxinfei.github.io/jpower/"><b>🌐 Official site</b></a> ·
+  <a href="https://itxinfei.github.io/jpower/demo/admin/"><b>🖥 Admin demo</b></a>
+</p>
+
+<p align="center">
+  <b>Cloudflare</b>　
+  <a href="https://itxinfei-jpower.pages.dev/jpower/"><b>🌐 Official site</b></a> ·
+  <a href="https://itxinfei-jpower.pages.dev/jpower/demo/admin/"><b>🖥 Admin demo</b></a>
+</p>
+
+[![Gitter](https://img.shields.io/badge/Release-V3.0.5-green.svg)](https://gitee.com/gdzWork/Xinfei)   [![License](https://img.shields.io/badge/Author-mr.g-orange.svg)](https://gitee.com/gdzWork/Xinfei)
+[![Gitter](https://img.shields.io/badge/Copyright%20-@Jpower-%23ff3f59.svg)](https://gitee.com/gdzWork/Xinfei)
 
 
 ### QQ Group : <img src="docs/image/qrcode.jpg" width="15%" syt height="5%" /> 
@@ -14,20 +26,20 @@
 
 -------
 
-## JPower Introduction
-`JPower` is upgraded and optimized from a government commercial project.
+## Xinfei Introduction
+`Xinfei` is upgraded and optimized from a government commercial project.
 
 Adopting the front-end and back-end separation model, front-end open source project: [jpower-ui](https://gitee.com/gdzWork/jpower-ui) (based on VBen, Vue3, Element-PLUS)
 
 
-The Boot version has been changed to the [jpower-boot](jpower-boot) module
+The Boot version has been changed to the [xinfei-boot](xinfei-boot) module
 
-[//]: # (Boot version：[JPowerBoot]&#40;https://gitee.com/gdzWork/JPowerBoot&#41;)
+[//]: # (Boot version：[XinfeiBoot]&#40;https://gitee.com/gdzWork/XinfeiBoot&#41;)
 
-`JPower` is a rapid development platform for microservices based on `Spring Cloud 2025.1.1` + `Spring Boot 4.0.10`.
+`Xinfei` is a rapid development platform for microservices based on `Spring Cloud 2025.1.1` + `Spring Boot 4.0.10`.
 It has multiple modules such as unified gateway authentication, XSS anti-cross-site attack, and distributed transactions, supporting parallel development of multiple business systems
 and multiple services. It can be used as a development scaffolding for back-end services. The code is concise, well-commented, and clearly structured, making it very suitable for learning and use as a foundational framework.
-The blueprint of `JPower` is to create a development framework that integrates a variety of useful tools, such as configuring various reports on the page, integrating ECharts for rapid page generation, data transmission in various scenarios, and other types of tools.
+The blueprint of `Xinfei` is to create a development framework that integrates a variety of useful tools, such as configuring various reports on the page, integrating ECharts for rapid page generation, data transmission in various scenarios, and other types of tools.
 Currently, only the basic architecture has been developed, and various tools will be gradually developed into the framework in the future.
 
 Core technologies adopt Spring Cloud Alibaba, SpringBoot, Mybatis, Seata, Sentinel, SkyWalking and other major frameworks and middleware.
@@ -45,7 +57,7 @@ Sentinel is integrated to protect the stability of services from multiple dimens
 3. Each fixed version will be tagged for easy switching to any version.
 
 ## Technical Documentation
-* [JPower Development Manual](https://www.kancloud.cn/guodingzhi/jpower/)
+* [Xinfei Development Manual](https://www.kancloud.cn/guodingzhi/jpower/)
 
 ## Project Demo
 - Project demo address: http://jpower.top:81
@@ -115,36 +127,36 @@ Sentinel is integrated to protect the stability of services from multiple dimens
     
 ## Project Structure:
 ~~~
-JPower
-├── jpower-api -- Feign API Module
-│    ├── jpower-resource-api -- Resource API Module
-│    ├── jpower-system-api -- System API Module
-│    └── jpower-user-api -- User API Module
-├── jpower-auth -- Authorization & Login Module
-├── jpower-boot -- Standalone Boot Module
-├── jpower-common -- Common Module (Constants, Enums, Validation)
-├── jpower-core -- Core Toolkit Module
-│    ├── jpower-core-auth -- Authorization Toolkit
-│    ├── jpower-core-boot -- Base Boot Toolkit
-│    ├── jpower-core-dbs -- Database Toolkit
-│    ├── jpower-core-deploy -- Base Startup Toolkit
-│    ├── jpower-core-exception -- Exception Toolkit
-│    ├── jpower-core-feign -- Feign Toolkit (with Sentinel)
-│    ├── jpower-core-log -- Log Toolkit
-│    ├── jpower-core-nacos -- Nacos Toolkit
-│    ├── jpower-core-redis -- Cache Toolkit
-│    ├── jpower-core-seata -- Distributed Transaction Toolkit
-│    ├── jpower-core-swagger -- Swagger Toolkit
-│    └── jpower-core-util -- Utility Classes
-├── jpower-gateway -- Gateway Module
-├── jpower-ops -- Operations & Maintenance Module
-│    ├── jpower-admin -- SpringBootAdmin
-│    ├── jpower-doc -- Swagger Aggregation Docs
-│    └── jpower-log -- Log Service
-└── jpower-upms -- Core Business Module
-     ├── jpower-resource -- Resource Module
-     ├── jpower-system -- System Module
-     └── jpower-user -- User Module
+Xinfei
+├── xinfei-api -- Feign API Module
+│    ├── xinfei-resource-api -- Resource API Module
+│    ├── xinfei-system-api -- System API Module
+│    └── xinfei-user-api -- User API Module
+├── xinfei-auth -- Authorization & Login Module
+├── xinfei-boot -- Standalone Boot Module
+├── xinfei-common -- Common Module (Constants, Enums, Validation)
+├── xinfei-core -- Core Toolkit Module
+│    ├── xinfei-core-auth -- Authorization Toolkit
+│    ├── xinfei-core-boot -- Base Boot Toolkit
+│    ├── xinfei-core-dbs -- Database Toolkit
+│    ├── xinfei-core-deploy -- Base Startup Toolkit
+│    ├── xinfei-core-exception -- Exception Toolkit
+│    ├── xinfei-core-feign -- Feign Toolkit (with Sentinel)
+│    ├── xinfei-core-log -- Log Toolkit
+│    ├── xinfei-core-nacos -- Nacos Toolkit
+│    ├── xinfei-core-redis -- Cache Toolkit
+│    ├── xinfei-core-seata -- Distributed Transaction Toolkit
+│    ├── xinfei-core-swagger -- Swagger Toolkit
+│    └── xinfei-core-util -- Utility Classes
+├── xinfei-gateway -- Gateway Module
+├── xinfei-ops -- Operations & Maintenance Module
+│    ├── xinfei-admin -- SpringBootAdmin
+│    ├── xinfei-doc -- Swagger Aggregation Docs
+│    └── xinfei-log -- Log Service
+└── xinfei-upms -- Core Business Module
+     ├── xinfei-resource -- Resource Module
+     ├── xinfei-system -- System Module
+     └── xinfei-user -- User Module
 ~~~
     
 ## Technology Stack:
@@ -183,7 +195,7 @@ JPower
 
 # If you find this project helpful in any way, please click "Star" in the upper right corner to support it, and spread the word to your friends and colleagues. Thank you!
 
-# Found a bug? Please submit [issues](https://gitee.com/gdzWork/JPower/issues)
+# Found a bug? Please submit [issues](https://gitee.com/gdzWork/Xinfei/issues)
 
 # Contributing
 1. Fork this repository
@@ -196,8 +208,8 @@ JPower
 [![JetBrains](docs/image/jetbrains.png)](https://www.jetbrains.com/?from=lamp-cloud)
 
 # Links & Special Thanks
-* Microservice Rapid Development Platform: [https://gitee.com/gdzWork/JPower](https://gitee.com/gdzWork/JPower)
-* JPowerWeb [https://gitee.com/deep_letters/jpower](https://gitee.com/deep_letters/jpower)
+* Microservice Rapid Development Platform: [https://gitee.com/gdzWork/Xinfei](https://gitee.com/gdzWork/Xinfei)
+* XinfeiWeb [https://gitee.com/deep_letters/jpower](https://gitee.com/deep_letters/jpower)
 * jpower-ui: [https://gitee.com/gdzWork/jpower-ui](https://gitee.com/gdzWork/jpower-ui)
 * Avue: [https://gitee.com/smallweigit/avue](https://www.avuejs.com/)
 * JWchat: [https://gitee.com/CodeGI/chat](https://gitee.com/CodeGI/chat)

@@ -17,7 +17,7 @@ import top.jpower.core.log.property.JpowerLogProperties;
  */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@ConditionalOnProperty(prefix = "jpower.log.request", name = "enable", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "xinfei.log.request", name = "enable", havingValue = "true", matchIfMissing = true)
 public class RequestLogConfig {
 
     /**

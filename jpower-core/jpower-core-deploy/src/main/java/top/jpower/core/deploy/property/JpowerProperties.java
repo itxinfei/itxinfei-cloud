@@ -8,7 +8,7 @@ import top.jpower.core.util.constants.JpowerConstants;
  * 配置文件
  * @author mr.g
  */
-@ConfigurationProperties(prefix = "jpower")
+@ConfigurationProperties(prefix = "xinfei")
 @Data
 public class JpowerProperties {
 

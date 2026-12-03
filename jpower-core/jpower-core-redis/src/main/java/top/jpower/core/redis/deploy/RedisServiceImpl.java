@@ -23,7 +23,7 @@ public class RedisServiceImpl implements DeployService {
     public void deploy(SpringApplication builder, ConfigurableEnvironment properties, String appName, String profile) {
         if (Fc.equalsValue(profile, JpowerConstants.PROD_CODE)){
 			properties.getPropertySources()
-					.addLast(new MapPropertySource("redisDeploy", Collections.singletonMap("jpower.redis.log", false)));
+					.addLast(new MapPropertySource("redisDeploy", Collections.singletonMap("xinfei.redis.log", false)));
         }
     }
 

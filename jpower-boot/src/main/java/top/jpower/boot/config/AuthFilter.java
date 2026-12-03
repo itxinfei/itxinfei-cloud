@@ -69,7 +69,7 @@ public class AuthFilter implements Filter {
     private final AntPathMatcher antPathMatcher = new AntPathMatcher();
 
     /** 测试环境是否需要进行权限验证 **/
-    @Value("${jpower.test.is-login:false}")
+    @Value("${xinfei.test.is-login:false}")
     private boolean isLogin;
 
     @Override

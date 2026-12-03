@@ -22,7 +22,7 @@ import java.util.Arrays;
  */
 @AutoConfiguration
 @AutoConfigureAfter({UserConfig.class, MybatisFlexAutoConfiguration.class})
-@ConditionalOnProperty(value = {"jpower.datascope.enable"}, matchIfMissing = true)
+@ConditionalOnProperty(value = {"xinfei.datascope.enable"}, matchIfMissing = true)
 @ConditionalOnBean(UserConfig.class)
 public class DataScopeConfig {
 

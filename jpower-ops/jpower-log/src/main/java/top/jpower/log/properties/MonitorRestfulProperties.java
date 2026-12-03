@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Data
-@ConfigurationProperties(prefix = "jpower.monitor-restful")
+@ConfigurationProperties(prefix = "xinfei.monitor-restful")
 @Validated
 public class MonitorRestfulProperties {
 

@@ -12,7 +12,7 @@ import java.util.List;
  * @description
  */
 @Data
-@ConfigurationProperties("jpower.skywalking.apm")
+@ConfigurationProperties("xinfei.skywalking.apm")
 public class SkywalkingApmProperties {
 
     private boolean enable = true;

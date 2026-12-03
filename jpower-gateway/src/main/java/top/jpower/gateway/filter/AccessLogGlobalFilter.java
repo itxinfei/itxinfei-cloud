@@ -43,7 +43,7 @@ import static top.jpower.core.util.constants.StringPool.*;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(value = "jpower.gateway.log", havingValue = "true", matchIfMissing = false)
+@ConditionalOnProperty(value = "xinfei.gateway.log", havingValue = "true", matchIfMissing = false)
 public class AccessLogGlobalFilter implements GlobalFilter, Ordered {
 
     private final WebEndpointProperties endpointProperties;

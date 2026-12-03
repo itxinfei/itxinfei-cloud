@@ -47,7 +47,7 @@ public class JpowerLogConfig {
     @ConditionalOnClass({DynamicFeignConfig.class, Feign.class})
     @ConditionalOnMissingBean(LogClient.class)
     @EnableFeignClients(clients = LogTraceClient.class)
-    @ConditionalOnProperty(prefix = "jpower", name = "server", havingValue = "CLOUD")
+    @ConditionalOnProperty(prefix = "xinfei", name = "server", havingValue = "CLOUD")
     public static class FeignLogClientConfiguration {
 
         @Bean
@@ -61,7 +61,7 @@ public class JpowerLogConfig {
     @ConditionalOnMissingBean(LogClient.class)
     @ConditionalOnClass(JdbcTemplate.class)
     @ConditionalOnBean(JdbcTemplate.class)
-    @ConditionalOnProperty(prefix = "jpower", name = "server", havingValue = "BOOT", matchIfMissing = true)
+    @ConditionalOnProperty(prefix = "xinfei", name = "server", havingValue = "BOOT", matchIfMissing = true)
     public static class JdbcLogClientConfiguration {
 
         @Bean

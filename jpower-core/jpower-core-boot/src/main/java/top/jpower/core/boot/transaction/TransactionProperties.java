@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @author mr.g
  */
 @Data
-@ConfigurationProperties("jpower.transaction")
+@ConfigurationProperties("xinfei.transaction")
 public class TransactionProperties {
 
     /** 是否开事务 **/

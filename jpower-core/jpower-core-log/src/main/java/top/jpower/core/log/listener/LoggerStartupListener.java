@@ -56,7 +56,7 @@ public class LoggerStartupListener extends ContextAwareBase
 
         Context context = getContext();
         if (StringUtil.contains(context.getProperty("mode"), JpowerLogProperties.LogGenre.elk.name()) && Fc.isBlank(context.getProperty("log.elk.destination"))){
-            throw new LogbackException("jpower.log.elk.destination 配置为空");
+            throw new LogbackException("xinfei.log.elk.destination 配置为空");
         }
 
         Properties props = System.getProperties();

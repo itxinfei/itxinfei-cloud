@@ -18,7 +18,7 @@ import top.jpower.core.ai.enums.PromptLocationType;
  * @author mr.g
  */
 @Data
-@ConfigurationProperties(prefix = "jpower.ai")
+@ConfigurationProperties(prefix = "xinfei.ai")
 public class AiProperties {
 
     /**

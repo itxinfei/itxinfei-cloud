@@ -1,6 +1,6 @@
 <img src="docs/image/logo.png" width="50%" syt height="50%" />
 
-# JPower：微服务快速开发平台
+# Xinfei：微服务快速开发平台
 
 > **本仓库为 Boot 4 维护线（fork）**
 > - 基线：上游 [gdzWork/JPower](https://gitee.com/gdzWork/JPower) `v3.0.7`，版本号 `3.0.7-xfhj-boot4`

@@ -4,10 +4,10 @@ server:
 spring:
   config:
     import:
-      - optional:nacos:jpower.yml
-      - optional:nacos:jpower-dev.yml
-      - optional:nacos:jpower-doc.yml
-      - optional:nacos:jpower-doc-dev.yml
+      - optional:nacos:xinfei.yml
+      - optional:nacos:xinfei-dev.yml
+      - optional:nacos:xinfei-doc.yml
+      - optional:nacos:xinfei-doc-dev.yml
   cloud:
     nacos:
       server-addr: 127.0.0.1:8848

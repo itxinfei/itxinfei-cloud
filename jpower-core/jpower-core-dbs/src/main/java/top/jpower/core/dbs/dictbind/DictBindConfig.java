@@ -16,7 +16,7 @@ import top.jpower.core.dbs.dictbind.interceptor.DictBindInterceptor;
  */
 @AutoConfiguration
 @AutoConfigureBefore({JpowerMybatisInterceptor.class})
-@ConditionalOnProperty(value = {"jpower.dictbind.enable"}, matchIfMissing = true)
+@ConditionalOnProperty(value = {"xinfei.dictbind.enable"}, matchIfMissing = true)
 @ConditionalOnBean(IDictBindHandler.class)
 public class DictBindConfig {
 

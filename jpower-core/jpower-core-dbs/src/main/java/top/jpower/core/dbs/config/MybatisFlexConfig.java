@@ -181,7 +181,7 @@ public class MybatisFlexConfig {
      **/
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE+10)
-    @ConditionalOnProperty(value = {"jpower.mybatis.sql.print"}, matchIfMissing = true)
+    @ConditionalOnProperty(value = {"xinfei.mybatis.sql.print"}, matchIfMissing = true)
     public MybatisSqlPrintInterceptor mybatisSqlPrintIntercepter(MybatisProperties mybatisProperties) {
         return new MybatisSqlPrintInterceptor(mybatisProperties.getSql());
     }
@@ -191,7 +191,7 @@ public class MybatisFlexConfig {
      **/
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
-    @ConditionalOnProperty(prefix = "jpower.demo", name = "enable", havingValue = "true")
+    @ConditionalOnProperty(prefix = "xinfei.demo", name = "enable", havingValue = "true")
     public DemoInterceptor demoInterceptor(DemoProperties properties) {
         return new DemoInterceptor(properties);
     }

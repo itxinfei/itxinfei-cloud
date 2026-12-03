@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @author mr.g
  */
 @Data
-@ConfigurationProperties(prefix = "jpower.mail")
+@ConfigurationProperties(prefix = "xinfei.mail")
 public class MailProperties {
 
     /**

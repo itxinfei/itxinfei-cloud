@@ -31,7 +31,7 @@ import top.jpower.core.boot.transaction.TransactionProperties;
 @AutoConfiguration
 @EnableTransactionManagement
 @EnableConfigurationProperties(TransactionProperties.class)
-@ConditionalOnProperty(prefix = "jpower.transaction", name = "auto", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "xinfei.transaction", name = "auto", havingValue = "true", matchIfMissing = true)
 public class TransactionConfig {
 
     @Bean

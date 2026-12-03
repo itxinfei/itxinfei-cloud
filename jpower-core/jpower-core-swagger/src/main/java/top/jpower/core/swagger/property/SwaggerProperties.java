@@ -19,7 +19,7 @@ import static top.jpower.core.util.constants.JpowerConstants.JPOWER;
  * @author 郭丁志
  */
 @Data
-@ConfigurationProperties(prefix = "jpower.swagger")
+@ConfigurationProperties(prefix = "xinfei.swagger")
 public class SwaggerProperties {
 
     public static final String CLIENT = HttpHeaders.AUTHORIZATION;

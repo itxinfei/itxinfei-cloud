@@ -13,7 +13,7 @@ import java.util.List;
  * @date 2022/1/17 0017 21:46
  */
 @Data
-@ConfigurationProperties(prefix = "jpower.log")
+@ConfigurationProperties(prefix = "xinfei.log")
 public class JpowerLogProperties {
 
     /**

@@ -9,9 +9,9 @@
     <version>3.0.7-xfhj-boot4</version>
     <packaging>pom</packaging>
 
-    <name>JPower</name>
+    <name>Xinfei</name>
     <description>
-        JPower微服务快速开发平台（xfhj fork：基于上游 v3.0.7，升级到 Spring Boot 4.1 生态）
+        Xinfei 微服务快速开发平台（xfhj fork：基于上游 v3.0.7，升级到 Spring Boot 4.1 生态）
     </description>
 
     <properties>

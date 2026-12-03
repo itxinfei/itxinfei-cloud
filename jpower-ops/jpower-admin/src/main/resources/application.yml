@@ -4,10 +4,10 @@ server:
 spring:
   config:
     import:
-      - optional:nacos:jpower.yml
-      - optional:nacos:jpower-dev.yml
-      - optional:nacos:jpower-admin.yml
-      - optional:nacos:jpower-admin-dev.yml
+      - optional:nacos:xinfei.yml
+      - optional:nacos:xinfei-dev.yml
+      - optional:nacos:xinfei-admin.yml
+      - optional:nacos:xinfei-admin-dev.yml
   # 覆盖 jpower.yml 中的配置，Admin UI 需要静态资源映射
   cloud:
     nacos:

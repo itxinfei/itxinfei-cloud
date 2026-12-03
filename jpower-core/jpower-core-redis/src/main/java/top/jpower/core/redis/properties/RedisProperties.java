@@ -17,7 +17,7 @@ import java.util.Map;
  * @author mr.g
  **/
 @Data
-@ConfigurationProperties(prefix = "jpower.redis")
+@ConfigurationProperties(prefix = "xinfei.redis")
 public class RedisProperties {
 
     /**

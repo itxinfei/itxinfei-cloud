@@ -13,7 +13,7 @@ import java.util.List;
  * @author mr.g
  */
 @Data
-@ConfigurationProperties("jpower.xss")
+@ConfigurationProperties("xinfei.xss")
 public class XssProperties {
 
     /** 是否开XSS过滤 **/

@@ -1,0 +1,5 @@
+com.itxinfei.core.auth.user.UserConfiguration
+com.itxinfei.core.auth.aspect.FunctionAuthAspect
+com.itxinfei.core.auth.config.ClientConfigurer
+com.itxinfei.core.auth.config.FunctionGenerate
+com.itxinfei.core.auth.endpoint.BuiltEndpoint

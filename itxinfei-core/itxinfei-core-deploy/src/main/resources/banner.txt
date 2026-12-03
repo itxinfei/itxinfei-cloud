@@ -1,0 +1,11 @@
+${AnsiColor.BRIGHT_YELLOW}    ▄▄▄▄▄ ${AnsiColor.BRIGHT_WHITE} ▄▄▄▄▄▄
+${AnsiColor.BRIGHT_YELLOW}    ▀▀▀██ ${AnsiColor.BRIGHT_WHITE} ██▀▀▀▀█▄
+${AnsiColor.BRIGHT_YELLOW}       ██ ${AnsiColor.BRIGHT_WHITE} ██    ██   ▄████▄  ██      ██  ▄████▄    ██▄████
+${AnsiColor.BRIGHT_YELLOW}       ██ ${AnsiColor.BRIGHT_WHITE} ██████▀   ██▀  ▀██ ▀█  ██  █▀ ██▄▄▄▄██   ██▀
+${AnsiColor.BRIGHT_YELLOW}       ██ ${AnsiColor.BRIGHT_WHITE} ██        ██    ██  ██▄██▄██  ██▀▀▀▀▀▀   ██
+${AnsiColor.BRIGHT_YELLOW} █▄▄▄▄▄██ ${AnsiColor.BRIGHT_WHITE} ██        ▀██▄▄██▀  ▀██  ██▀  ▀██▄▄▄▄█   ██
+${AnsiColor.BRIGHT_YELLOW}  ▀▀▀▀▀   ${AnsiColor.BRIGHT_WHITE} ▀▀          ▀▀▀▀     ▀▀  ▀▀     ▀▀▀▀▀    ▀▀
+
+            ${AnsiColor.BLUE}https://gitee.com/gdzWork/Itxinfei
+
+${AnsiColor.YELLOW}:: Itxinfei:${AnsiColor.RED}${itxinfei.version}${AnsiColor.YELLOW} :: ${spring.application.name}:${AnsiColor.RED}${itxinfei.env}${AnsiColor.YELLOW} :: SpringBoot:${AnsiColor.RED}${spring-boot.version}${AnsiColor.YELLOW} :: port:${AnsiColor.RED}${server.port}${AnsiColor.YELLOW}

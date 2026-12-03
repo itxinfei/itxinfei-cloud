@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>itxinfei</artifactId>
+        <groupId>com.itxinfei</groupId>
+        <version>3.0.7-xfhj-boot4</version>
+    </parent>
+    
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>itxinfei-upms</artifactId>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>itxinfei-system</module>
+        <module>itxinfei-user</module>
+        <module>itxinfei-resource</module>
+    </modules>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-core-boot</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-core-swagger</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-core-redis</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-core-log</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-core-deploy</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-core-dbs</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <resources>
+            <!-- 编译 src/main/java 目录下的 mapper 文件 -->
+            <resource>
+                <directory>src/main/java</directory>
+                <includes>
+                    <include>**/*.xml</include>
+                </includes>
+                <!-- ......用于扫描 dao 文件下的mapper 文件................. end -->
+                <filtering>false</filtering>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+        </resources>
+    </build>
+</project>

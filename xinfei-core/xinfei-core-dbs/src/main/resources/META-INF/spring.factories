@@ -1,2 +1,0 @@
-org.springframework.boot.autoconfigure.AutoConfigurationImportFilter=\
-top.xinfei.core.dbs.config.MybatisFlexLegacyImportFilter

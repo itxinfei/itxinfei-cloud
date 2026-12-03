@@ -4,14 +4,14 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>top.xinfei</groupId>
-    <artifactId>xinfei</artifactId>
+    <groupId>com.itxinfei</groupId>
+    <artifactId>itxinfei</artifactId>
     <version>3.0.7-xfhj-boot4</version>
     <packaging>pom</packaging>
 
-    <name>Xinfei</name>
+    <name>Itxinfei</name>
     <description>
-        Xinfei 微服务快速开发平台（xfhj fork：基于上游 v3.0.7，升级到 Spring Boot 4.1 生态）
+        Itxinfei 微服务快速开发平台（xfhj fork：基于上游 v3.0.7，升级到 Spring Boot 4.1 生态）
     </description>
 
     <properties>
@@ -19,7 +19,7 @@
         <java.version>25</java.version>
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
-        <top.xinfei.version>3.0.7-xfhj-boot4</top.xinfei.version>
+        <com.itxinfei.version>3.0.7-xfhj-boot4</com.itxinfei.version>
 
         <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
         <maven-resources.version>3.4.0</maven-resources.version>
@@ -37,19 +37,19 @@
         <amazon.s3.version>2.29.32</amazon.s3.version>
         <deploy.version>3.1.2</deploy.version>
 
-        <docker.image.prefix>xinfei</docker.image.prefix>
+        <docker.image.prefix>itxinfei</docker.image.prefix>
         <docker.registry>docker.qidiangk.com</docker.registry>
     </properties>
 
     <modules>
-        <module>xinfei-auth</module>
-        <module>xinfei-core</module>
-        <module>xinfei-gateway</module>
-        <module>xinfei-api</module>
-        <module>xinfei-upms</module>
-        <module>xinfei-ops</module>
-        <module>xinfei-common</module>
-        <module>xinfei-boot</module>
+        <module>itxinfei-auth</module>
+        <module>itxinfei-core</module>
+        <module>itxinfei-gateway</module>
+        <module>itxinfei-api</module>
+        <module>itxinfei-upms</module>
+        <module>itxinfei-ops</module>
+        <module>itxinfei-common</module>
+        <module>itxinfei-boot</module>
     </modules>
 
     <dependencies>
@@ -65,9 +65,9 @@
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>top.xinfei</groupId>
-                <artifactId>xinfei-core-dependencies</artifactId>
-                <version>${top.xinfei.version}</version>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-dependencies</artifactId>
+                <version>${com.itxinfei.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

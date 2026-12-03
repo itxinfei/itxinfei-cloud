@@ -1,0 +1,13 @@
+package com.itxinfei.log.dbs.dao;
+
+import org.springframework.stereotype.Repository;
+import com.itxinfei.core.dbs.dbs.dao.ItxinfeiServiceImpl;
+import com.itxinfei.log.dbs.dao.mapper.LogMonitorResultMapper;
+import com.itxinfei.log.dbs.entity.LogMonitorResult;
+
+/**
+ * @author mr.g
+ */
+@Repository
+public class LogMonitorResultDao extends ItxinfeiServiceImpl<LogMonitorResultMapper, LogMonitorResult> {
+}

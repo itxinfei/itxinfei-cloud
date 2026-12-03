@@ -1,5 +1,0 @@
-top.xinfei.core.redis.config.RedisConfig
-top.xinfei.core.redis.config.CacheManagerConfig
-top.xinfei.core.redis.config.RedisTopicConfig
-top.xinfei.core.redis.config.RedisLockConfig
-top.xinfei.core.redis.config.RedisLogConfig

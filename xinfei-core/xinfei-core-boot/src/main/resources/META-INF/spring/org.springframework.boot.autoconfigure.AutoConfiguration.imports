@@ -1,5 +1,0 @@
-top.xinfei.core.boot.argument.SingleBodyConfig
-top.xinfei.core.boot.config.XinfeiJacksonConfig
-top.xinfei.core.boot.config.XssConfig
-top.xinfei.core.boot.config.TransactionConfig
-top.xinfei.core.boot.config.AsyncSupportConfig

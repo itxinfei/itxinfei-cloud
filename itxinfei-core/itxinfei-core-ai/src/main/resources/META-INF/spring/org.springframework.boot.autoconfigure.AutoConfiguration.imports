@@ -1,0 +1,2 @@
+com.itxinfei.core.ai.config.ChatClientAutoConfiguration
+com.itxinfei.core.ai.config.PromptAutoConfiguration

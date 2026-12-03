@@ -1,0 +1,6 @@
+com.itxinfei.core.feign.config.ItxinfeiFeignConfiguration
+com.itxinfei.core.feign.config.FeignOkHttpConfiguration
+com.itxinfei.core.feign.config.RestTemplateConfig
+com.itxinfei.core.feign.config.interceptor.HeaderRequestInterceptor
+com.itxinfei.core.feign.sentinel.datascource.SentinelNacosDataSource
+com.itxinfei.core.feign.config.BootFeignConfig

@@ -1,6 +1,0 @@
-top.xinfei.core.feign.config.XinfeiFeignConfiguration
-top.xinfei.core.feign.config.FeignOkHttpConfiguration
-top.xinfei.core.feign.config.RestTemplateConfig
-top.xinfei.core.feign.config.interceptor.HeaderRequestInterceptor
-top.xinfei.core.feign.sentinel.datascource.SentinelNacosDataSource
-top.xinfei.core.feign.config.BootFeignConfig

@@ -11,17 +11,17 @@ base(){
 
 #启动核心程序模块
 core(){
-  docker-compose up -d xinfei-gateway xinfei-auth xinfei-user xinfei-system xinfei-resource xinfei-log xinfei-doc xinfei-admin
+  docker-compose up -d itxinfei-gateway itxinfei-auth itxinfei-user itxinfei-system itxinfei-resource itxinfei-log itxinfei-doc itxinfei-admin
 }
 
 #关闭核心程序模块
 stopCore(){
-  docker-compose stop xinfei-gateway xinfei-auth xinfei-user xinfei-system xinfei-resource xinfei-log xinfei-doc xinfei-admin
+  docker-compose stop itxinfei-gateway itxinfei-auth itxinfei-user itxinfei-system itxinfei-resource itxinfei-log itxinfei-doc itxinfei-admin
 }
 
 #下载核心程序模块镜像
 pull(){
-  docker-compose pull xinfei-gateway xinfei-auth xinfei-user xinfei-system xinfei-resource xinfei-log xinfei-doc xinfei-admin
+  docker-compose pull itxinfei-gateway itxinfei-auth itxinfei-user itxinfei-system itxinfei-resource itxinfei-log itxinfei-doc itxinfei-admin
 }
 
 #关闭所有模块

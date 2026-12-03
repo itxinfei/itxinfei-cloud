@@ -1,11 +1,11 @@
 {
   "folders": [
     {
-      "name": "@jpower/web-admin",
+      "name": "@itxinfei/web-admin",
       "path": "apps/web-admin"
     },
     {
-      "name": "@jpower/web-custom",
+      "name": "@itxinfei/web-custom",
       "path": "apps/web-custom"
     },
     {

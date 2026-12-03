@@ -211,6 +211,11 @@ const dictSelectData: Record<string, Array<{ label: string; value: string }>> = 
   ],
 };
 
+const ossConfigs = [
+  { id: '1', name: 'RustFS 对象存储', code: 'rustfs', category: 'RUSTFS', accessKey: 'demo-access-key', secretKey: '****', bucketName: 'itxinfei-demo', region: 'local', isDefault: true, isSystem: true },
+  { id: '2', name: '本地磁盘存储', code: 'local', category: 'LOCAL', accessKey: 'local', secretKey: '****', bucketName: 'uploads', region: '', isDefault: false, isSystem: false },
+];
+
 const smsConfigs = [
   { id: '1', name: '阿里云短信', code: 'aliyun', category: 'ali', accessKey: 'LTAI5tDemoKey****', secretKey: '****', template: 'SMS_208765432', sign: '心飞软件', regionId: 'cn-hangzhou', params: { category: 'ali' } },
   { id: '2', name: '腾讯云短信', code: 'tencent', category: 'tencent', accessKey: 'AKIDDemo****', secretKey: '****', template: '1567890', sign: '心飞软件', regionId: 'ap-guangzhou', params: { category: 'tencent' } },
@@ -359,6 +364,9 @@ function resolve(config: InternalAxiosRequestConfig): any {
       return true;
     });
     return reply(config, ok(paginate(rows, params)));
+  }
+  if (url.includes('/oss/list')) {
+    return reply(config, ok(paginate(ossConfigs, params)));
   }
   if (url.includes('/sms/list')) {
     return reply(config, ok(paginate(smsConfigs, params)));

@@ -92,6 +92,16 @@ export const demoMenus = [
         "target": "_self",
         "url": "/core/user",
         "route": "/system/user/index"
+      },
+      {
+        "code": "SYSTEM_ROLE",
+        "functionName": "角色管理",
+        "icon": "carbon:user-admin",
+        "isHide": false,
+        "sort": 4,
+        "target": "_self",
+        "url": "/core/role",
+        "route": "/system/role/index"
       }
     ]
   },
@@ -152,10 +162,30 @@ export const demoMenus = [
         "functionName": "文件管理",
         "icon": "carbon:ibm-cloud-vpc-file-storage",
         "isHide": false,
-        "sort": 3,
+        "sort": 1,
         "target": "_self",
         "url": "/resource/file",
         "route": "/resource/file/index"
+      },
+      {
+        "code": "SYSTEM_OSS",
+        "functionName": "存储配置",
+        "icon": "carbon:db2-database",
+        "isHide": false,
+        "sort": 2,
+        "target": "_self",
+        "url": "/resource/oss",
+        "route": "/resource/oss/index"
+      },
+      {
+        "code": "SYSTEM_SMS",
+        "functionName": "短信管理",
+        "icon": "carbon:sms",
+        "isHide": false,
+        "sort": 3,
+        "target": "_self",
+        "url": "/resource/sms",
+        "route": "/resource/sms/index"
       }
     ]
   },

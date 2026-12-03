@@ -16,10 +16,10 @@
   },
   "type": "module",
   "scripts": {
-    "build": "pnpm vite build --mode production",
-    "build:analyze": "pnpm vite build --mode analyze",
+    "build": "vite build --mode production",
+    "build:analyze": "vite build --mode analyze",
     "build:demo": "vite build --mode demo",
-    "dev": "pnpm vite --mode development",
+    "dev": "vite --mode development",
     "generate:icons": "node scripts/generate-icon-bundle.mjs",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit --skipLibCheck"

@@ -1,0 +1,59 @@
+.el-card {
+  --el-card-border-radius: var(--radius) !important;
+}
+
+/**
+ * Fix: Element Plus v2.13 的 .el-radio-button__inner 使用 `outline` 而非 `border`
+ * 来绘制视觉边框。outline 绘制在盒模型外部，当父容器存在
+ * overflow: hidden 时会被裁剪，导致按钮组上下边框消失。
+ * 添加垂直 padding 为 outline 提供渲染空间。
+ */
+.el-radio-group:has(.el-radio-button) {
+  padding: 1px;
+}
+
+.form-valid-error {
+  /** select 选择器的样式 */
+  .el-select .el-select__wrapper {
+    box-shadow: 0 0 0 1px var(--el-color-danger) inset;
+  }
+
+  /** input 选择器的样式 */
+  .el-input .el-input__wrapper {
+    box-shadow: 0 0 0 1px var(--el-color-danger) inset;
+  }
+
+  /** radio和checkbox 选择器的样式 */
+  .el-radio .el-radio__inner,
+  .el-checkbox .el-checkbox__inner {
+    border: 1px solid var(--el-color-danger);
+  }
+
+  .el-checkbox-button .el-checkbox-button__inner,
+  .el-radio-button .el-radio-button__inner {
+    border: 1px solid var(--el-color-danger);
+  }
+
+  .el-checkbox-button:first-child .el-checkbox-button__inner,
+  .el-radio-button:first-child .el-radio-button__inner {
+    border-left: 1px solid var(--el-color-danger);
+  }
+
+  .el-checkbox-button:not(:first-child) .el-checkbox-button__inner,
+  .el-radio-button:not(:first-child) .el-radio-button__inner {
+    border-left: none;
+  }
+
+  .el-textarea .el-textarea__inner {
+    border: 1px solid var(--el-color-danger);
+  }
+}
+
+html .el-loading-mask {
+  z-index: 1000;
+}
+
+.el-popconfirm__main {
+  padding: 8px 0;
+  font-size: var(--el-font-size-base);
+}

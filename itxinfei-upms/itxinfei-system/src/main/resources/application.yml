@@ -1,0 +1,18 @@
+server:
+  port: 9002
+
+spring:
+  config:
+    import:
+      - optional:nacos:itxinfei.yml
+      - optional:nacos:itxinfei-dev.yml
+      - optional:nacos:itxinfei-system.yml
+      - optional:nacos:itxinfei-system-dev.yml
+  cloud:
+    nacos:
+      server-addr: 127.0.0.1:8848
+      username: nacos
+      password: nacos
+      config:
+        import-check:
+          enabled: false   # 默认为 false，设为 true 后，缺失的配置会导致启动失败

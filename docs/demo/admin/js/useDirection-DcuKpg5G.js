@@ -1,0 +1,1 @@
+import{r as e}from"./useForwardExpose-De2qiEDP.js";import{g as t,vn as n}from"./runtime-core.esm-bundler-oGm2JvZm.js";function r(r){let i=e({dir:n(`ltr`)});return t(()=>{var e;return(r==null?void 0:r.value)||((e=i.dir)==null?void 0:e.value)||`ltr`})}export{r as t};

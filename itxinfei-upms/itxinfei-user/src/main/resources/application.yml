@@ -1,0 +1,18 @@
+server:
+  port: 9003
+
+spring:
+  config:
+    import:
+      - optional:nacos:itxinfei.yml
+      - optional:nacos:itxinfei-dev.yml
+      - optional:nacos:itxinfei-user.yml
+      - optional:nacos:itxinfei-user-dev.yml
+  cloud:
+    nacos:
+      server-addr: 127.0.0.1:8848
+      username: nacos
+      password: nacos
+      config:
+        import-check:
+          enabled: false

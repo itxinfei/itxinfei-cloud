@@ -1,0 +1,5 @@
+com.itxinfei.core.boot.argument.SingleBodyConfig
+com.itxinfei.core.boot.config.ItxinfeiJacksonConfig
+com.itxinfei.core.boot.config.XssConfig
+com.itxinfei.core.boot.config.TransactionConfig
+com.itxinfei.core.boot.config.AsyncSupportConfig

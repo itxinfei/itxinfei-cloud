@@ -1,0 +1,328 @@
+/**
+ * 作者：心飞为你飞
+ * 主页：https://gitee.com/itxinfei
+ * 描述：Itxinfei 演示站 mock 适配层，拦截全部 axios 请求并由本地假数据应答。
+ */
+import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
+
+import { demoMenus } from './menus';
+
+const ok = (data: any) => ({ code: 200, data, message: 'ok' });
+const fail = (message: string) => ({ code: 500, data: null, message });
+
+function reply(config: InternalAxiosRequestConfig, body: any) {
+  return Promise.resolve({
+    data: body,
+    status: 200,
+    statusText: 'OK',
+    headers: {},
+    config,
+  } as any);
+}
+
+function readBody(config: InternalAxiosRequestConfig): Record<string, any> {
+  const raw = config.data;
+  if (!raw) return {};
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  return raw;
+}
+
+function readParams(config: InternalAxiosRequestConfig): Record<string, any> {
+  const p: any = config.params ?? {};
+  return p;
+}
+
+function paginate<T>(list: T[], params: Record<string, any>) {
+  const pageNum = Number(params.pageNum ?? params.current ?? 1) || 1;
+  const pageSize = Number(params.pageSize ?? params.size ?? 10) || 10;
+  const start = (pageNum - 1) * pageSize;
+  const rows = list.slice(start, start + pageSize);
+  return {
+    current: pageNum,
+    size: pageSize,
+    pages: Math.max(1, Math.ceil(list.length / pageSize)),
+    total: list.length,
+    list: rows,
+    items: rows,
+    records: rows,
+    rows,
+    result: rows,
+    page: { total: list.length, currentPage: pageNum, pageSize },
+  };
+}
+
+const orgs = [
+  {
+    id: '1000',
+    name: '心飞软件',
+    code: 'XFRJ',
+    parentId: '0',
+    sort: 0,
+    type: 1,
+    contactName: '心飞',
+    contactPhone: '',
+    hasChildren: true,
+    children: [
+      {
+        id: '1100',
+        name: '研发中心',
+        code: 'RD',
+        parentId: '1000',
+        sort: 1,
+        type: 1,
+        contactName: '陈工',
+        contactPhone: '138****6688',
+        hasChildren: true,
+        children: [
+          { id: '1110', name: '平台组', code: 'RD-PLATFORM', parentId: '1100', sort: 1, type: 1, hasChildren: false },
+          { id: '1120', name: '前端组', code: 'RD-FRONT', parentId: '1100', sort: 2, type: 1, hasChildren: false },
+          { id: '1130', name: '测试组', code: 'RD-QA', parentId: '1100', sort: 3, type: 1, hasChildren: false },
+        ],
+      },
+      {
+        id: '1200',
+        name: '产品中心',
+        code: 'PD',
+        parentId: '1000',
+        sort: 2,
+        type: 1,
+        contactName: '李工',
+        contactPhone: '139****8899',
+        hasChildren: true,
+        children: [{ id: '1210', name: '产品组', code: 'PD-PRODUCT', parentId: '1200', sort: 1, type: 1, hasChildren: false }],
+      },
+      {
+        id: '1300',
+        name: '运营中心',
+        code: 'OP',
+        parentId: '1000',
+        sort: 3,
+        type: 1,
+        contactName: '王工',
+        contactPhone: '137****9900',
+        hasChildren: true,
+        children: [{ id: '1310', name: '客户成功组', code: 'OP-CS', parentId: '1300', sort: 1, type: 1, hasChildren: false }],
+      },
+    ],
+  },
+];
+
+const flatOrgs: any[] = [
+  { id: '1000', name: '心飞软件', code: 'XFRJ', parentId: '0', sort: 0, type: 1, hasChildren: true, contactName: '心飞' },
+  { id: '1100', name: '研发中心', code: 'RD', parentId: '1000', sort: 1, type: 1, hasChildren: true, contactName: '陈工' },
+  { id: '1110', name: '平台组', code: 'RD-PLATFORM', parentId: '1100', sort: 1, type: 1, hasChildren: false },
+  { id: '1120', name: '前端组', code: 'RD-FRONT', parentId: '1100', sort: 2, type: 1, hasChildren: false },
+  { id: '1130', name: '测试组', code: 'RD-QA', parentId: '1100', sort: 3, type: 1, hasChildren: false },
+  { id: '1200', name: '产品中心', code: 'PD', parentId: '1000', sort: 2, type: 1, hasChildren: true, contactName: '李工' },
+  { id: '1210', name: '产品组', code: 'PD-PRODUCT', parentId: '1200', sort: 1, type: 1, hasChildren: false },
+  { id: '1300', name: '运营中心', code: 'OP', parentId: '1000', sort: 3, type: 1, hasChildren: true, contactName: '王工' },
+  { id: '1310', name: '客户成功组', code: 'OP-CS', parentId: '1300', sort: 1, type: 1, hasChildren: false },
+];
+
+const posts = [
+  { id: '1', name: '架构师', code: 'ARCH', sort: 1, remark: '平台技术负责人', createTime: '2024-03-11 09:12:00' },
+  { id: '2', name: '后端工程师', code: 'BACKEND', sort: 2, remark: 'Java 微服务开发', createTime: '2024-03-11 09:13:00' },
+  { id: '3', name: '前端工程师', code: 'FRONTEND', sort: 3, remark: 'Vue 3 前端开发', createTime: '2024-03-11 09:14:00' },
+  { id: '4', name: '测试工程师', code: 'QA', sort: 4, remark: '质量保障', createTime: '2024-03-11 09:15:00' },
+  { id: '5', name: '产品经理', code: 'PM', sort: 5, remark: '需求与方案', createTime: '2024-03-11 09:16:00' },
+  { id: '6', name: '运维工程师', code: 'OPS', sort: 6, remark: '部署与监控', createTime: '2024-03-11 09:17:00' },
+];
+
+const roleNames = ['超级管理员', '平台运维', '研发主管', '测试工程师', '产品经理', '只读访客'];
+
+const users = [
+  { id: '1', loginId: 'admin', nickName: '演示管理员', userName: '心飞', orgId: '1000', orgName: '心飞软件', postId: '1', postName: '架构师', roleName: '超级管理员', telephone: '138****0001', email: 'admin@itxinfei.local', activationStatus: true, onLine: 1, loginCount: 328, lastLoginTime: '2026-12-03 09:41:22', createTime: '2024-01-08 10:00:00' },
+  { id: '2', loginId: 'chenyun', nickName: '陈云', userName: '陈云', orgId: '1110', orgName: '平台组', postId: '2', postName: '后端工程师', roleName: '研发主管', telephone: '138****0002', email: 'chenyun@itxinfei.local', activationStatus: true, onLine: 1, loginCount: 216, lastLoginTime: '2026-12-03 09:12:05', createTime: '2024-02-19 14:20:00' },
+  { id: '3', loginId: 'liqian', nickName: '李倩', userName: '李倩', orgId: '1120', orgName: '前端组', postId: '3', postName: '前端工程师', roleName: '研发主管', telephone: '138****0003', email: 'liqian@itxinfei.local', activationStatus: true, onLine: 0, loginCount: 187, lastLoginTime: '2026-12-02 18:33:41', createTime: '2024-02-19 14:24:00' },
+  { id: '4', loginId: 'wangtao', nickName: '王涛', userName: '王涛', orgId: '1110', orgName: '平台组', postId: '2', postName: '后端工程师', roleName: '测试工程师', telephone: '138****0004', email: 'wangtao@itxinfei.local', activationStatus: true, onLine: 0, loginCount: 142, lastLoginTime: '2026-12-02 15:08:10', createTime: '2024-04-02 09:31:00' },
+  { id: '5', loginId: 'zhaomin', nickName: '赵敏', userName: '赵敏', orgId: '1130', orgName: '测试组', postId: '4', postName: '测试工程师', roleName: '测试工程师', telephone: '138****0005', email: 'zhaomin@itxinfei.local', activationStatus: true, onLine: 1, loginCount: 263, lastLoginTime: '2026-12-03 08:55:12', createTime: '2024-04-02 09:33:00' },
+  { id: '6', loginId: 'sunlei', nickName: '孙磊', userName: '孙磊', orgId: '1210', orgName: '产品组', postId: '5', postName: '产品经理', roleName: '产品经理', telephone: '138****0006', email: 'sunlei@itxinfei.local', activationStatus: false, onLine: 0, loginCount: 74, lastLoginTime: '2026-11-21 11:20:33', createTime: '2024-06-15 16:40:00' },
+  { id: '7', loginId: 'zhoujie', nickName: '周杰', userName: '周杰', orgId: '1310', orgName: '客户成功组', postId: '5', postName: '产品经理', roleName: '只读访客', telephone: '138****0007', email: 'zhoujie@itxinfei.local', activationStatus: true, onLine: 0, loginCount: 51, lastLoginTime: '2026-12-01 10:02:19', createTime: '2024-08-27 13:12:00' },
+  { id: '8', loginId: 'wuyan', nickName: '吴燕', userName: '吴燕', orgId: '1310', orgName: '客户成功组', postId: '6', postName: '运维工程师', roleName: '平台运维', telephone: '138****0008', email: 'wuyan@itxinfei.local', activationStatus: true, onLine: 1, loginCount: 199, lastLoginTime: '2026-12-03 07:48:02', createTime: '2024-08-27 13:14:00' },
+  { id: '9', loginId: 'xudong', nickName: '徐东', userName: '徐东', orgId: '1120', orgName: '前端组', postId: '3', postName: '前端工程师', roleName: '只读访客', telephone: '138****0009', email: 'xudong@itxinfei.local', activationStatus: true, onLine: 0, loginCount: 88, lastLoginTime: '2026-11-30 16:22:47', createTime: '2024-10-09 11:26:00' },
+  { id: '10', loginId: 'heping', nickName: '何平', userName: '何平', orgId: '1110', orgName: '平台组', postId: '2', postName: '后端工程师', roleName: '平台运维', telephone: '138****0010', email: 'heping@itxinfei.local', activationStatus: true, onLine: 0, loginCount: 117, lastLoginTime: '2026-12-02 09:37:51', createTime: '2024-10-09 11:28:00' },
+  { id: '11', loginId: 'gaoyuan', nickName: '高远', userName: '高远', orgId: '1130', orgName: '测试组', postId: '4', postName: '测试工程师', roleName: '测试工程师', telephone: '138****0011', email: 'gaoyuan@itxinfei.local', activationStatus: false, onLine: 0, loginCount: 39, lastLoginTime: '2026-11-18 14:05:26', createTime: '2025-01-06 10:15:00' },
+  { id: '12', loginId: 'linxue', nickName: '林雪', userName: '林雪', orgId: '1210', orgName: '产品组', postId: '5', postName: '产品经理', roleName: '产品经理', telephone: '138****0012', email: 'linxue@itxinfei.local', activationStatus: true, onLine: 1, loginCount: 66, lastLoginTime: '2026-12-03 09:58:30', createTime: '2025-01-06 10:17:00' },
+];
+
+const roles = roleNames.map((name, i) => ({
+  id: String(i + 1),
+  code: ['SUPER_ADMIN', 'PLATFORM_OPS', 'RD_LEADER', 'QA', 'PM', 'GUEST'][i],
+  name,
+  remark: ['拥有全部菜单与按钮权限', '负责部署、监控与运维', '研发团队负责人', '质量保障与用例执行', '需求梳理与产品设计', '仅查看，不可编辑'][i],
+  sort: i + 1,
+  createTime: '2024-01-08 10:05:00',
+}));
+
+const dicts = [
+  { id: '1', name: '功能类型', code: 'FUNCTION_TYPE', status: 1, remark: '菜单 / 按钮 / 接口', createTime: '2024-01-08 10:20:00' },
+  { id: '2', name: '用户状态', code: 'USER_STATUS', status: 1, remark: '启用 / 停用', createTime: '2024-01-08 10:21:00' },
+  { id: '3', name: '数据权限范围', code: 'DATA_SCOPE', status: 1, remark: '全部 / 本部门 / 本人', createTime: '2024-01-08 10:22:00' },
+];
+
+const paramRows = [
+  { id: '1', name: '系统名称', code: 'SYSTEM_NAME', value: 'Itxinfei 微服务快速开发平台', status: 1, remark: '登录页与导航栏展示', createTime: '2024-01-08 10:30:00' },
+  { id: '2', name: '登录失败锁定次数', code: 'LOGIN_FAIL_LIMIT', value: '5', status: 1, remark: '连续失败 5 次锁定账号', createTime: '2024-01-08 10:31:00' },
+  { id: '3', name: 'Token 有效期（分钟）', code: 'TOKEN_EXPIRE', value: '120', status: 1, remark: '访问令牌过期时间', createTime: '2024-01-08 10:32:00' },
+];
+
+const clients = [
+  { id: '1', name: '后台管理端', code: 'admin', status: 1, remark: 'Vben Admin 前端', createTime: '2024-01-08 10:40:00' },
+  { id: '2', name: '移动端', code: 'app', status: 1, remark: 'uni-app 移动端', createTime: '2024-01-08 10:41:00' },
+];
+
+const files = [
+  { id: '1', originalName: '产品需求说明书.pdf', fileName: '2026/12/prd-8f2a.pdf', fileSize: '2.4 MB', fileType: 'application/pdf', createTime: '2026-12-01 15:20:00' },
+  { id: '2', originalName: '系统部署手册.pdf', fileName: '2026/12/deploy-3c1b.pdf', fileSize: '1.8 MB', fileType: 'application/pdf', createTime: '2026-12-02 09:12:00' },
+  { id: '3', originalName: '接口清单.xlsx', fileName: '2026/12/api-77de.xlsx', fileSize: '356 KB', fileType: 'application/vnd.ms-excel', createTime: '2026-12-02 16:40:00' },
+];
+
+const errorLogs = [
+  { id: '1', appName: 'itxinfei-system', className: 'com.itxinfei.system.service.impl.UserServiceImpl', methodName: 'loginInfo', lineNumber: 128, message: 'NullPointerException: user info cache miss', stackTrace: 'java.lang.NullPointerException\n\tat com.itxinfei.system.service.impl.UserServiceImpl.loginInfo(UserServiceImpl.java:128)', createTime: '2026-12-02 22:14:08', createUser: 'chenyun' },
+  { id: '2', appName: 'itxinfei-auth', className: 'com.itxinfei.auth.controller.AuthController', methodName: 'login', lineNumber: 96, message: 'BadCredentialsException: 用户名或密码错误', stackTrace: 'org.springframework.security.authentication.BadCredentialsException', createTime: '2026-12-02 20:31:52', createUser: 'admin' },
+  { id: '3', appName: 'itxinfei-resource', className: 'com.itxinfei.resource.service.OssService', methodName: 'upload', lineNumber: 74, message: 'ConnectException: rustfs connect timeout', stackTrace: 'java.net.ConnectException: Connection timed out', createTime: '2026-12-01 11:05:33', createUser: 'wuyan' },
+];
+
+const operateLogs = [
+  { id: '1', title: '新增用户', businessType: 'INSERT', method: 'com.itxinfei.system.controller.UserController.add', requestMethod: 'POST', operatorName: 'admin', operatorIp: '192.168.20.88', status: '成功', costTime: 42, createTime: '2026-12-03 09:12:03' },
+  { id: '2', title: '修改角色权限', businessType: 'UPDATE', method: 'com.itxinfei.system.controller.RoleController.update', requestMethod: 'PUT', operatorName: 'chenyun', operatorIp: '192.168.20.101', status: '成功', costTime: 58, createTime: '2026-12-02 17:40:11' },
+  { id: '3', title: '删除字典项', businessType: 'DELETE', method: 'com.itxinfei.system.controller.DictController.delete', requestMethod: 'DELETE', operatorName: 'admin', operatorIp: '192.168.20.88', status: '成功', costTime: 33, createTime: '2026-12-02 14:22:45' },
+  { id: '4', title: '导出用户数据', businessType: 'EXPORT', method: 'com.itxinfei.system.controller.UserController.export', requestMethod: 'GET', operatorName: 'zhaomin', operatorIp: '192.168.20.133', status: '成功', costTime: 286, createTime: '2026-12-01 10:48:20' },
+];
+
+const tenants = [
+  { id: '1', tenantCode: '000000', name: '心飞软件（演示租户）', domain: 'demo.itxinfei.cloud', status: 1, createTime: '2024-01-08 10:50:00' },
+  { id: '2', tenantCode: 'XFRJ', name: '心飞软件', domain: 'xfsoft.local', status: 1, createTime: '2024-03-01 09:00:00' },
+];
+
+const systemConfig = {
+  anonymousRoleId: '0',
+  enableDemo: true,
+  enableForgetPassword: false,
+  enableRegister: false,
+  enableTenant: false,
+  languageCodeHeader: 'Accept-Language',
+  menuCodeHeader: 'jpower-menu-code',
+  rootRoleId: '1',
+  tenantCodeHeader: 'jpower-tenant-code',
+};
+
+const loginUser = {
+  userId: '1',
+  username: 'admin',
+  realName: '心飞',
+  nickName: '演示管理员',
+  avatar: '',
+  orgName: '心飞软件',
+  postName: '架构师',
+  roles: ['super'],
+  homePath: '/dashboard/analytics',
+  desc: '演示环境 · 心飞软件',
+  token: 'demo-token',
+};
+
+function resolve(config: InternalAxiosRequestConfig): any {
+  const url = String(config.url ?? '');
+  const method = String(config.method ?? 'get').toLowerCase();
+  const params = readParams(config);
+  const body = readBody(config);
+
+  if (config.responseType === 'arraybuffer' || config.responseType === 'blob') {
+    return reply(config, new ArrayBuffer(0));
+  }
+
+  if (url.includes('/core/system/configure')) {
+    // 该接口走不做解包的 request 客户端，需要返回后端原始响应体
+    return reply(config, { status: true, data: systemConfig, message: 'ok' });
+  }
+  if (url.includes('/core/tenant/configure')) {
+    return reply(config, { status: true, data: { config: {}, tenantCode: null }, message: 'ok' });
+  }
+  if (url.includes('/auth/captcha')) {
+    return reply(config, ok({ key: 'demo', image: '' }));
+  }
+  if (url.includes('/auth/login')) {
+    if (body.grantType === 'refresh_token') {
+      return reply(config, ok({ accessToken: 'demo-token', tokenType: 'Bearer', refreshToken: 'demo-refresh-token', expiresIn: 7200 }));
+    }
+    if (body.loginId === 'admin' && body.passWord === '123456') {
+      return reply(config, ok({ accessToken: 'demo-token', tokenType: 'Bearer', refreshToken: 'demo-refresh-token', expiresIn: 7200 }));
+    }
+    return reply(config, fail('账号或密码不正确。演示账号：admin / 123456'));
+  }
+  if (url.includes('/auth/logout')) {
+    return reply(config, ok(true));
+  }
+  if (url.includes('/core/user/loginInfo')) {
+    return reply(config, ok(loginUser));
+  }
+  if (url.includes('/core/function/but/code')) {
+    return reply(config, ok(['*']));
+  }
+  if (url.includes('/core/function/listMenuTree')) {
+    return reply(config, ok(demoMenus));
+  }
+
+  if (url.includes('/core/user/list')) {
+    return reply(config, ok(paginate(users, params)));
+  }
+  if (url.includes('/core/role/list')) {
+    return reply(config, ok(paginate(roles, params)));
+  }
+  if (url.includes('/core/org/tree') || url.includes('/core/org/listLazy')) {
+    if (url.includes('listLazyByParent')) {
+      const parentId = String(params.parentId ?? '');
+      return reply(config, ok(flatOrgs.filter((o) => o.parentId === parentId)));
+    }
+    if (url.includes('listLazy')) {
+      return reply(config, ok(flatOrgs.filter((o) => o.parentId === '0' || o.parentId === '1000')));
+    }
+    return reply(config, ok(orgs));
+  }
+  if (url.includes('/core/post/list')) {
+    return reply(config, ok(paginate(posts, params)));
+  }
+  if (url.includes('/core/dict/list')) {
+    return reply(config, ok(paginate(dicts, params)));
+  }
+  if (url.includes('/core/param/list')) {
+    return reply(config, ok(paginate(paramRows, params)));
+  }
+  if (url.includes('/core/client/list')) {
+    return reply(config, ok(paginate(clients, params)));
+  }
+  if (url.includes('/core/tenant/list')) {
+    return reply(config, ok(paginate(tenants, params)));
+  }
+  if (url.includes('/resource/file/list')) {
+    return reply(config, ok(paginate(files, params)));
+  }
+  if (url.includes('/log/error/list')) {
+    return reply(config, ok(paginate(errorLogs, params)));
+  }
+  if (url.includes('/log/operate/list')) {
+    return reply(config, ok(paginate(operateLogs, params)));
+  }
+
+  // 其余写操作与查询统一返回成功空值，避免演示过程报错
+  if (method === 'get') {
+    return reply(config, ok(paginate([], params)));
+  }
+  return reply(config, ok(null));
+}
+
+export const demoAdapter: AxiosAdapter = (config) => resolve(config);
+
+export function installDemoAdapter(clients: Array<{ instance: any }>) {
+  for (const client of clients) {
+    if (client?.instance?.defaults) {
+      client.instance.defaults.adapter = demoAdapter;
+    }
+  }
+}

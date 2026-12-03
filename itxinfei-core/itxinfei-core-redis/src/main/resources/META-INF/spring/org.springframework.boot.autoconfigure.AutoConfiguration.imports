@@ -1,0 +1,5 @@
+com.itxinfei.core.redis.config.RedisConfig
+com.itxinfei.core.redis.config.CacheManagerConfig
+com.itxinfei.core.redis.config.RedisTopicConfig
+com.itxinfei.core.redis.config.RedisLockConfig
+com.itxinfei.core.redis.config.RedisLogConfig

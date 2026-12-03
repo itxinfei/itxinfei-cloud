@@ -66,7 +66,7 @@ Boot版本已经改为[xinfei-boot](xinfei-boot)模块
 * [Xinfei开发手册](https://www.kancloud.cn/guodingzhi/jpower/)
 
 ## 项目演示地址
-- 项目演示地址： http://jpower.top:81
+- 项目演示地址： https://itxinfei-jpower.pages.dev/jpower/demo/admin/#/auth/login
 - 超级用户登录（租户编码：000000）：
 - 超级管理员： root/123456
 - 租户用户登录（租户编码：LXD0DP）：

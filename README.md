@@ -1,222 +1,144 @@
-<img src="docs/image/logo.png" width="50%" syt height="50%" />
+<p align="center">
+  <img src="docs/logo.png" width="88" alt="Itxinfei">
+</p>
 
-# Itxinfei：微服务快速开发平台
+<h1 align="center">微服务快速开发平台</h1>
 
-> **本仓库为 Boot 4 维护线（fork）**
-> - 基线：上游 [gdzWork/Xinfei](https://gitee.com/gdzWork/Xinfei) `v3.0.7`，版本号 `3.0.7-xfhj-boot4`
-> - 技术栈：Spring Boot 4.0.10 / Spring Cloud 2025.1.1 / Spring Cloud Alibaba 2025.1.0.0 / JDK 25 / Spring AI 2.1 / Redisson 4.8 / Tomcat（Boot 4 已移除 Undertow）
-> - 与上游差异与运行时适配记录见 git log；asterisk/ai/deploy 模块在本线保留（上游 3.0.8 起已移除 asterisk）
-> - 同步上游补丁：`git fetch upstream && git cherry-pick <commit>`
+<p align="center">
+  Spring Cloud 2025.1.5 + Spring Boot 4.0.10 + JDK 25<br>
+  网关统一鉴权、XSS 防护、Seata 分布式事务，支持多业务系统并行开发，代码简洁、注释齐全，可作为后端服务的开发脚手架。
+</p>
 
 <p align="center">
   <b>GitHub Pages</b>　
   <a href="https://itxinfei.github.io/itxinfei-cloud/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/admin/"><b>🖥 后台演示</b></a>
+  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/admin/"><b>🖥 后台管理端</b></a>
 </p>
 
 <p align="center">
   <b>Cloudflare</b>　
   <a href="https://itxinfei-cloud.pages.dev/itxinfei-cloud/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei-cloud.pages.dev/itxinfei-cloud/demo/admin/"><b>🖥 后台演示</b></a>
+  <a href="https://itxinfei-cloud.pages.dev/itxinfei-cloud/demo/admin/"><b>🖥 后台管理端</b></a>
 </p>
 
-[![Gitter](https://img.shields.io/badge/Release-V3.0.5-green.svg)](https://gitee.com/gdzWork/Xinfei)   [![License](https://img.shields.io/badge/Author-mr.g-orange.svg)](https://gitee.com/gdzWork/Xinfei)
-[![Gitter](https://img.shields.io/badge/Copyright%20-@Itxinfei-%23ff3f59.svg)](https://gitee.com/gdzWork/Xinfei)
+<p align="center">两个平台各部署一份，内容一致：同一套构建产物，两个镜像。国内访问优先走 Cloudflare。</p>
 
+后台管理端是 Vue 3 + Element Plus 的完整界面，登录后进工作台，用户、部门、岗位、字典、参数、日志等页面都能点开。演示为前端构建产物，登录需要后端就绪；演示环境由上游维护，本仓库不另设演示账号。
 
-### QQ群 : <img src="docs/image/qrcode.jpg" width="15%" syt height="5%" /> 
- > tip: 加群后凭Star截图可免费获取代码生成器一份
--------
+---
 
-# 接各种前后台开发、小程序，可联系微信：953944877
+## 从基础框架到系统监测
 
--------
+这套平台只做基础能力，不涉及具体行业业务，四个阶段逐层搭起来。
 
-## Itxinfei 简介
-`Itxinfei`是由一款政府商业项目升级优化而来。
+| 阶段 | 做的事 |
+| --- | --- |
+| 基础框架 | 统一依赖与公共模块，提供可直接二次开发的工程骨架 |
+| 分布式微服务架构 | Gateway 统一入口，Nacos 注册配置，OpenFeign 服务互调 |
+| 工具集成 | knife4j 聚合文档、字典自动回显、灰度发布等常用工具 |
+| 系统监测 | Spring Boot Admin、SkyWalking、ELK 覆盖服务与链路 |
 
-采用前后端分离的模式，前端开源项目：[jpower-ui](https://gitee.com/gdzWork/jpower-ui) (基于 VBen、Vue3、Element-PLUS)
+## 底座自带的管理能力
 
+租户、组织、权限、系统设置、网关、监控六块，是通用底座，不含行业业务。
 
-Boot版本已经改为[itxinfei-boot](itxinfei-boot)模块
+- **租户管理** 超级用户角色管理所有租户的创建
+- **组织管理** 部门、用户数据维护，重置用户密码
+- **权限设置** 数据权限、角色管理、角色绑定用户与菜单资源授权
+- **系统设置** 菜单、附件、字典、行政地区、系统参数、应用管理
+- **网关管理** 限流、阻止访问、注册中心
+- **系统监控** 接口文档、服务监控、SkyWalking、ELK 日志
 
-[//]: # (Boot版本：[ItxinfeiBoot]&#40;https://gitee.com/gdzWork/XinfeiBoot&#41;)
+## 十二项能力与实现方式
 
-`Itxinfei` 基于`Spring Cloud 2025.1.1`  + `Spring Boot 4.0.10` 的微服务快速开发平台.
-具备网关统一鉴权、Xss防跨站攻击、分布式事务等多个模块，支持多业务系统并行开发，
-支持多服务并行开发，可以作为后端服务的开发脚手架。代码简洁，注释齐全，架构清晰，非常适合学习和作为基础框架使用。
-`Itxinfei` 的目标蓝图是能够打造一款集成各种比较好用的工具于一体的开发框架，例如可在页面配置各种报表，集成echarts可实现快速生成页面，各种场景下的数据传输等等各类工具。
-目前只是开发了基础的架构，后续会逐渐开发各种各样的工具到框架中。
+| 能力 | 实现方式 |
+| --- | --- |
+| 注册与发现 | Nacos 注册发现，OpenFeign 互调，远程调用与本地方法体验一致 |
+| 服务鉴权 | JWT 加强服务之间调度的权限验证 |
+| 熔断机制 | Sentinel 熔断降级，避免服务调用雪崩 |
+| 服务监控 | Spring Boot Admin 监控各独立 Service 运行状态 |
+| 链路监控 | SkyWalking 全链路性能监控，跨应用调用链集中呈现 |
+| 数据权限 | 基于 MyBatis 拦截器实现 |
+| XSS 防护 | 过滤器对所有请求的表单参数做过滤 |
+| 在线 API | knife4j 做成 starter，Spring Boot 项目可直接接入 |
+| 分布式事务 | 集成 Seata，对业务 0 侵入 |
+| 字典自动查询 | 跨表、跨库、跨服务的分页与单对象属性回显 |
+| 灰度发布 | 修改 Spring LoadBalancing 负载均衡策略实现 |
+| 接口监控 | 支持自定义参数，也可监控其他服务接口 |
 
-核心技术采用Spring Cloud Alibaba、SpringBoot、Mybatis、Seata、Sentinel、SkyWalking等主要框架和中间件。
-希望能努力打造一套集 `基础框架` —>`分布式微服务架构` —>  `工具集成` —> `系统监测` 的解决方案。`本项目旨在实现基础能力，不涉及具体业务。`
+## 工程结构
 
-采用JWT做Token认证，可拓展集成Redis等细颗粒度控制方案。
+按 api / auth / boot / common / core / gateway / ops / upms 分包，共八个顶层模块。
 
-注册中心、配置中心选型Nacos，为工程瘦身的同时加强各模块之间的联动。
-
-集成Sentinel从流量控制、熔断降级等多个维度保护服务的稳定性。
-
-## 分支介绍
-1. master 分支为最新的稳定版本，每次提交都会升级一个版本号
-2. dev 分支为作者的开发分支，作者开发的最新代码会实时提交上来，喜欢尝鲜的可以切换为dev。 但可能有报错、漏提等，对项目不是很熟的朋友千万别尝试。
-3. tag 每个固定的版本都会打一个tag方便后续切换任意版本。
-
-## 技术文档
-* [Itxinfei开发手册](https://www.kancloud.cn/guodingzhi/jpower/)
-
-## 项目演示地址
-- 项目演示地址： https://itxinfei-cloud.pages.dev/itxinfei-cloud/demo/admin/#/auth/login
-- 超级用户登录（租户编码：000000）：
-- 超级管理员： root/123456
-- 租户用户登录（租户编码：LXD0DP）：
-- 普通账号： admin/123456
-
-> ps: 演示环境中没有写入权限
-
-## 业务功能介绍：
-1. 租户管理：超级用户角色管理所有的租户创建
-3. 组织管理：部门、用户数据维护、重置用户密码等
-4. 权限设置：数据权限、角色管理、给角色绑定用户、给角色授权菜单和资源
-6. 系统设置：菜单功能、附件管理、字典、行政地区、系统参数、应用管理等
-7. 网关管理：限流和阻止访问、注册中心
-8. 系统监控：接口文档、服务监控、SkyWalking监控、ELK日志等
-
-## 项目亮点功能介绍:
-1. **服务注册&发现与调用：**
-
-   基于Nacos来实现的服务注册与发现，使用使用OpenFeign来实现服务互调, 可以做到使用HTTP请求远程调用时能与调用本地方法一样的编码体验，开发者完全感知不到这是远程方法，更感知不到这是个HTTP请求。
-
-3. **服务鉴权:**
-
-   通过JWT的方式来加强服务之间调度的权限验证，保证内部服务的安全性。
-
-4. **熔断机制：**
-
-   因为采取了服务的分布，为了避免服务之间的调用“雪崩”，采用了Sentinel的作为熔断器，避免了服务之间的“雪崩”。
-
-5. **监控：**
-
-   利用Spring Boot Admin 来监控各个独立Service的运行状态；通过SkyWalking来查看各个服务之间的调用链、堆栈等。
-
-6. **链路调用监控：**
-
-   同时实现了SkyWalking作为本项目的全链路性能监控， 从整体维度到局部维度展示各项指标，将跨应用的所有调用链性能信息集中展现，可方便度量整体和局部性能，并且方便找到故障产生的源头，生产上可极大缩短故障排除时间。
-
-7. **数据权限**
-
-   利用基于Mybatis的拦截器实现了数据权限功能
-
-8. **防跨站脚本攻击(XSS)**
-
-    - 通过过滤器对所有请求中的 表单参数 进行过滤
-
-9. **在线API**
-
-   由于原生swagger-ui某些功能支持不够友好，故采用了国内开源的`knife4j`，并制作了stater，方便springboot用户使用。
-
-10. **分布式事务**
-
-    集成了阿里的分布式事务中间件：seata，以 **高效** 并且对业务 **0侵入** 的方式，解决 微服务 场景下面临的分布式事务问题。
-
-11. **跨表、跨库、跨服务的字典数据自动查询**
-
-    用于解决跨表、跨库、跨服务分页数据的属性或单个对象的属性 回显字典数据之痛, 支持对静态数据属性(数据字典)进行自动注入。
-
-12. **灰度发布**
-
-    为了解决频繁的服务更新上线，版本回退，快速迭代，公司内部协同开发，本项目采用修改spring load balancing的负载均衡策略来实现来灰度发布。
-
-13. **接口监控**
-
-    为了接口能随时保证畅通，专对于此开发了接口的监控，还可实现对其他任何服务的接口监控，可实现自定义的一些参数设置等。
-
-## 工程结构：
-~~~
+```
 Itxinfei
-├── itxinfei-api -- Feign API模块
-│    ├── itxinfei-resource-api -- 资源API模块
-│    ├── itxinfei-system-api -- 系统管理API模块
-│    └── itxinfei-user-api -- 用户API模块
-├── itxinfei-auth -- 授权登录模块
-├── itxinfei-boot -- 单体启动模块
-├── itxinfei-common -- 公共模块（常量、枚举、校验）
-├── itxinfei-core -- 核心工具包模块
-│    ├── itxinfei-core-auth -- 授权工具包
-│    ├── itxinfei-core-boot -- 基础Boot工具包
-│    ├── itxinfei-core-dbs -- 数据库工具包
-│    ├── itxinfei-core-deploy -- 基础启动工具包
-│    ├── itxinfei-core-exception -- 异常工具包
-│    ├── itxinfei-core-feign -- Feign工具包（集成Sentinel）
-│    ├── itxinfei-core-log -- 日志工具包
-│    ├── itxinfei-core-nacos -- Nacos工具包
-│    ├── itxinfei-core-redis -- 缓存工具包
-│    ├── itxinfei-core-seata -- 分布式事务工具包
-│    ├── itxinfei-core-swagger -- Swagger工具包
-│    └── itxinfei-core-util -- 工具类
-├── itxinfei-gateway -- 网关模块
-├── itxinfei-ops -- 运维模块
-│    ├── itxinfei-admin -- SpringBootAdmin
-│    ├── itxinfei-doc -- Swagger聚合文档
-│    └── itxinfei-log -- 日志服务
-└── itxinfei-upms -- 核心业务模块
-     ├── itxinfei-resource -- 资源模块
-     ├── itxinfei-system -- 系统模块
-     └── itxinfei-user -- 用户模块
-~~~
+├── itxinfei-api        Feign API（resource / system / user）
+├── itxinfei-auth       授权登录
+├── itxinfei-boot       单体启动
+├── itxinfei-common     常量、枚举、校验
+├── itxinfei-core       auth / boot / dbs / deploy / exception
+│                       feign / log / nacos / redis / seata
+│                       swagger / util
+├── itxinfei-gateway    网关
+├── itxinfei-ops        admin / doc / log
+└── itxinfei-upms       resource / system / user
+```
 
-## 技术栈：
-* 所涉及的相关的技术有
-    *  缓存：Redis
-    *  数据库： MySQL 8
-    *  持久层框架： Mybatis-Flex
-    *  API网关：Gateway
-    *  服务注册与发现: Nacos
-    *  服务消费：OpenFeign
-    *  负载均衡：spring load balancing
-    *  配置中心：Nacos
-    *  服务熔断：Sentinel
-    *  项目构建：Maven 3.8
-    *  分布式事务：seata
-    *  分布式系统的流量防卫兵：Sentinel
-    *  监控：spring-boot-admin
-    *  链路调用跟踪&APM监控：skywalking
-    *  Nginx
-* 部署方面
-    *  服务器：CentOS
-    *  Docker
-    *  Nginx
+- **itxinfei-gateway** 网关：统一鉴权、限流、路由
+- **itxinfei-auth** 授权登录，JWT 令牌签发与校验
+- **itxinfei-upms** 核心业务：user / system / resource
+- **itxinfei-ops** 运维：Boot Admin、聚合文档、日志服务
+- **itxinfei-core** 工具包：dbs / redis / seata / swagger / log / deploy
+- **itxinfei-api / common / boot** Feign API、公共常量与校验、单体启动模块
 
-## 项目截图：
+asterisk / ai / deploy 模块在本项目保留（上游 3.0.8 起已移除 asterisk）。同步上游补丁用 `git fetch upstream` 后 `git cherry-pick` 挑提交。
 
-| 预览 | 预览 |
-|---|---|
-| ![预览.png](docs/image/项目截图/1606371365570.png) | ![预览.png](docs/image/项目截图/1606372161878.png) |
-| ![预览.png](docs/image/项目截图/1606371469176.png) | ![预览.png](docs/image/项目截图/1606371969088.png) |
-| ![预览.png](docs/image/项目截图/1606372018753.png) | ![预览.png](docs/image/项目截图/1606372215188.png) |
-| ![预览.png](docs/image/项目截图/1606372253016.png) | ![预览.png](docs/image/项目截图/1606372274084.png) |
-| ![预览.png](docs/image/项目截图/1606372312058.png) | ![预览.png](docs/image/项目截图/1606372363368.png) |
-| ![预览.png](docs/image/项目截图/20210307214844.png) | ![预览.png](docs/image/项目截图/20210307214944.png)  |
-| ![预览.png](docs/image/项目截图/20210307215009.png) | ![预览.png](docs/image/项目截图/20210307215029.png) |
+## 三步把工程跑起来
 
-# 如果觉得本项目对您有任何一点帮助，请点右上角 "Star" 支持一下， 并向您的基友、同事们宣传一下吧，谢谢！
+技术栈：MySQL 8、Redis、Nacos、Sentinel、Seata、SkyWalking、MyBatis-Flex、Maven 3.8。
 
-# 发现bug请提交 [issues](https://gitee.com/gdzWork/Xinfei/issues)
+1. **准备中间件** 按 `docs/config` 下的 Nacos、Sentinel 配置起好注册中心与配置中心，导入 `sql` 目录脚本
+2. **选择启动形态** 单体调试用 `itxinfei-boot`；微服务形态按 `gateway` / `auth` / `upms` / `ops` 分别启动
+3. **访问** 前端在 `itxinfei-ui` 子目录（Vue 3 + Element Plus），构建产物即上方的后台管理端
 
-# 参与贡献
-1. Fork 本仓库
-2. 新建 feat_xxx 分支
-3. 提交代码
-4. 新建 Pull Request
+## 接手前会问的几件事
 
-# 感谢 JetBrains 提供的免费开源 License：
+**这个仓库和上游 JPower 是什么关系？**
+本仓库基于上游 `gdzWork/JPower` 的代码继续演进，已升级到 Spring Boot 4.0.10、Spring Cloud 2025.1.5、JDK 25，并按心飞系列的业务线独立维护。origin 为 `gitee.com/itxinfei/itxinfei-cloud`，upstream 保留 `gdzWork/JPower` 用于拣选补丁。
 
-[![JetBrains](docs/image/jetbrains.png)](https://www.jetbrains.com/?from=lamp-cloud)
+**和上游 3.0.8 之后的版本有什么差异？**
+上游 3.0.8 起移除了 asterisk 模块，本项目予以保留；基线抬到 Spring Boot 4.0.10、Spring Cloud 2025.1.5、JDK 25、Spring AI 2.1、Redisson 4.8，并因 Boot 4 移除 Undertow 改用 Tomcat。差异逐条记录在 git log 里。
 
-# 友情链接 & 特别鸣谢
-* 微服务快速开发平台：[https://gitee.com/gdzWork/Xinfei](https://gitee.com/gdzWork/Xinfei)
-* ItxinfeiWeb [https://gitee.com/deep_letters/jpower](https://gitee.com/deep_letters/jpower)
-* jpower-ui：[https://gitee.com/gdzWork/jpower-ui](https://gitee.com/gdzWork/jpower-ui)
-* Avue：[https://gitee.com/smallweigit/avue](https://www.avuejs.com/)
-* JWchat：[https://gitee.com/CodeGI/chat](https://gitee.com/CodeGI/chat)
-* SpringBlade [https://gitee.com/CodeGI/chat](https://gitee.com/smallc/SpringBlade)
+**怎么同步上游补丁？**
+`git fetch upstream` 之后用 `git cherry-pick` 挑需要的提交，不做整分支 merge，避免把上游的模块删减带进来。
+
+**演示环境账号是什么？**
+演示环境由上游维护，账号见上游文档；演示环境没有写入权限。本仓库不另设演示账号。
+
+**分支怎么用？**
+`master` 为最新稳定版，`dev` 是开发分支（可能有编译错误或漏提交），tag 对应固定版本。
+
+## 技术栈
+
+| 项 | 版本 |
+| --- | --- |
+| JDK | 25 |
+| Spring Boot | 4.0.10 |
+| Spring Cloud | 2025.1.5 |
+| Spring AI | 2.1 |
+| Redisson | 4.8 |
+| 前端 | Vue 3 + Element Plus（`itxinfei-ui`） |
+| 构建 | Maven 3.8 |
+
+## 许可
+
+Apache License 2.0，详见 [LICENSE](LICENSE)。
+
+## 联系
+
+- 邮箱 747011882@qq.com
+- QQ 747011882
+- Q 群 661543188
+
+仓库：[Gitee 本仓库](https://gitee.com/itxinfei/itxinfei-cloud) · [GitHub 镜像](https://github.com/itxinfei/itxinfei-cloud) · [上游 gdzWork/JPower](https://gitee.com/gdzWork/JPower)
+前端源码：[itxinfei-ui](https://gitee.com/itxinfei/itxinfei-cloud/tree/master/itxinfei-ui) · 开发手册：[看云](https://www.kancloud.cn/mr_g/jpower)

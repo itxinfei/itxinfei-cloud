@@ -1,1 +1,5 @@
+# 旧路径兼容：历史上站点挂在 /itxinfei-cloud/ 前缀下，统一去掉前缀映射到根目录
+/itxinfei-cloud/* /:splat 200
+
+# SPA 兜底：未匹配路径回落到官网首页
 /* /index.html 200

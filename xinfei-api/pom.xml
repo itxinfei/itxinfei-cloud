@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>xinfei</artifactId>
+        <groupId>top.xinfei</groupId>
+        <version>3.0.7-xfhj-boot4</version>
+    </parent>
+
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>xinfei-api</artifactId>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>xinfei-resource-api</module>
+        <module>xinfei-system-api</module>
+        <module>xinfei-user-api</module>
+    </modules>
+
+    <dependencies>
+
+        <dependency>
+            <groupId>top.xinfei</groupId>
+            <artifactId>xinfei-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>top.xinfei</groupId>
+            <artifactId>xinfei-core-feign</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>top.xinfei</groupId>
+            <artifactId>xinfei-core-redis</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations</artifactId>
+        </dependency>
+
+    </dependencies>
+
+</project>

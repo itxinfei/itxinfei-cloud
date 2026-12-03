@@ -1,7 +1,7 @@
 services:
   nginx:
     image: nginx:stable-alpine-perl
-    hostname: "jpower-nginx"
+    hostname: "xinfei-nginx"
     environment:
       - TZ=Asia/Shanghai
     ports:
@@ -119,8 +119,8 @@ services:
       jpower_net:
         ipv4_address: 172.16.238.54
 
-  jpower-admin:
-    image: "219.148.186.235:99/jpower/jpower-admin:3.0.7"
+  xinfei-admin:
+    image: "219.148.186.235:99/jpower/xinfei-admin:3.0.7"
     privileged: true
     restart: always
     ports:
@@ -128,8 +128,8 @@ services:
     networks:
       - jpower_net
 
-  jpower-gateway:
-    image: "219.148.186.235:99/jpower/jpower-gateway:3.0.7"
+  xinfei-gateway:
+    image: "219.148.186.235:99/jpower/xinfei-gateway:3.0.7"
     privileged: true
     volumes:
 #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
@@ -142,8 +142,8 @@ services:
       jpower_net:
         ipv4_address: 172.16.238.25
 
-  jpower-auth:
-    image: "219.148.186.235:99/jpower/jpower-auth:3.0.7"
+  xinfei-auth:
+    image: "219.148.186.235:99/jpower/xinfei-auth:3.0.7"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
@@ -155,8 +155,8 @@ services:
     networks:
       - jpower_net
 
-  jpower-user:
-    image: "219.148.186.235:99/jpower/jpower-user:3.0.7"
+  xinfei-user:
+    image: "219.148.186.235:99/jpower/xinfei-user:3.0.7"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
@@ -168,8 +168,8 @@ services:
     networks:
       - jpower_net
 
-  jpower-system:
-    image: "219.148.186.235:99/jpower/jpower-system:3.0.7"
+  xinfei-system:
+    image: "219.148.186.235:99/jpower/xinfei-system:3.0.7"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
@@ -181,8 +181,8 @@ services:
     networks:
       - jpower_net
 
-  jpower-resource:
-    image: "219.148.186.235:99/jpower/jpower-resource:3.0.7"
+  xinfei-resource:
+    image: "219.148.186.235:99/jpower/xinfei-resource:3.0.7"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
       - ../docker/skywalking/agent/:/jpower/skywalking/agent/
@@ -196,8 +196,8 @@ services:
     networks:
       - jpower_net
 
-  jpower-doc:
-    image: "219.148.186.235:99/jpower/jpower-doc:3.0.7"
+  xinfei-doc:
+    image: "219.148.186.235:99/jpower/xinfei-doc:3.0.7"
     ports:
       - 18000:18000
     privileged: true
@@ -205,8 +205,8 @@ services:
     networks:
       - jpower_net
 
-  jpower-log:
-    image: "219.148.186.235:99/jpower/jpower-log:3.0.7"
+  xinfei-log:
+    image: "219.148.186.235:99/jpower/xinfei-log:3.0.7"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
       - ../docker/skywalking/agent/:/jpower/skywalking/agent/

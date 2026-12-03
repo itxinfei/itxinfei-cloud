@@ -21,7 +21,7 @@
 </p>
 
 [![Gitter](https://img.shields.io/badge/Release-V3.0.5-green.svg)](https://gitee.com/gdzWork/Xinfei)   [![License](https://img.shields.io/badge/Author-mr.g-orange.svg)](https://gitee.com/gdzWork/Xinfei)
-[![Gitter](https://img.shields.io/badge/Copyright%20-@Jpower-%23ff3f59.svg)](https://gitee.com/gdzWork/Xinfei)
+[![Gitter](https://img.shields.io/badge/Copyright%20-@Xinfei-%23ff3f59.svg)](https://gitee.com/gdzWork/Xinfei)
 
 
 ### QQ群 : <img src="docs/image/qrcode.jpg" width="15%" syt height="5%" /> 

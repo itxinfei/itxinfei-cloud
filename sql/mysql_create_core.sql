@@ -99,11 +99,11 @@ CREATE TABLE `tb_core_data_scope` (
 -- Records of tb_core_data_scope
 -- ----------------------------
 BEGIN;
-INSERT INTO `tb_core_data_scope` VALUES (1728752350004690944, 1728752670466293760, 'FILE_ALL', '文件管理 [全部可见]', '*', 'top.jpower.dbs.dao.mapper.selectPage', '-', 1, '', 0, NULL, 1, '2021-03-03 22:33:17', 1, '2023-11-26 12:29:34', 1728752845331021824, 0);
-INSERT INTO `tb_core_data_scope` VALUES (1728752351065849856, 1728752670466293760, 'FILE_ORG', '文件管理 [所在机构可见]', '*', 'top.jpower.dbs.dao.mapper.selectPage', 'create_org', 3, 'create_org = {orgId}', 0, NULL, 1, '2021-03-03 22:33:17', 1, '2023-11-26 12:29:34', 1728752845331021824, 0);
-INSERT INTO `tb_core_data_scope` VALUES (1728752352655491072, 1728752670466293760, 'FILE_ORG_CHILD', '文件管理 [所在机构可见及子级可见]', '*', 'top.jpower.dbs.dao.mapper.selectPage', 'create_org', 4, 'create_org in {orgId}', 0, NULL, 1, '2021-03-03 22:33:17', 1, '2023-11-26 12:29:34', 1728752845331021824, 0);
-INSERT INTO `tb_core_data_scope` VALUES (1728752354085748736, 1728752670466293760, 'FILE_USER', '文件管理 [本人可见]', '*', 'top.jpower.dbs.dao.mapper.selectPage', 'create_user', 2, 'create_user = {userId}', 0, NULL, 1, '2021-03-03 22:33:17', 1, '2023-11-26 12:29:34', 1728752845331021824, 0);
-INSERT INTO `tb_core_data_scope` VALUES (1728752355893493760, 1728752697632800768, 'ORG_CHILD', '部门管理 [所在机构可见及子级可见]', NULL, 'top.jpower.dbs.dao.org.mapper.TbCoreOrgMapper.listLazyByParent', 'create_org', 4, 'create_org in {orgId}', 0, NULL, 1, '2022-09-15 16:36:12', 1, '2026-04-15 01:03:36', 1728752845331021824, 0);
+INSERT INTO `tb_core_data_scope` VALUES (1728752350004690944, 1728752670466293760, 'FILE_ALL', '文件管理 [全部可见]', '*', 'top.xinfei.dbs.dao.mapper.selectPage', '-', 1, '', 0, NULL, 1, '2021-03-03 22:33:17', 1, '2023-11-26 12:29:34', 1728752845331021824, 0);
+INSERT INTO `tb_core_data_scope` VALUES (1728752351065849856, 1728752670466293760, 'FILE_ORG', '文件管理 [所在机构可见]', '*', 'top.xinfei.dbs.dao.mapper.selectPage', 'create_org', 3, 'create_org = {orgId}', 0, NULL, 1, '2021-03-03 22:33:17', 1, '2023-11-26 12:29:34', 1728752845331021824, 0);
+INSERT INTO `tb_core_data_scope` VALUES (1728752352655491072, 1728752670466293760, 'FILE_ORG_CHILD', '文件管理 [所在机构可见及子级可见]', '*', 'top.xinfei.dbs.dao.mapper.selectPage', 'create_org', 4, 'create_org in {orgId}', 0, NULL, 1, '2021-03-03 22:33:17', 1, '2023-11-26 12:29:34', 1728752845331021824, 0);
+INSERT INTO `tb_core_data_scope` VALUES (1728752354085748736, 1728752670466293760, 'FILE_USER', '文件管理 [本人可见]', '*', 'top.xinfei.dbs.dao.mapper.selectPage', 'create_user', 2, 'create_user = {userId}', 0, NULL, 1, '2021-03-03 22:33:17', 1, '2023-11-26 12:29:34', 1728752845331021824, 0);
+INSERT INTO `tb_core_data_scope` VALUES (1728752355893493760, 1728752697632800768, 'ORG_CHILD', '部门管理 [所在机构可见及子级可见]', NULL, 'top.xinfei.dbs.dao.org.mapper.TbCoreOrgMapper.listLazyByParent', 'create_org', 4, 'create_org in {orgId}', 0, NULL, 1, '2022-09-15 16:36:12', 1, '2026-04-15 01:03:36', 1728752845331021824, 0);
 COMMIT;
 
 -- ----------------------------

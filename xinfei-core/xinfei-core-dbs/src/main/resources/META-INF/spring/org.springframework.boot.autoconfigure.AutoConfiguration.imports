@@ -1,0 +1,8 @@
+top.xinfei.core.dbs.config.DruidConfig
+top.xinfei.core.dbs.config.MybatisFlexConfig
+top.xinfei.core.dbs.datascope.DataScopeConfig
+top.xinfei.core.dbs.dictbind.DictBindConfig
+top.xinfei.core.dbs.page.PageConfig
+top.xinfei.core.dbs.tenant.TenantContextHolderFilter
+top.xinfei.core.dbs.tenant.TenantConfiguration
+top.xinfei.core.dbs.tenant.ReactorTtlConfiguration

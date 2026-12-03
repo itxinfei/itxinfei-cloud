@@ -1,2 +1,0 @@
-org.springframework.boot.autoconfigure.AutoConfigurationImportFilter=\
-top.jpower.core.dbs.config.MybatisFlexLegacyImportFilter

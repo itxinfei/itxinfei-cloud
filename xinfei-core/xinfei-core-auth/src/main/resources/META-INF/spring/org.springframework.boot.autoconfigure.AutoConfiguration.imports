@@ -1,0 +1,5 @@
+top.xinfei.core.auth.user.UserConfiguration
+top.xinfei.core.auth.aspect.FunctionAuthAspect
+top.xinfei.core.auth.config.ClientConfigurer
+top.xinfei.core.auth.config.FunctionGenerate
+top.xinfei.core.auth.endpoint.BuiltEndpoint

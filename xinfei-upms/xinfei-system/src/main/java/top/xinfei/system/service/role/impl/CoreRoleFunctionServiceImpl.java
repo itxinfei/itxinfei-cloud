@@ -1,0 +1,87 @@
+package top.xinfei.system.service.role.impl;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import top.xinfei.common.constants.CacheNames;
+import top.xinfei.core.dbs.service.impl.BaseServiceImpl;
+import top.xinfei.core.exception.enums.XinfeiError;
+import top.xinfei.core.exception.throwable.XinfeiAssert;
+import top.xinfei.core.exception.throwable.XinfeiException;
+import top.xinfei.core.redis.cache.CacheUtil;
+import top.xinfei.core.util.utils.Fc;
+import top.xinfei.system.dbs.dao.role.CoreFunctionDao;
+import top.xinfei.system.dbs.dao.role.CoreRoleFunctionDao;
+import top.xinfei.system.dbs.dao.role.mapper.CoreRoleFunctionMapper;
+import top.xinfei.system.dbs.entity.role.CoreRole;
+import top.xinfei.system.dbs.entity.role.CoreRoleFunction;
+import top.xinfei.system.service.role.CoreRoleFunctionService;
+import top.xinfei.system.service.role.CoreRoleService;
+import top.xinfei.system.vo.RoleFunctionSaveVO;
+import top.xinfei.system.vo.RoleFunctionVO;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static top.xinfei.common.constants.ServiceCodeConstants.NOT_FOUND_DATA;
+import static top.xinfei.common.constants.ServiceCodeConstants.SAVE_FAILURE;
+
+/**
+ * 角色功能服务实现
+ * 
+ * @author mr.g
+ */
+@Service
+@RequiredArgsConstructor
+public class CoreRoleFunctionServiceImpl extends BaseServiceImpl<CoreRoleFunctionMapper, CoreRoleFunction> implements CoreRoleFunctionService {
+
+    public final CoreRoleFunctionDao coreRoleFunctionDao;
+    public final CoreFunctionDao coreFunctionDao;
+	public final CoreRoleService coreRoleService;
+
+    @Override
+    public List<RoleFunctionVO> selectRoleFunctionByRoleId(Long roleId) {
+        return coreRoleFunctionDao.selectRoleFunctionByRoleId(roleId);
+    }
+
+    @Override
+    public boolean addRoleFunctions(RoleFunctionSaveVO roleFunctionSaveVO) {
+
+		XinfeiAssert.notNull(coreRoleService.existsByField(CoreRole::getId, roleFunctionSaveVO.getRoleId()), XinfeiError.NotFind, NOT_FOUND_DATA);
+
+		//先删除角色原有权限
+        coreRoleFunctionDao.removeRealByRoleId(roleFunctionSaveVO.getRoleId());
+
+        //把下级的接口权限自动给
+        if (roleFunctionSaveVO.getIsAutoSaveInterface() && Fc.isNotEmpty(roleFunctionSaveVO.getFunctionIds())){
+            List<Long> fIds = coreFunctionDao.getIdByParentIdInterface(roleFunctionSaveVO.getFunctionIds());
+            if (Fc.isNotEmpty(fIds)){
+				roleFunctionSaveVO.getFunctionIds().addAll(fIds);
+            }
+        }
+
+        List<CoreRoleFunction> roleFunctions = new ArrayList<>();
+        if (Fc.isNotEmpty(roleFunctionSaveVO.getFunctionIds())){
+            for (Long fId : roleFunctionSaveVO.getFunctionIds().stream().distinct().toList()) {
+                CoreRoleFunction roleFunction = new CoreRoleFunction();
+                roleFunction.setId(Fc.randomSnowFlakeId());
+                roleFunction.setFunctionId(fId);
+                roleFunction.setRoleId(roleFunctionSaveVO.getRoleId());
+                roleFunctions.add(roleFunction);
+            }
+        }
+
+        if (roleFunctions.size() > 0){
+			coreRoleFunctionDao.saveBatch(roleFunctions);
+        }
+
+
+		if (coreRoleService.saveTopMenu(roleFunctionSaveVO.getRoleId(), roleFunctionSaveVO.getTopMenuIds())) {
+			CacheUtil.clear(CacheNames.ROLE_KEY);
+			CacheUtil.clear(CacheNames.FUNCTION_KEY);
+			return true;
+		}
+		// 让事务进行回滚
+		throw new XinfeiException(SAVE_FAILURE);
+    }
+
+}

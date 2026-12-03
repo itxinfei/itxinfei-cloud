@@ -4,8 +4,8 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>top.jpower</groupId>
-    <artifactId>jpower</artifactId>
+    <groupId>top.xinfei</groupId>
+    <artifactId>xinfei</artifactId>
     <version>3.0.7-xfhj-boot4</version>
     <packaging>pom</packaging>
 
@@ -19,7 +19,7 @@
         <java.version>25</java.version>
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
-        <top.jpower.version>3.0.7-xfhj-boot4</top.jpower.version>
+        <top.xinfei.version>3.0.7-xfhj-boot4</top.xinfei.version>
 
         <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
         <maven-resources.version>3.4.0</maven-resources.version>
@@ -42,14 +42,14 @@
     </properties>
 
     <modules>
-        <module>jpower-auth</module>
-        <module>jpower-core</module>
-        <module>jpower-gateway</module>
-        <module>jpower-api</module>
-        <module>jpower-upms</module>
-        <module>jpower-ops</module>
-        <module>jpower-common</module>
-        <module>jpower-boot</module>
+        <module>xinfei-auth</module>
+        <module>xinfei-core</module>
+        <module>xinfei-gateway</module>
+        <module>xinfei-api</module>
+        <module>xinfei-upms</module>
+        <module>xinfei-ops</module>
+        <module>xinfei-common</module>
+        <module>xinfei-boot</module>
     </modules>
 
     <dependencies>
@@ -65,9 +65,9 @@
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>top.jpower</groupId>
-                <artifactId>jpower-core-dependencies</artifactId>
-                <version>${top.jpower.version}</version>
+                <groupId>top.xinfei</groupId>
+                <artifactId>xinfei-core-dependencies</artifactId>
+                <version>${top.xinfei.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

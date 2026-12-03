@@ -1,0 +1,1 @@
+import{l as e}from"./dist-7Et5rq-s.js";import{g as t,vn as n,xn as r}from"./runtime-core.esm-bundler-oGm2JvZm.js";function i(){let i=r(),a=n(0),o=t(()=>({minWidth:`${Math.max(a.value,11)}px`}));return e(i,()=>{var e,t;a.value=(e=(t=i.value)==null?void 0:t.getBoundingClientRect().width)==null?0:e}),{calculatorRef:i,calculatorWidth:a,inputStyle:o}}export{i as t};

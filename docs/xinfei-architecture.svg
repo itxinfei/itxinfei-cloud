@@ -12,38 +12,38 @@
   <g>
     <rect x="48" y="116" width="752" height="96" rx="12" fill="#1B1F26" stroke="#2C3139"/>
     <text x="76" y="158" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#EFB74C" letter-spacing="2">接入层</text>
-    <text x="76" y="188" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="19" fill="#F3F4F6">jpower-gateway · 统一鉴权 / 限流 / 路由</text>
+    <text x="76" y="188" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="19" fill="#F3F4F6">xinfei-gateway · 统一鉴权 / 限流 / 路由</text>
   </g>
 
   <g>
     <rect x="48" y="228" width="752" height="96" rx="12" fill="#1B1F26" stroke="#2C3139"/>
     <text x="76" y="270" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#EFB74C" letter-spacing="2">认证层</text>
-    <text x="76" y="300" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="19" fill="#F3F4F6">jpower-auth · JWT 令牌认证</text>
+    <text x="76" y="300" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="19" fill="#F3F4F6">xinfei-auth · JWT 令牌认证</text>
   </g>
 
   <g>
     <rect x="48" y="340" width="752" height="96" rx="12" fill="#1B1F26" stroke="#2C3139"/>
     <text x="76" y="382" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#EFB74C" letter-spacing="2">业务层</text>
-    <text x="76" y="412" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="19" fill="#F3F4F6">jpower-upms · user / system / resource</text>
+    <text x="76" y="412" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="19" fill="#F3F4F6">xinfei-upms · user / system / resource</text>
   </g>
 
   <g>
     <rect x="48" y="452" width="752" height="96" rx="12" fill="#1B1F26" stroke="#2C3139"/>
     <text x="76" y="494" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#EFB74C" letter-spacing="2">支撑层</text>
-    <text x="76" y="524" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="19" fill="#F3F4F6">jpower-core · dbs / redis / seata / swagger / log</text>
+    <text x="76" y="524" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="19" fill="#F3F4F6">xinfei-core · dbs / redis / seata / swagger / log</text>
   </g>
 
   <g>
     <rect x="48" y="564" width="752" height="96" rx="12" fill="#1B1F26" stroke="#2C3139"/>
     <text x="76" y="606" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#EFB74C" letter-spacing="2">基础层</text>
-    <text x="76" y="636" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="19" fill="#F3F4F6">jpower-api（Feign）· jpower-common · jpower-boot</text>
+    <text x="76" y="636" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="19" fill="#F3F4F6">xinfei-api（Feign）· xinfei-common · xinfei-boot</text>
   </g>
 
   <!-- 右列 -->
   <g>
     <rect x="828" y="116" width="324" height="192" rx="12" fill="#1B1F26" stroke="#2C3139"/>
     <text x="856" y="152" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="13" fill="#EFB74C" letter-spacing="2">运维</text>
-    <text x="856" y="184" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="18" fill="#F3F4F6">jpower-ops</text>
+    <text x="856" y="184" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="18" fill="#F3F4F6">xinfei-ops</text>
     <text x="856" y="216" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#A1A7B3">Spring Boot Admin 服务监控</text>
     <text x="856" y="242" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#A1A7B3">knife4j 聚合接口文档</text>
     <text x="856" y="268" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="14" fill="#A1A7B3">日志服务</text>

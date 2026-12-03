@@ -1,1 +1,1 @@
-var e=`https://gitee.com/gdzWork/Xinfei`,t=`https://www.kancloud.cn/guodingzhi/jpower/`,n=`https://www.vben.pro`;export{e as n,n as r,t};
+var e=`https://gitee.com/gdzWork/JPower`,t=`https://www.kancloud.cn/guodingzhi/jpower/`,n=`https://www.vben.pro`;export{e as n,n as r,t};

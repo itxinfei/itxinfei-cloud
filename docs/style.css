@@ -49,7 +49,10 @@ body {
   color: var(--text-body);
   background: var(--surface-page);
   line-height: 1.7;
+  overflow-wrap: break-word;
 }
+
+p, li { text-wrap: pretty; }
 
 img { max-width: 100%; display: block; }
 a { color: var(--brand-text); text-decoration: none; }

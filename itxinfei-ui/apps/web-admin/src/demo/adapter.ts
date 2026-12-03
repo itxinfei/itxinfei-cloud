@@ -177,10 +177,44 @@ const clients = [
   { id: '2', name: '移动端', code: 'app', status: 1, remark: 'uni-app 移动端', createTime: '2024-01-08 10:41:00' },
 ];
 
+const fileGroups = [
+  { id: '10', name: '产品文档' },
+  { id: '11', name: '部署资料' },
+  { id: '12', name: '接口与测试' },
+];
+
+const storageTypeOptions = [
+  { code: 'LOCAL', name: '本地存储' },
+  { code: 'RUSTFS', name: 'RustFS' },
+];
+
 const files = [
-  { id: '1', originalName: '产品需求说明书.pdf', fileName: '2026/12/prd-8f2a.pdf', fileSize: '2.4 MB', fileType: 'application/pdf', createTime: '2026-12-01 15:20:00' },
-  { id: '2', originalName: '系统部署手册.pdf', fileName: '2026/12/deploy-3c1b.pdf', fileSize: '1.8 MB', fileType: 'application/pdf', createTime: '2026-12-02 09:12:00' },
-  { id: '3', originalName: '接口清单.xlsx', fileName: '2026/12/api-77de.xlsx', fileSize: '356 KB', fileType: 'application/vnd.ms-excel', createTime: '2026-12-02 16:40:00' },
+  { id: '1', name: '产品需求说明书.pdf', mark: 'prd-8f2a', fileType: 'pdf', fileSize: 2516582, groupId: '10', createTime: '2026-12-01 15:20:00', params: { storageType: 'RustFS' } },
+  { id: '2', name: '系统部署手册.pdf', mark: 'deploy-3c1b', fileType: 'pdf', fileSize: 1887436, groupId: '11', createTime: '2026-12-02 09:12:00', params: { storageType: 'RustFS' } },
+  { id: '3', name: '接口清单.xlsx', mark: 'api-77de', fileType: 'xlsx', fileSize: 364544, groupId: '12', createTime: '2026-12-02 16:40:00', params: { storageType: 'LOCAL' } },
+  { id: '4', name: '数据库设计说明书.docx', mark: 'db-5f0c', fileType: 'docx', fileSize: 947200, groupId: '10', createTime: '2026-12-02 14:05:00', params: { storageType: 'RustFS' } },
+  { id: '5', name: '前端UI评审记录.pptx', mark: 'ui-9d21', fileType: 'pptx', fileSize: 5242880, groupId: '10', createTime: '2026-12-01 17:32:00', params: { storageType: 'RustFS' } },
+  { id: '6', name: '冒烟测试用例.xlsx', mark: 'smoke-71ab', fileType: 'xlsx', fileSize: 212992, groupId: '12', createTime: '2026-12-01 10:18:00', params: { storageType: 'LOCAL' } },
+  { id: '7', name: '演示数据初始化脚本.zip', mark: 'seed-e4b8', fileType: 'zip', fileSize: 1256064, groupId: '11', createTime: '2026-11-30 20:09:00', params: { storageType: 'RustFS' } },
+  { id: '8', name: 'Nacos配置备份.zip', mark: 'nacos-2c9f', fileType: 'zip', fileSize: 786432, groupId: '11', createTime: '2026-11-30 09:41:00', params: { storageType: 'RustFS' } },
+  { id: '9', name: '性能压测报告.pdf', mark: 'perf-6a13', fileType: 'pdf', fileSize: 3355443, groupId: '12', createTime: '2026-11-29 16:26:00', params: { storageType: 'RustFS' } },
+  { id: '10', name: '变更记录.md', mark: 'changelog-b7d2', fileType: 'md', fileSize: 18432, groupId: '10', createTime: '2026-11-28 11:03:00', params: { storageType: 'LOCAL' } },
+  { id: '11', name: '第三方接口对接说明.pdf', mark: 'third-8e5d', fileType: 'pdf', fileSize: 1153433, groupId: '12', createTime: '2026-11-27 15:48:00', params: { storageType: 'LOCAL' } },
+  { id: '12', name: '运维值班记录.csv', mark: 'ops-3f71', fileType: 'csv', fileSize: 97280, createTime: '2026-11-26 08:55:00', params: { storageType: 'LOCAL' } },
+];
+
+const dictSelectData: Record<string, Array<{ label: string; value: string }>> = {
+  SMS_CATEGORY: [
+    { label: '阿里云短信', value: 'ali' },
+    { label: '腾讯云短信', value: 'tencent' },
+    { label: '本地测试', value: 'local' },
+  ],
+};
+
+const smsConfigs = [
+  { id: '1', name: '阿里云短信', code: 'aliyun', category: 'ali', accessKey: 'LTAI5tDemoKey****', secretKey: '****', template: 'SMS_208765432', sign: '心飞软件', regionId: 'cn-hangzhou', params: { category: 'ali' } },
+  { id: '2', name: '腾讯云短信', code: 'tencent', category: 'tencent', accessKey: 'AKIDDemo****', secretKey: '****', template: '1567890', sign: '心飞软件', regionId: 'ap-guangzhou', params: { category: 'tencent' } },
+  { id: '3', name: '本地测试短信', code: 'local', category: 'local', accessKey: 'local', secretKey: 'local', template: 'DEMO_TPL', sign: '心飞演示', params: { category: 'local' } },
 ];
 
 const errorLogs = [
@@ -288,6 +322,10 @@ function resolve(config: InternalAxiosRequestConfig): any {
   if (url.includes('/core/post/list')) {
     return reply(config, ok(paginate(posts, params)));
   }
+  if (url.includes('/core/dict/dictSelect')) {
+    const code = String(params.dictTypeCode ?? '');
+    return reply(config, ok(dictSelectData[code] ?? []));
+  }
   if (url.includes('/core/dict/list')) {
     return reply(config, ok(paginate(dicts, params)));
   }
@@ -300,8 +338,30 @@ function resolve(config: InternalAxiosRequestConfig): any {
   if (url.includes('/core/tenant/list')) {
     return reply(config, ok(paginate(tenants, params)));
   }
-  if (url.includes('/resource/file/list')) {
-    return reply(config, ok(paginate(files, params)));
+  if (url.includes('/file/group/list')) {
+    return reply(config, ok(fileGroups));
+  }
+  if (url.includes('/file/storageType')) {
+    return reply(config, ok(storageTypeOptions));
+  }
+  if (url.includes('/file/url/')) {
+    return reply(config, ok('https://demo.local/files/preview.pdf'));
+  }
+  if (url.includes('/file/listPage') || url.includes('/file/list')) {
+    const keyword = String(params.name ?? '').trim();
+    const groupId = params.groupId_eq ? String(params.groupId_eq) : '';
+    const storageType = params.storageType_eq ? String(params.storageType_eq) : '';
+    const rows = files.filter((file) => {
+      if (keyword && !file.name.includes(keyword)) return false;
+      if (groupId && file.groupId !== groupId) return false;
+      if (params.groupId_null && file.groupId) return false;
+      if (storageType && file.params.storageType !== storageType) return false;
+      return true;
+    });
+    return reply(config, ok(paginate(rows, params)));
+  }
+  if (url.includes('/sms/list')) {
+    return reply(config, ok(paginate(smsConfigs, params)));
   }
   if (url.includes('/log/error/list')) {
     return reply(config, ok(paginate(errorLogs, params)));

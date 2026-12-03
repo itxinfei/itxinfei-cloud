@@ -46,7 +46,7 @@ export const overridesPreferences = defineOverridesPreferences({
     /** 版权公司名链接 */
     companySiteLink: '',
     /** 版权日期 */
-    date: '2030',
+    date: new Date().getFullYear().toString(),
     /** 版权是否可见 */
     enable: true,
     /** 备案号 */

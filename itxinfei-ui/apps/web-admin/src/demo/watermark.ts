@@ -4,8 +4,8 @@
  * 描述：演示环境水印与「重置演示数据」入口，仅在 demo 构建中挂载。
  */
 
-const BADGE_ID = 'jpower-demo-badge';
-const RESET_ID = 'jpower-demo-reset';
+const BADGE_ID = 'itxinfei-demo-badge';
+const RESET_ID = 'itxinfei-demo-reset';
 
 function clearDemoStorage() {
   const keys: string[] = [];

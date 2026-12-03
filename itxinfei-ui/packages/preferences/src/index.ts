@@ -24,12 +24,12 @@ function definePreferencesExtension<
 
 /** 应用级版权配置，供各 app 的 preferences 覆盖使用 */
 const appCopyrightPreferences = {
-  companyName: 'Vben',
-  companySiteLink: 'https://www.vben.pro',
-  date: '2024',
+  companyName: 'Itxinfei',
+  companySiteLink: 'https://itxinfei-cloud.pages.dev/itxinfei-cloud/',
+  date: '2026',
   enable: true,
-  icp: '闽ICP备19024351号',
-  icpLink: 'https://beian.miit.gov.cn/',
+  icp: '',
+  icpLink: '',
   settingShow: true,
 } satisfies DeepPartial<Preferences>['copyright'];
 

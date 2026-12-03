@@ -2,7 +2,7 @@ import type { SystemConfig } from '#/api/core';
 
 import { getSystemConfigApi } from '#/api/core';
 
-const SYSTEM_CONFIG_CACHE_KEY = 'jpower-system-config';
+const SYSTEM_CONFIG_CACHE_KEY = 'itxinfei-system-config';
 
 /**
  * 从缓存获取系统配置

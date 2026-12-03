@@ -44,12 +44,12 @@ const defaultPreferences: Preferences = {
     styleType: 'normal',
   },
   copyright: {
-    companyName: 'JPower',
-    companySiteLink: 'https://jpower.top',
+    companyName: 'Itxinfei',
+    companySiteLink: 'https://itxinfei-cloud.pages.dev/itxinfei-cloud/',
     date: '2026',
     enable: true,
-    icp: '闽ICP备19024351号',
-    icpLink: 'https://beian.miit.gov.cn/',
+    icp: '',
+    icpLink: '',
     settingShow: true,
   },
   footer: {

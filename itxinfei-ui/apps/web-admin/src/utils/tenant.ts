@@ -25,7 +25,7 @@ export function disabledTenant() {
   return !((cachedSystemConfig?.enableTenant ?? false) && userRoles.includes(String(rootRoleId)));
 }
 
-const TENANT_CONFIG_CACHE_KEY = 'jpower-tenant-config';
+const TENANT_CONFIG_CACHE_KEY = 'itxinfei-tenant-config';
 
 /**
  * 从缓存获取系统配置

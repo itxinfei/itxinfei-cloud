@@ -1,18 +1,18 @@
 /**
  * @zh_CN GITHUB 仓库地址
  */
-export const VBEN_GITHUB_URL = 'https://gitee.com/gdzWork/JPower';
+export const VBEN_GITHUB_URL = 'https://github.com/itxinfei/itxinfei-cloud';
 
 /**
  * @zh_CN 文档地址
  */
-export const VBEN_DOC_URL = 'https://www.kancloud.cn/guodingzhi/jpower/';
+export const VBEN_DOC_URL = 'https://itxinfei-cloud.pages.dev/itxinfei-cloud/';
 
 /**
- * @zh_CN Vben Logo
+ * @zh_CN 项目 Logo
  */
 export const VBEN_LOGO_URL =
-  'https://gitee.com/gdzWork/JPower/raw/master/docs/image/logo.png';
+  'https://raw.githubusercontent.com/itxinfei/itxinfei-cloud/master/docs/logo.png';
 
 /**
  * @zh_CN Vben Admin 首页地址

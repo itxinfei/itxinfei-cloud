@@ -40,7 +40,7 @@ export const overridesPreferences = defineOverridesPreferences({
   /** 版权信息 */
   copyright: {
     /** 版权公司名 */
-    companyName: 'JPower Custom',
+    companyName: 'Itxinfei Custom',
     /** 版权公司名链接 */
     companySiteLink: '',
     /** 版权日期 */

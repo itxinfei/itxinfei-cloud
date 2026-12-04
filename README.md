@@ -103,6 +103,27 @@ asterisk / ai / deploy 模块在本项目保留，前端源码在 `itxinfei-ui` 
 
 端口、Nacos dataId 清单、启动顺序、常见坑都写在 **[部署与运行指南](DEPLOY.md)**。
 
+### 演示默认值：上线前必须逐项替换
+
+工程里的连接串、账号、密钥都是为了开箱即跑配的演示默认值，部署到生产前按下表逐项改掉，不要沿用。
+
+| 项 | 默认值 | 位置 |
+| --- | --- | --- |
+| MySQL 地址与账号 | `192.168.20.88:3306/itxinfei`，`xf / 123456` | `itxinfei-boot/src/main/resources/application.yml`、`docs/config/nacos/itxinfei.yaml` |
+| Redis 密码 | `12345678` | `docs/config/nacos/itxinfei.yaml` |
+| Nacos 账号 | `nacos / nacos` | `itxinfei-auth` 等模块的 `application.yml` |
+| OAuth 客户端 | `admin / SCewmm` | `sql/mysql_create_core.sql` 的 `tb_core_client`、`itxinfei-ui/apps/web-admin/.env`、`web-custom/.env` |
+| 本地加密密钥 | `please-replace-me-with-your-own-key` | `itxinfei-ui/apps/web-admin/.env` |
+| 开发环境登录账号 | `root / 123456` | `itxinfei-ui/apps/web-admin/.env.development` |
+| 演示环境登录账号 | `admin / 123456`，验证码关闭 | `itxinfei-ui/apps/web-admin/.env.demo`（`VITE_DEMO_MODE=true`、`VITE_APP_CAPTCHA=none`） |
+| 生产构建 API 地址 | `https://mock-napi.vben.pro/api` | `itxinfei-ui/apps/web-admin/.env.production`，上线改成自己的网关地址 |
+
+三件容易踩的事：
+
+- `tb_core_client` 里改了客户端密钥，`.env` 的 `VITE_APP_CLIENT_SECRET` 必须同时改，否则登录直接 401
+- 生产环境把 `VITE_DEMO_MODE` 关掉、`VITE_APP_CAPTCHA` 改成 `backend`，mock 数据只在演示站用
+- 这些值是本地跑通和公开演示用的，不是真实凭据；真实商户号、私钥、证书一律不进仓库
+
 ## 接手前会问的几件事
 
 **这个仓库是谁在维护？**

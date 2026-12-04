@@ -25,199 +25,178 @@ import AnalyticsVisitsSource from '../analytics/analytics-visits-source.vue';
 
 const userStore = useUserStore();
 
-// 这是一个示例数据，实际项目中需要根据实际情况进行调整
-// url 也可以是内部路由，在 navTo 方法中识别处理，进行内部跳转
-// 例如：url: /dashboard/workspace
+// 演示数据：对外展示的仓库与入口，均指向心飞系列真实地址
 const projectItems: WorkbenchProjectItem[] = [
   {
     color: '',
-    content: '不要等待机会，而要创造机会。',
-    date: '2021-04-01',
-    group: '开源组',
-    icon: 'carbon:logo-github',
-    title: 'Github',
-    url: 'https://github.com',
+    content: '多租户后台与静态演示站，Cloudflare Pages 发布。',
+    date: '2026-12-04',
+    group: '平台主仓',
+    icon: 'lucide:cloud',
+    title: 'itxinfei-cloud',
+    url: 'https://gitee.com/itxinfei/itxinfei-cloud',
   },
   {
     color: '#3fb27f',
-    content: '现在的你决定将来的你。',
-    date: '2021-04-01',
-    group: '算法组',
-    icon: 'ion:logo-vue',
-    title: 'Vue',
-    url: 'https://vuejs.org',
+    content: '运单调度与轨迹跟踪，覆盖揽收、转运、派送全流程。',
+    date: '2026-12-04',
+    group: '业务系统',
+    icon: 'lucide:truck',
+    title: '心飞物流',
+    url: 'https://gitee.com/itxinfei/xfwl',
   },
   {
     color: '#e18525',
-    content: '没有什么才能比努力更重要。',
-    date: '2021-04-01',
-    group: '上班摸鱼',
-    icon: 'ion:logo-html5',
-    title: 'Html5',
-    url: 'https://developer.mozilla.org/zh-CN/docs/Web/HTML',
+    content: '商城与订单管理，商品、库存、营销一体化。',
+    date: '2026-12-03',
+    group: '业务系统',
+    icon: 'lucide:shopping-bag',
+    title: '品优购',
+    url: 'https://gitee.com/itxinfei/pinyougou-parent',
   },
   {
     color: '#bf0c2c',
-    content: '热情和欲望可以突破一切难关。',
-    date: '2021-04-01',
-    group: 'UI',
-    icon: 'ion:logo-angular',
-    title: 'Angular',
-    url: 'https://angular.io',
-  },
-  {
-    color: '#00d8ff',
-    content: '健康的身体是实现目标的基石。',
-    date: '2021-04-01',
-    group: '技术牛',
-    icon: 'bx:bxl-react',
-    title: 'React',
-    url: 'https://reactjs.org',
-  },
-  {
-    color: '#EBD94E',
-    content: '路是走出来的，而不是空想出来的。',
-    date: '2021-04-01',
-    group: '架构组',
-    icon: 'ion:logo-javascript',
-    title: 'Js',
-    url: 'https://developer.mozilla.org/zh-CN/docs/Web/JavaScript',
+    content: '家政服务预约与派单，支付走统一交易网关。',
+    date: '2026-12-01',
+    group: '业务系统',
+    icon: 'lucide:house',
+    title: '心飞家政',
+    url: 'https://gitee.com/itxinfei/xfjz',
   },
 ];
 
-// 同样，这里的 url 也可以使用以 http 开头的外部链接
 const quickNavItems: WorkbenchQuickNavItem[] = [
   {
-    color: '#1fdaca',
-    icon: 'ion:home-outline',
-    title: '首页',
-    url: '/',
-  },
-  {
-    color: '#bf0c2c',
-    icon: 'ion:grid-outline',
-    title: '仪表盘',
-    url: '/dashboard',
-  },
-  {
-    color: '#e18525',
-    icon: 'ion:layers-outline',
-    title: '组件',
-    url: '/demos/features/icons',
+    color: '',
+    icon: 'lucide:layout-dashboard',
+    title: '分析页',
+    url: '/dashboard/analytics',
   },
   {
     color: '#3fb27f',
-    icon: 'ion:settings-outline',
-    title: '系统管理',
-    url: '/demos/features/login-expired', // 这里的 URL 是示例，实际项目中需要根据实际情况进行调整
+    icon: 'lucide:building-2',
+    title: '租户管理',
+    url: '/tenant',
   },
   {
-    color: '#4daf1bc9',
-    icon: 'ion:key-outline',
-    title: '权限管理',
-    url: '/demos/access/page-control',
+    color: '#e18525',
+    icon: 'lucide:settings',
+    title: '系统设置',
+    url: '/system',
   },
   {
-    color: '#00d8ff',
-    icon: 'ion:bar-chart-outline',
-    title: '图表',
-    url: '/analytics',
+    color: '#bf0c2c',
+    icon: 'lucide:scroll-text',
+    title: '日志管理',
+    url: '/log',
+  },
+  {
+    color: '#606266',
+    icon: 'lucide:github',
+    title: '代码仓库',
+    url: 'https://github.com/itxinfei',
+  },
+  {
+    color: '#1b6ff0',
+    icon: 'lucide:life-buoy',
+    title: '帮助文档',
+    url: 'https://itxinfei-cloud.pages.dev/itxinfei-cloud/',
   },
 ];
 
 const todoItems = ref<WorkbenchTodoItem[]>([
   {
     completed: false,
-    content: `审查最近提交到Git仓库的前端代码，确保代码质量和规范。`,
-    date: '2024-07-30 11:00:00',
-    title: '审查前端代码提交',
+    content: '核对演示菜单与接口返回的权限项，避免出现无效入口。',
+    date: '2026-12-04 09:00:00',
+    title: '核对演示菜单权限',
   },
   {
     completed: true,
-    content: `检查并优化系统性能，降低CPU使用率。`,
-    date: '2024-07-30 11:00:00',
-    title: '系统性能优化',
+    content: '统一菜单与统计卡图标到 lucide，去除 carbon 全集。',
+    date: '2026-12-04 10:30:00',
+    title: '图标体系统一',
   },
   {
     completed: false,
-    content: `进行系统安全检查，确保没有安全漏洞或未授权的访问。 `,
-    date: '2024-07-30 11:00:00',
-    title: '安全检查',
+    content: '检查首屏资源序列，确认预加载名单与产物 hash 对齐。',
+    date: '2026-12-04 14:00:00',
+    title: '校验首屏预加载',
+  },
+  {
+    completed: true,
+    content: '演示站发布到 Cloudflare Pages，并核对两端提交一致。',
+    date: '2026-12-04 16:00:00',
+    title: '发布演示站',
   },
   {
     completed: false,
-    content: `更新项目中的所有npm依赖包，确保使用最新版本。`,
-    date: '2024-07-30 11:00:00',
-    title: '更新项目依赖',
-  },
-  {
-    completed: false,
-    content: `修复用户报告的页面UI显示问题，确保在不同浏览器中显示一致。 `,
-    date: '2024-07-30 11:00:00',
-    title: '修复UI显示问题',
+    content: '补齐移动端窄屏下的表格列宽预算，避免操作列被挤出。',
+    date: '2026-12-05 10:00:00',
+    title: '窄屏表格验收',
   },
 ]);
+
 const trendItems: WorkbenchTrendItem[] = [
   {
     avatar: 'svg:avatar-1',
-    content: `在 <a>开源组</a> 创建了项目 <a>Vue</a>`,
+    content: '在 <a>itxinfei-cloud</a> 发布了 Cloudflare 部署 <a>ef0c00d2</a>',
     date: '刚刚',
-    title: '威廉',
+    title: '心飞',
   },
   {
     avatar: 'svg:avatar-2',
-    content: `关注了 <a>威廉</a> `,
-    date: '1个小时前',
-    title: '艾文',
+    content: '合并分支 <a>master</a>，两端提交已对齐',
+    date: '1 小时前',
+    title: '心飞',
   },
   {
     avatar: 'svg:avatar-3',
-    content: `发布了 <a>个人动态</a> `,
-    date: '1天前',
-    title: '克里斯',
+    content: '提交了 <a>图标体系统一</a> 的改动',
+    date: '3 小时前',
+    title: '心飞',
   },
   {
     avatar: 'svg:avatar-4',
-    content: `发表文章 <a>如何编写一个Vite插件</a> `,
-    date: '2天前',
-    title: 'Vben',
+    content: '优化首屏 <a>carbon 全集</a> 剥离，最大包体下降 1.18MB',
+    date: '今天',
+    title: '心飞',
   },
   {
     avatar: 'svg:avatar-1',
-    content: `回复了 <a>杰克</a> 的问题 <a>如何进行项目优化？</a>`,
-    date: '3天前',
-    title: '皮特',
+    content: '更新 <a>演示环境</a> 数据与登录文案',
+    date: '1 天前',
+    title: '心飞',
   },
   {
     avatar: 'svg:avatar-2',
-    content: `关闭了问题 <a>如何运行项目</a> `,
-    date: '1周前',
-    title: '杰克',
+    content: '推送代码到 <a>Gitee</a> 与 <a>GitHub</a>',
+    date: '1 天前',
+    title: '心飞',
   },
   {
     avatar: 'svg:avatar-3',
-    content: `发布了 <a>个人动态</a> `,
-    date: '1周前',
-    title: '威廉',
+    content: '完成 <a>官网</a> 与演示站的分目录发布',
+    date: '2 天前',
+    title: '心飞',
   },
   {
     avatar: 'svg:avatar-4',
-    content: `推送了代码到 <a>Github</a>`,
-    date: '2021-04-01 20:00',
-    title: '威廉',
+    content: '整理 <a>中间件版本表</a>，统一 dev/test 容器栈',
+    date: '3 天前',
+    title: '心飞',
   },
   {
-    avatar: 'svg:avatar-4',
-    content: `发表文章 <a>如何编写使用 Admin Vben</a> `,
-    date: '2021-03-01 20:00',
-    title: 'Vben',
+    avatar: 'svg:avatar-1',
+    content: '初始化 <a>itxinfei-cloud</a> 仓库并设定 master 主分支',
+    date: '1 周前',
+    title: '心飞',
   },
 ];
 
 const router = useRouter();
 
-// 这是一个示例方法，实际项目中需要根据实际情况进行调整
-// This is a sample method, adjust according to the actual project requirements
+// 外部链接走新窗口，内部路由走 router
 function navTo(nav: WorkbenchProjectItem | WorkbenchQuickNavItem) {
   if (nav.url?.startsWith('http')) {
     openWindow(nav.url);
@@ -237,15 +216,29 @@ function navTo(nav: WorkbenchProjectItem | WorkbenchQuickNavItem) {
   <div class="p-5">
     <WorkbenchHeader :avatar="userStore.userInfo?.avatar || preferences.app.defaultAvatar">
       <template #title>
-        早安,
-        {{ userStore.userInfo?.username ?? userStore.userInfo?.nickName }}, 开始您一天的工作吧！
+        你好，
+        {{ userStore.userInfo?.username ?? userStore.userInfo?.nickName }}
       </template>
-      <template #description>今日晴，20℃ - 32℃！</template>
+      <template #description>
+        Itxinfei Cloud 演示环境 · 全部数据由本地 mock 生成，可随时重置
+      </template>
     </WorkbenchHeader>
 
     <div class="mt-5 flex flex-col lg:flex-row">
       <div class="mr-4 w-full lg:w-3/5">
-        <WorkbenchProject :items="projectItems" title="项目" @click="navTo" />
+        <WorkbenchProject :items="projectItems" title="项目" @click="navTo">
+          <template #content="{ item }">
+            <div class="text-foreground/80 mt-4 line-clamp-2 min-h-10 text-sm leading-5">
+              {{ item.content }}
+            </div>
+          </template>
+          <template #footer="{ item }">
+            <div class="text-foreground/60 flex justify-between text-xs">
+              <span>{{ item.group }}</span>
+              <span>{{ item.date }}</span>
+            </div>
+          </template>
+        </WorkbenchProject>
         <WorkbenchTrends :items="trendItems" class="mt-5" title="最新动态" />
       </div>
       <div class="w-full lg:w-2/5">

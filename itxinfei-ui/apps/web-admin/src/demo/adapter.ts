@@ -173,7 +173,7 @@ const paramRows = [
 ];
 
 const clients = [
-  { id: '1', name: '后台管理端', code: 'admin', status: 1, remark: 'Vben Admin 前端', createTime: '2024-01-08 10:40:00' },
+  { id: '1', name: '后台管理端', code: 'admin', status: 1, remark: 'Itxinfei Cloud 管理端', createTime: '2024-01-08 10:40:00' },
   { id: '2', name: '移动端', code: 'app', status: 1, remark: 'uni-app 移动端', createTime: '2024-01-08 10:41:00' },
 ];
 

@@ -36,9 +36,7 @@ async function generateAccess(options: GenerateMenuAndRoutesOptions) {
 }
 
 /**
- * 将后端接口返回的菜单数据转换为 Vben Admin Pro 框架所需的路由格式
- * <br />
- * <a href="https://doc.vben.pro/guide/essentials/route.html">路由配置说明</a>
+ * 将后端接口返回的菜单数据转换为前端框架所需的路由格式
  * @param menus - 后端返回的菜单列表
  */
 function convertMenus(menus: any[]): any[] {

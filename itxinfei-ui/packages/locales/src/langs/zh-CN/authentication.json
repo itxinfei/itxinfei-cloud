@@ -1,10 +1,10 @@
 {
   "welcomeBack": "欢迎回来",
-  "pageTitle": "Itxinfei 微服务快速开发平台",
-  "pageDesc": "开箱即用的中后台模版",
+  "pageTitle": "心飞微服务快速开发平台",
+  "pageDesc": "多租户 · 微服务 · 演示环境",
   "loginSuccess": "登录成功",
   "loginSuccessDesc": "欢迎回来",
-  "loginSubtitle": "请输入您的账户信息以开始管理您的项目",
+  "loginSubtitle": "使用演示账号进入，界面数据全部由本地 mock 生成",
   "selectAccount": "快速选择账号",
   "username": "账号",
   "password": "密码",

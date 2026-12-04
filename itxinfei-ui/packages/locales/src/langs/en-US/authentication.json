@@ -1,10 +1,10 @@
 {
   "welcomeBack": "Welcome Back",
-  "pageTitle": "Itxinfei microservices rapid development platform",
-  "pageDesc": "Out of the box enterprise-level backend template",
+  "pageTitle": "Xinfei microservices rapid development platform",
+  "pageDesc": "Multi-tenant · Microservices · Demo environment",
   "loginSuccess": "Login Successful",
   "loginSuccessDesc": "Welcome Back",
-  "loginSubtitle": "Enter your account details to manage your projects",
+  "loginSubtitle": "Sign in with the demo account; all data is generated locally by mock",
   "selectAccount": "Quick Select Account",
   "username": "Username",
   "password": "Password",

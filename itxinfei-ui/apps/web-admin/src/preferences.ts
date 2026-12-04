@@ -42,7 +42,7 @@ export const overridesPreferences = defineOverridesPreferences({
   /** 版权信息 */
   copyright: {
     /** 版权公司名 */
-    companyName: 'Itxinfei',
+    companyName: '心飞软件',
     /** 版权公司名链接 */
     companySiteLink: '',
     /** 版权日期 */

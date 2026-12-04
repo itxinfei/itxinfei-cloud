@@ -50,14 +50,14 @@ onMounted(() => {
         data: [
           {
             itemStyle: {
-              color: '#b6a2de',
+              color: '#006ee6',
             },
             name: '访问',
             value: [90, 50, 86, 40, 50, 20],
           },
           {
             itemStyle: {
-              color: '#5ab1ef',
+              color: '#5ba7f7',
             },
             name: '趋势',
             value: [70, 75, 70, 76, 20, 85],

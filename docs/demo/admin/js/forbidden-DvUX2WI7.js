@@ -1,0 +1,1 @@
+import{On as e,k as t,mt as n,v as r}from"./runtime-core.esm-bundler-oGm2JvZm.js";import{t as i}from"./fallback-Chb5bCMa.js";import{t as a}from"./objectSpread2-KY1GnYre.js";var o=t(a(a({},{name:`Fallback403Demo`}),{},{__name:`forbidden`,setup(t){return(t,a)=>(n(),r(e(i),{status:`403`}))}}));export{o as default};

@@ -29,19 +29,21 @@ withDefaults(defineProps<Props>(), {
     <template v-for="item in items" :key="item.title">
       <Card :title="item.title" class="w-full">
         <CardHeader>
-          <CardTitle class="text-xl">{{ item.title }}</CardTitle>
+          <CardTitle class="text-muted-foreground text-[13px] font-medium">
+            {{ item.title }}
+          </CardTitle>
         </CardHeader>
 
         <CardContent class="flex items-center justify-between">
           <VbenCountToAnimator
             :end-val="item.value"
             :start-val="1"
-            class="text-xl"
+            class="text-[26px] font-semibold tracking-tight"
             prefix=""
           />
           <VbenIcon :icon="item.icon" class="size-8 shrink-0" />
         </CardContent>
-        <CardFooter class="justify-between">
+        <CardFooter class="text-muted-foreground justify-between text-xs">
           <span>{{ item.totalTitle }}</span>
           <VbenCountToAnimator
             :end-val="item.totalValue"

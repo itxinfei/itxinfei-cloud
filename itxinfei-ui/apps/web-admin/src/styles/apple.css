@@ -1,0 +1,175 @@
+/**
+ * 作者：心飞为你飞
+ * 主页：https://gitee.com/itxinfei
+ * 仓库：https://gitee.com/itxinfei/itxinfei-cloud
+ * 描述：界面细节层——中文优先的字体栈、半透明顶栏材质、按压缩放反馈、品牌色焦点环与动效节流。
+ */
+
+/* 字体：Windows 下先落到 Microsoft YaHei UI，再回退系统栈，避免中文用等线 */
+:root {
+  --font-family:
+    'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Microsoft YaHei UI',
+    'Microsoft YaHei', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto,
+    'Helvetica Neue', arial, sans-serif;
+  --app-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --app-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+  /* 焦点环跟随品牌色，而不是近黑 */
+  --ring: 212 100% 45%;
+}
+
+body {
+  font-family: var(--font-family);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizelegibility;
+}
+
+/* 表格与统计数字用等宽数字，行内数字不跳动 */
+.el-table,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 按压即时反馈：手指按下就有回应，不等 click */
+button,
+.el-button,
+a[role='button'] {
+  transition:
+    transform 120ms var(--app-ease-standard),
+    background-color 160ms var(--app-ease-standard),
+    border-color 160ms var(--app-ease-standard),
+    box-shadow 200ms var(--app-ease-standard);
+}
+
+button:not(:disabled):active,
+.el-button:not(.is-disabled):active {
+  transform: scale(0.97);
+}
+
+/* 顶栏做成半透明材质，内容从下方滚过，而不是一条实心色带 */
+header.bg-header {
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+/* 侧栏比顶栏重一点，层次靠材质差而不是描边 */
+aside.bg-sidebar {
+  background-color: hsl(var(--sidebar) / 0.86);
+  backdrop-filter: saturate(160%) blur(16px);
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+}
+
+/* 卡片：轻投影托住边界，不做重阴影 */
+.bg-card.rounded-xl {
+  box-shadow:
+    0 1px 2px hsl(var(--foreground) / 0.04),
+    0 8px 24px hsl(var(--foreground) / 0.04);
+}
+
+/* 登录页左侧底图：收掉大面积彩色渐变，只留极淡的品牌蓝过渡 */
+.login-background {
+  background-image: linear-gradient(
+    160deg,
+    hsl(0 0% 0% / 0.02) 34%,
+    hsl(var(--primary) / 0.1) 50%,
+    hsl(0 0% 0% / 0.02) 66%
+  );
+}
+
+/* 登录页右上控件组：灰底胶囊换成半透明材质 */
+.rounded-3xl.bg-accent {
+  border: 1px solid hsl(var(--foreground) / 0.06);
+  background-color: hsl(var(--header) / 0.72);
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+/* 登录表单：输入与主按钮抬到 46/44，圆角 10，贴近系统控件手感 */
+form .el-input__wrapper {
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 10px;
+  transition: box-shadow 160ms var(--app-ease-standard);
+}
+
+form .el-input__wrapper:hover {
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.35);
+}
+
+form .el-input__wrapper.is-focus {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--primary)),
+    0 0 0 3px hsl(var(--primary) / 0.1);
+}
+
+form button {
+  height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border-radius: 10px;
+}
+
+/* 侧栏选中与悬停：品牌色淡底，不用灰块 */
+aside .bg-accent {
+  background-color: hsl(var(--primary) / 0.1);
+}
+
+/* 焦点环：可见但不刺眼，保留键盘可达性 */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring) / 0.55);
+  outline-offset: 2px;
+}
+
+/* 细滚动条，静止时几乎不可见 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--foreground) / 0.16) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--foreground) / 0.16);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--foreground) / 0.26);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 系统偏好：减少动效 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  button:not(:disabled):active,
+  .el-button:not(.is-disabled):active {
+    transform: none;
+  }
+}
+
+/* 系统偏好：减少透明材质 */
+@media (prefers-reduced-transparency: reduce) {
+  header.bg-header,
+  aside.bg-sidebar {
+    background-color: hsl(var(--header));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

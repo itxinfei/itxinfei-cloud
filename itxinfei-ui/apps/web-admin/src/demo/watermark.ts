@@ -40,14 +40,16 @@ function mount() {
     'bottom:16px',
     'z-index:2147483000',
     'padding:6px 12px',
-    'border-radius:8px',
-    'background:rgba(23,23,26,.86)',
-    'color:#f5e7c8',
+    'border-radius:10px',
+    'background:rgba(255,255,255,.72)',
+    'backdrop-filter:saturate(180%) blur(16px)',
+    '-webkit-backdrop-filter:saturate(180%) blur(16px)',
+    'color:#8a6a2f',
     'font-size:12px',
     'line-height:18px',
     'letter-spacing:.02em',
-    'border:1px solid rgba(239,183,76,.45)',
-    'box-shadow:0 6px 20px rgba(0,0,0,.18)',
+    'border:1px solid rgba(201,152,52,.28)',
+    'box-shadow:0 2px 10px rgba(0,0,0,.06)',
     'pointer-events:none',
     'user-select:none',
   ].join(';');
@@ -64,14 +66,24 @@ function mount() {
     'bottom:16px',
     'z-index:2147483000',
     'padding:6px 12px',
-    'border-radius:8px',
-    'background:rgba(23,23,26,.86)',
-    'color:#d8d8dc',
+    'border-radius:10px',
+    'background:rgba(255,255,255,.72)',
+    'backdrop-filter:saturate(180%) blur(16px)',
+    '-webkit-backdrop-filter:saturate(180%) blur(16px)',
+    'color:#3a3a3c',
     'font-size:12px',
     'line-height:18px',
-    'border:1px solid rgba(255,255,255,.16)',
+    'border:1px solid rgba(0,0,0,.1)',
+    'box-shadow:0 2px 10px rgba(0,0,0,.06)',
     'cursor:pointer',
+    'transition:background-color 160ms cubic-bezier(.4,0,.2,1)',
   ].join(';');
+  reset.addEventListener('mouseenter', () => {
+    reset.style.background = 'rgba(255,255,255,.9)';
+  });
+  reset.addEventListener('mouseleave', () => {
+    reset.style.background = 'rgba(255,255,255,.72)';
+  });
   reset.addEventListener('click', clearDemoStorage);
   document.body.appendChild(reset);
 }

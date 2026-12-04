@@ -41,7 +41,11 @@ withDefaults(defineProps<Props>(), {
             class="text-[26px] font-semibold tracking-tight"
             prefix=""
           />
-          <VbenIcon :icon="item.icon" class="size-8 shrink-0" />
+          <span
+            class="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl"
+          >
+            <VbenIcon :icon="item.icon" class="size-[18px]" />
+          </span>
         </CardContent>
         <CardFooter class="text-muted-foreground justify-between text-xs">
           <span>{{ item.totalTitle }}</span>

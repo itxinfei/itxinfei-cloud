@@ -290,7 +290,18 @@ function generateBundle(specificCollections, fullPreloadSets) {
   if (fullPreloadSets.length > 0) {
     lines.push('// ============ 完整预加载图标集 (用于菜单动态图标 / 图标选择器) ============');
     for (const prefix of fullPreloadSets) {
-      lines.push(`addCollection(${prefix.replaceAll('-', '_')}_data as any);`);
+      const varName = `${prefix.replaceAll('-', '_')}_data`;
+      if (prefix === 'carbon') {
+        // 演示构建的菜单图标已全部统一为 lucide，carbon 全集只在真实后台注册，
+        // 这样演示首屏不会多带 1.2MB 的 carbon 图标数据；
+        // 非演示构建条件恒真，登记行为与原来一致。
+        lines.push(
+          '// carbon 全集仅非演示构建注册（演示菜单已统一 lucide）',
+          `if (!import.meta.env.VITE_DEMO_MODE) addCollection(${varName} as any);`,
+        );
+      } else {
+        lines.push(`addCollection(${varName} as any);`);
+      }
     }
     lines.push('');
   }

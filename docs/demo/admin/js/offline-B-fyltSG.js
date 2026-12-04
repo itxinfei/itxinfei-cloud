@@ -1,0 +1,1 @@
+import{On as e,k as t,mt as n,v as r}from"./runtime-core.esm-bundler-oGm2JvZm.js";import{t as i}from"./fallback-DQc_l5nK.js";import{t as a}from"./objectSpread2-KY1GnYre.js";var o=t(a(a({},{name:`FallbackOfflineDemo`}),{},{__name:`offline`,setup(t){return(t,a)=>(n(),r(e(i),{status:`offline`}))}}));export{o as default};

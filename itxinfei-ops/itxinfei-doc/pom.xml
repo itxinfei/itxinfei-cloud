@@ -35,7 +35,7 @@
                 <artifactId>jib-maven-plugin</artifactId>
                 <configuration>
                     <container>
-                        <workingDirectory>/jpower/doc</workingDirectory>
+                        <workingDirectory>/itxinfei/doc</workingDirectory>
                         <ports>
                             <port>18000</port>
                         </ports>

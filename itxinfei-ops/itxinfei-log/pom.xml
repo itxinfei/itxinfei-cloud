@@ -50,7 +50,7 @@
                 <artifactId>jib-maven-plugin</artifactId>
                 <configuration>
                     <container>
-                        <workingDirectory>/jpower/log</workingDirectory>
+                        <workingDirectory>/itxinfei/log</workingDirectory>
                         <ports>
                             <port>17000</port>
                         </ports>

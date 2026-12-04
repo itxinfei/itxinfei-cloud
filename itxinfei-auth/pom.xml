@@ -101,7 +101,7 @@
                 <artifactId>jib-maven-plugin</artifactId>
                 <configuration>
                     <container>
-                        <workingDirectory>/jpower/auth</workingDirectory>
+                        <workingDirectory>/itxinfei/auth</workingDirectory>
                         <ports>
                             <port>9001</port>
                         </ports>

@@ -41,7 +41,7 @@
                 <artifactId>jib-maven-plugin</artifactId>
                 <configuration>
                     <container>
-                        <workingDirectory>/jpower/system</workingDirectory>
+                        <workingDirectory>/itxinfei/system</workingDirectory>
                         <ports>
                             <port>9002</port>
                         </ports>

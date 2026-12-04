@@ -96,7 +96,7 @@
                 <artifactId>jib-maven-plugin</artifactId>
                 <configuration>
                     <container>
-                        <workingDirectory>/jpower/gateway</workingDirectory>
+                        <workingDirectory>/itxinfei/gateway</workingDirectory>
                         <ports>
                             <port>9000</port>
                         </ports>

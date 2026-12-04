@@ -118,6 +118,8 @@ export const useAccessStore = defineStore('core-access', {
     },
   },
   persist: {
+    // 演示模式只写 sessionStorage：新开标签页/新浏览器会话必须重新登录
+    storage: (import.meta as any).env?.VITE_DEMO_MODE === 'true' ? sessionStorage : localStorage,
     // 持久化
     pick: [
       'accessToken',

@@ -129,8 +129,8 @@ itxinfei:
     description: Itxinfei 接口文档系统
     version: 3.0.7
     license: Powered By Itxinfei
-    license-url: https://gitee.com/itxinfei/jpower
-    terms-of-service-url: https://gitee.com/itxinfei/jpower
+    license-url: https://gitee.com/itxinfei/itxinfei-cloud
+    terms-of-service-url: https://gitee.com/itxinfei/itxinfei-cloud
     contact:
       name: 心飞为你飞
       email: 747011882@qq.com
@@ -163,7 +163,7 @@ mybatis-flex:
     master:
       type: com.alibaba.druid.pool.DruidDataSource
       driver-class-name: com.mysql.cj.jdbc.Driver
-      url: jdbc:mysql://192.168.20.88:3306/itxinfei_jpower?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+      url: jdbc:mysql://192.168.20.88:3306/itxinfei?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
       username: xf
       password: 123456
       # 下面为连接池的补充设置
@@ -186,7 +186,7 @@ mybatis-flex:
     slave:
       type: com.alibaba.druid.pool.DruidDataSource
       driver-class-name: com.mysql.cj.jdbc.Driver
-      url: jdbc:mysql://192.168.20.88:3306/itxinfei_jpower?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+      url: jdbc:mysql://192.168.20.88:3306/itxinfei?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
       username: xf
       password: 123456
   type-aliases-super-type: com.itxinfei.core.dbs.dbs.entity.base.BaseEntity

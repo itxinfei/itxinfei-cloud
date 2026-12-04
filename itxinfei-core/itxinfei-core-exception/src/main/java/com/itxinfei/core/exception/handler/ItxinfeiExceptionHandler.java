@@ -153,7 +153,7 @@ public class ItxinfeiExceptionHandler {
     }
 
 	@ExceptionHandler(ItxinfeiException.class)
-	public ErrorReturnJson jpowerException(HttpServletResponse response, ItxinfeiException e) {
+	public ErrorReturnJson itxinfeiException(HttpServletResponse response, ItxinfeiException e) {
 		ErrorReturnJson r = new ErrorReturnJson();
 		r.setMessage(ExceptionUtil.unwrap(e).getMessage());
 		r.setCode(e.getCode());

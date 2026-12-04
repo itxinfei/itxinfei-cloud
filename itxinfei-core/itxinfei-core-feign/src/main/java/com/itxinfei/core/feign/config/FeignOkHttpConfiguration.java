@@ -43,9 +43,9 @@ public class FeignOkHttpConfiguration {
     private okhttp3.OkHttpClient okHttpClient;
 
     @Bean
-    public HttpLogInterceptor httpLogInterceptor(ItxinfeiProperties jpowerProperties, FeignHttpProperties httpProperties) {
+    public HttpLogInterceptor httpLogInterceptor(ItxinfeiProperties itxinfeiProperties, FeignHttpProperties httpProperties) {
 		if (Fc.isNull(httpProperties.getLogLevel())) {
-			if (Fc.equalsValue(jpowerProperties.getEnv(), ItxinfeiConstants.PROD_CODE)){
+			if (Fc.equalsValue(itxinfeiProperties.getEnv(), ItxinfeiConstants.PROD_CODE)){
 				httpProperties.setLogLevel(Logger.Level.BASIC);
 			} else {
 				httpProperties.setLogLevel(Logger.Level.FULL);

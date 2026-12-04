@@ -13,8 +13,7 @@ function clearDemoStorage() {
     const key = localStorage.key(i);
     if (
       key &&
-      (key.includes('jpower') ||
-        key.includes('itxinfei') ||
+      (key.includes('itxinfei') ||
         key.includes('xinfei') ||
         key.toUpperCase().startsWith('VBEN'))
     ) {

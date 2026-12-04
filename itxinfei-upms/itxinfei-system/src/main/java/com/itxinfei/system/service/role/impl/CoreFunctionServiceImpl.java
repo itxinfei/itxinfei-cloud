@@ -59,7 +59,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
     private final CoreRoleFunctionDao coreRoleFunctionDao;
     private final CoreFunctionMenuDao functionMenuDao;
     private final CoreClientDao clientDao;
-    private final ItxinfeiProperties jpowerProperties;
+    private final ItxinfeiProperties itxinfeiProperties;
 
     @Override
     public List<Tree<Long>> treeMenuTypeByClientId(List<Long> roleIds, Long clientId) {
@@ -292,7 +292,7 @@ public class CoreFunctionServiceImpl extends BaseServiceImpl<CoreFunctionMapper,
 
     private List<Map> getFunctionList() {
 
-        if (ItxinfeiProperties.SERVER.BOOT.equals(jpowerProperties.getServer())) {
+        if (ItxinfeiProperties.SERVER.BOOT.equals(itxinfeiProperties.getServer())) {
             return ListUtil.of(FunctionGenerate.functions);
         }
 

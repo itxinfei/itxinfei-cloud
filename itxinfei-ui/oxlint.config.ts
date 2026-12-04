@@ -21,7 +21,7 @@ export default defineConfig({
   settings: tailwindcssSettings,
   overrides: [
     {
-      // Preserve the existing rollout for JPower app code.
+      // Preserve the existing rollout for Itxinfei app code.
       files: ['apps/web-admin/**', 'apps/web-custom/**'],
       rules: {
         'eslint/no-useless-rename': 'off',

@@ -140,15 +140,15 @@ public interface SmsTemplate {
      * @return boolean 是否验证正确
      */
     default boolean validate(String phone, String code){
-        ItxinfeiProperties jpowerProperties = SpringUtil.getBean(ItxinfeiProperties.class);
+        ItxinfeiProperties itxinfeiProperties = SpringUtil.getBean(ItxinfeiProperties.class);
         // 获取验证码
         String redisCode = RedisService.getInstance().valueOps(String.class).get(CacheNames.PHONE_KEY + phone);
         // 判断验证码;
         if (Fc.isBlank(code)){
             return Boolean.FALSE;
         }
-        if (Fc.notEqualsValue(jpowerProperties.getEnv(), ItxinfeiConstants.DEV_CODE)){
-            if (Fc.equalsValue(jpowerProperties.getEnv(), ItxinfeiConstants.TEST_CODE)){
+        if (Fc.notEqualsValue(itxinfeiProperties.getEnv(), ItxinfeiConstants.DEV_CODE)){
+            if (Fc.equalsValue(itxinfeiProperties.getEnv(), ItxinfeiConstants.TEST_CODE)){
                 // 测试环境固定0000
                 if (!StringUtil.equalsIgnoreCase(CODE_TEST, code) && !StringUtil.equalsIgnoreCase(redisCode, code)) {
                     return Boolean.FALSE;

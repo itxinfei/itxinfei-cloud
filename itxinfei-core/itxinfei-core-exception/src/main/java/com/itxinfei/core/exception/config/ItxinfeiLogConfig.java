@@ -34,13 +34,13 @@ public class ItxinfeiLogConfig {
     }
 
     @Bean
-    public OperateLogListener operateLogListener(ItxinfeiProperties jpowerProperties, @Autowired(required = false) LogClient logClient) {
-        return new OperateLogListener(jpowerProperties, logClient);
+    public OperateLogListener operateLogListener(ItxinfeiProperties itxinfeiProperties, @Autowired(required = false) LogClient logClient) {
+        return new OperateLogListener(itxinfeiProperties, logClient);
     }
 
     @Bean
-    public ErrorLogListener errorLogListener(ItxinfeiProperties jpowerProperties, @Autowired(required = false) LogClient logClient) {
-        return new ErrorLogListener(jpowerProperties, logClient);
+    public ErrorLogListener errorLogListener(ItxinfeiProperties itxinfeiProperties, @Autowired(required = false) LogClient logClient) {
+        return new ErrorLogListener(itxinfeiProperties, logClient);
     }
 
     @AutoConfiguration

@@ -36,7 +36,7 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public class FunctionAuthAspect {
 
-    private final ItxinfeiProperties jpowerProperties;
+    private final ItxinfeiProperties itxinfeiProperties;
     private final AuthProperties authProperties;
 
     /**
@@ -55,7 +55,7 @@ public class FunctionAuthAspect {
     public void doBefore(JoinPoint joinPoint){
 
         // 开发环境不检测
-        if (Fc.equalsValue(jpowerProperties.getEnv(), ItxinfeiConstants.DEV_CODE)){
+        if (Fc.equalsValue(itxinfeiProperties.getEnv(), ItxinfeiConstants.DEV_CODE)){
             return;
         }
 

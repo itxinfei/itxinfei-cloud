@@ -23,7 +23,7 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-        <!-- Boot 4 默认 Jackson 3；jpower 序列化层绑定 Jackson 2，走官方 jackson2 兼容模块 -->
+        <!-- Boot 4 默认 Jackson 3；Itxinfei 序列化层绑定 Jackson 2，走官方 jackson2 兼容模块 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-jackson2</artifactId>

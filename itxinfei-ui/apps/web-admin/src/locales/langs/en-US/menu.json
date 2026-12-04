@@ -28,7 +28,7 @@
   "gateway": "Gateway",
   "nacos": "Registration Center",
   "sentinel": "Interface Flow Control",
-  "jpower": "Itxinfei Cloud",
+  "itxinfei": "Itxinfei Cloud",
   "doc": "Online Document",
   "source": "Get Source Code",
   "apiDoc": "API Document"

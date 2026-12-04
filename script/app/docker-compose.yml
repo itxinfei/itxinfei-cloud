@@ -7,11 +7,11 @@ services:
     ports:
       - 81:81
     volumes:
-      - ../docker/nginx/jpower/nginx.conf:/etc/nginx/nginx.conf
+      - ../docker/nginx/itxinfei/nginx.conf:/etc/nginx/nginx.conf
     privileged: true
     restart: always
     networks:
-      jpower_net:
+      itxinfei_net:
         ipv4_address: 172.16.238.90
 
   skywalking-oap:
@@ -36,7 +36,7 @@ services:
       SW_DATA_SOURCE_PASSWORD: 12345678
       TZ: Asia/Shanghai
     networks:
-      - jpower_net
+      - itxinfei_net
 
   skywalking-ui:
     image: apache/skywalking-ui:10.4.0
@@ -52,7 +52,7 @@ services:
       SW_OAP_ADDRESS: http://skywalking-oap:12800
       TZ: Asia/Shanghai
     networks:
-      - jpower_net
+      - itxinfei_net
 
   nacos:
     image: "nacos/nacos-server:v3.0.7"
@@ -80,11 +80,11 @@ services:
       - 9848:9848
     restart: always
     networks:
-      jpower_net:
+      itxinfei_net:
         ipv4_address: 172.16.238.50
 
   sentinel:
-    image: "jpowerplus/sentinel-dashboard:1.8.9"
+    image: "itxinfei/sentinel-dashboard:1.8.9"
     hostname: "sentinel-standalone"
     privileged: true
     volumes:
@@ -93,7 +93,7 @@ services:
       - 84:8858
     restart: always
     networks:
-      jpower_net:
+      itxinfei_net:
         ipv4_address: 172.16.238.51
 
   seata:
@@ -106,122 +106,122 @@ services:
     volumes:
       - ../docker/seata/logs/:/root/logs/seata/
 # 使用自定义配置文件放开
-#      - /docker/seata/config/:/jpower/seata-config
+#      - /docker/seata/config/:/itxinfei/seata-config
     environment:
       - SEATA_PORT=8091
 # 使用自定义配置文件放开，并编写好配置放到下面的目录中
-#      - SEATA_CONFIG_NAME=file:/jpower/seata-config/registry
+#      - SEATA_CONFIG_NAME=file:/itxinfei/seata-config/registry
     expose:
       - 8091
       - 7091
     restart: always
     networks:
-      jpower_net:
+      itxinfei_net:
         ipv4_address: 172.16.238.54
 
   itxinfei-admin:
-    image: "219.148.186.235:99/jpower/itxinfei-admin:3.0.7"
+    image: "itxinfei/itxinfei-admin:3.0.7"
     privileged: true
     restart: always
     ports:
       - 86:8868
     networks:
-      - jpower_net
+      - itxinfei_net
 
   itxinfei-gateway:
-    image: "219.148.186.235:99/jpower/itxinfei-gateway:3.0.7"
+    image: "itxinfei/itxinfei-gateway:3.0.7"
     privileged: true
     volumes:
 #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/jpower/skywalking/agent/
+      - ../docker/skywalking/agent/:/itxinfei/skywalking/agent/
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/jpower/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/itxinfei/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     restart: always
     networks:
-      jpower_net:
+      itxinfei_net:
         ipv4_address: 172.16.238.25
 
   itxinfei-auth:
-    image: "219.148.186.235:99/jpower/itxinfei-auth:3.0.7"
+    image: "itxinfei/itxinfei-auth:3.0.7"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/jpower/skywalking/agent/
+      - ../docker/skywalking/agent/:/itxinfei/skywalking/agent/
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/jpower/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/itxinfei/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     restart: always
     networks:
-      - jpower_net
+      - itxinfei_net
 
   itxinfei-user:
-    image: "219.148.186.235:99/jpower/itxinfei-user:3.0.7"
+    image: "itxinfei/itxinfei-user:3.0.7"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/jpower/skywalking/agent/
+      - ../docker/skywalking/agent/:/itxinfei/skywalking/agent/
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/jpower/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/itxinfei/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     restart: always
     networks:
-      - jpower_net
+      - itxinfei_net
 
   itxinfei-system:
-    image: "219.148.186.235:99/jpower/itxinfei-system:3.0.7"
+    image: "itxinfei/itxinfei-system:3.0.7"
     privileged: true
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/jpower/skywalking/agent/
+      - ../docker/skywalking/agent/:/itxinfei/skywalking/agent/
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/jpower/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/itxinfei/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     restart: always
     networks:
-      - jpower_net
+      - itxinfei_net
 
   itxinfei-resource:
-    image: "219.148.186.235:99/jpower/itxinfei-resource:3.0.7"
+    image: "itxinfei/itxinfei-resource:3.0.7"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/jpower/skywalking/agent/
+      - ../docker/skywalking/agent/:/itxinfei/skywalking/agent/
 #      系统文件映射路径
       - /docker/file/:/root/file
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/jpower/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/itxinfei/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     privileged: true
     restart: always
     networks:
-      - jpower_net
+      - itxinfei_net
 
   itxinfei-doc:
-    image: "219.148.186.235:99/jpower/itxinfei-doc:3.0.7"
+    image: "itxinfei/itxinfei-doc:3.0.7"
     ports:
       - 18000:18000
     privileged: true
     restart: always
     networks:
-      - jpower_net
+      - itxinfei_net
 
   itxinfei-log:
-    image: "219.148.186.235:99/jpower/itxinfei-log:3.0.7"
+    image: "itxinfei/itxinfei-log:3.0.7"
     volumes:
       #      skywalking指针得目录，需要映射到容器，如果skywalking指针得目录在宿主机上得位置改变了这里也需要修改
-      - ../docker/skywalking/agent/:/jpower/skywalking/agent/
+      - ../docker/skywalking/agent/:/itxinfei/skywalking/agent/
       #      系统文件映射路径
       - ../docker/log/:/root/file
     environment:
-      - JAVA_TOOL_OPTIONS=-javaagent:/jpower/skywalking/agent/skywalking-agent.jar
+      - JAVA_TOOL_OPTIONS=-javaagent:/itxinfei/skywalking/agent/skywalking-agent.jar
       - SW_AGENT_COLLECTOR_BACKEND_SERVICES=skywalking-oap:11800
     privileged: true
     restart: always
     networks:
-      - jpower_net
+      - itxinfei_net
 
 networks:
-  jpower_net:
+  itxinfei_net:
     driver: bridge
     ipam:
       config:

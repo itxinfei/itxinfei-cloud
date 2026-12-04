@@ -91,26 +91,28 @@ Itxinfei
 - **itxinfei-core** Toolkit: dbs / redis / seata / swagger / log / deploy
 - **itxinfei-api / common / boot** Feign APIs, shared constants and validation, monolith launcher
 
-The asterisk / ai / deploy modules are kept here, although upstream removed asterisk in 3.0.8. To pull upstream fixes, run `git fetch upstream` and `git cherry-pick` the commits you need.
+The asterisk / ai / deploy modules are kept here; the frontend lives in the `itxinfei-ui` folder and follows the Xinfei conventions.
 
 ## Run it in three steps
 
-Stack: MySQL 8, Redis, Nacos, Sentinel, Seata, SkyWalking, MyBatis-Flex, Maven 3.8.
+Stack: MySQL 8.4 (database `itxinfei`), Redis, Nacos, Sentinel, Seata, SkyWalking, MyBatis-Flex, Maven 3.9.
 
-1. **Prepare middleware** Start the registry and config center using the Nacos and Sentinel configs under `docs/config`, then import the scripts in `sql`
-2. **Pick a launch mode** `itxinfei-boot` for monolith debugging; for microservices start `gateway` / `auth` / `upms` / `ops` separately
-3. **Open the UI** The frontend lives in `itxinfei-ui` (Vue 3 + Element Plus); its build output is the admin demo linked above
+1. **Prepare middleware** Start MySQL, Redis and Nacos, import the Nacos configs under `docs/config`, then run `sql/mysql_create_core.sql` (the script creates the database itself: 29 tables, 638 seed rows)
+2. **Pick a launch mode** `itxinfei-boot` (9999) for monolith debugging; for microservices start `upms` → `auth` → `ops` → `gateway` in that order
+3. **Open the UI** The frontend lives in `itxinfei-ui`; `pnpm dev:admin` serves it on 5777, and its build output is the admin demo linked above
+
+Ports, Nacos dataIds, startup order and common pitfalls are in the **[deployment guide](DEPLOY.md)**.
 
 ## FAQ
 
-**How does this repo relate to upstream JPower?**
-It continues from `gdzWork/JPower`, upgraded to Spring Boot 4.0.10, Spring Cloud 2025.1.5 and JDK 25, and maintained independently along the Xinfei product line. `origin` is `gitee.com/itxinfei/itxinfei-cloud`; `upstream` keeps `gdzWork/JPower` for cherry-picking patches.
+**Who maintains this repo?**
+It is maintained by Xinfei (itxinfei), upgraded to Spring Boot 4.0.10, Spring Cloud 2025.1.5 and JDK 25, and evolved independently along the Xinfei product line. The primary repo is `gitee.com/itxinfei/itxinfei-cloud`; GitHub is a mirror.
 
-**What differs from upstream 3.0.8 and later?**
-Upstream dropped the asterisk module in 3.0.8 — this repo keeps it. The baseline moved to Spring Boot 4.0.10, Spring Cloud 2025.1.5, JDK 25, Spring AI 2.1 and Redisson 4.8; Boot 4 removed Undertow, so Tomcat is used instead. Every difference is recorded in the git log.
+**What is the baseline?**
+Spring Boot 4.0.10, Spring Cloud 2025.1.5, JDK 25, Spring AI 2.1 and Redisson 4.8; Boot 4 removed Undertow, so Tomcat is used instead.
 
-**How do I sync upstream patches?**
-`git fetch upstream`, then cherry-pick the commits you want. No branch-wide merges — that would drag upstream's module removals in with them.
+**How do I get a new version?**
+`master` is the latest stable, `dev` is the development branch, and tags map to fixed versions — run `git pull origin master` or check out the tag you need.
 
 **What is the demo account?**
 The admin demo pre-fills the credentials; just sign in. Responses are served by an in-browser mock with no backend and no writes, and「Reset demo data」restores the initial state.
@@ -127,8 +129,9 @@ The admin demo pre-fills the credentials; just sign in. Responses are served by 
 | Spring Cloud | 2025.1.5 |
 | Spring AI | 2.1 |
 | Redisson | 4.8 |
+| Database | MySQL 8.4 LTS, schema `itxinfei` |
 | Frontend | Vue 3 + Element Plus (`itxinfei-ui`) |
-| Build | Maven 3.8 |
+| Build | Maven 3.9 |
 
 ## License
 
@@ -140,5 +143,5 @@ Apache License 2.0 — see [LICENSE](LICENSE).
 - QQ 747011882
 - QQ group 661543188
 
-Repositories: [Gitee (primary)](https://gitee.com/itxinfei/itxinfei-cloud) · [GitHub mirror](https://github.com/itxinfei/itxinfei-cloud) · [Upstream gdzWork/JPower](https://gitee.com/gdzWork/JPower)
-Frontend: [itxinfei-ui](https://gitee.com/itxinfei/itxinfei-cloud/tree/master/itxinfei-ui) · Manual: [kancloud](https://www.kancloud.cn/mr_g/jpower)
+Repositories: [Gitee (primary)](https://gitee.com/itxinfei/itxinfei-cloud) · [GitHub mirror](https://github.com/itxinfei/itxinfei-cloud)
+Frontend: [itxinfei-ui](https://gitee.com/itxinfei/itxinfei-cloud/tree/master/itxinfei-ui)

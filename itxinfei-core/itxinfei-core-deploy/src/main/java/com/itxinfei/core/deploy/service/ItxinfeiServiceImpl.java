@@ -65,7 +65,7 @@ public class ItxinfeiServiceImpl implements DeployService {
 
 
 
-        environment.getPropertySources().addFirst(new MapPropertySource("jpowerService", map));
+        environment.getPropertySources().addFirst(new MapPropertySource("itxinfeiService", map));
     }
 
     /**

@@ -35,7 +35,7 @@ public class DynamicRouteListener {
     private final DynamicRouteService dynamicRouteService;
     private final NacosDiscoveryProperties nacosDiscoveryProperties;
     private final NacosConfigProperties nacosConfigProperties;
-	private final ItxinfeiProperties jpowerProperties;
+	private final ItxinfeiProperties itxinfeiProperties;
 
     private ConfigService configService;
 
@@ -111,9 +111,9 @@ public class DynamicRouteListener {
     }
 
 	public String getRouteDataId() {
-		return jpowerProperties.getApplicationName() +
+		return itxinfeiProperties.getApplicationName() +
 				"-" +
-				jpowerProperties.getEnv() +
+				itxinfeiProperties.getEnv() +
 				".json";
 	}
 

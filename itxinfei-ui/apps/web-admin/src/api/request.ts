@@ -48,7 +48,7 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
     ...options,
     baseURL,
     headers: {
-      'jpower-auth': formatClient(),
+      'itxinfei-auth': formatClient(),
     },
   });
 
@@ -168,7 +168,7 @@ function createBaseRequestClient(baseURL: string, options?: RequestClientOptions
     ...options,
     baseURL,
     headers: {
-      'jpower-auth': formatClient(),
+      'itxinfei-auth': formatClient(),
     },
   });
 
@@ -227,7 +227,7 @@ export const request = new RequestClient({
   paramsSerializer: 'comma',
   baseURL: apiURL,
   headers: {
-    'jpower-auth': formatClient(),
+    'itxinfei-auth': formatClient(),
   },
 });
 

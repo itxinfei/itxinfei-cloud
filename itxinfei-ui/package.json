@@ -1,5 +1,5 @@
 {
-  "name": "jpower-ui",
+  "name": "itxinfei-ui",
   "version": "5.7.0",
   "private": true,
   "keywords": [
@@ -13,11 +13,11 @@
     "vue vben admin",
     "vue vben admin pro",
     "vue3",
-    "jpower"
+    "itxinfei"
   ],
-  "homepage": "https://gitee.com/gdzWork/jpower-ui",
-  "bugs": "https://gitee.com/gdzWork/jpower-ui/issues",
-  "repository": "https://gitee.com/gdzWork/jpower-ui.git",
+  "homepage": "https://gitee.com/itxinfei/itxinfei-cloud",
+  "bugs": "https://gitee.com/itxinfei/itxinfei-cloud/issues",
+  "repository": "https://gitee.com/itxinfei/itxinfei-cloud.git",
   "license": "MIT",
   "author": {
     "name": "vben",

@@ -62,7 +62,7 @@ public class AuthFilter implements Filter {
 
     private final RedisService redisUtil;
     private final AuthProperties authProperties;
-    private final ItxinfeiProperties jpowerProperties;
+    private final ItxinfeiProperties itxinfeiProperties;
     private final CoreDataScopeService dataScopeService;
     private final CoreFunctionService coreFunctionService;
 
@@ -76,7 +76,7 @@ public class AuthFilter implements Filter {
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest)request;
 //        开发环境不走鉴权，测试环境判断是否开启了鉴权
-        if (Fc.equals(jpowerProperties.getEnv(), ItxinfeiConstants.DEV_CODE) || (Fc.equals(jpowerProperties.getEnv(), ItxinfeiConstants.TEST_CODE) && Fc.equals(isLogin,false))){
+        if (Fc.equals(itxinfeiProperties.getEnv(), ItxinfeiConstants.DEV_CODE) || (Fc.equals(itxinfeiProperties.getEnv(), ItxinfeiConstants.TEST_CODE) && Fc.equals(isLogin,false))){
             chain.doFilter(request, response);
             return;
         }

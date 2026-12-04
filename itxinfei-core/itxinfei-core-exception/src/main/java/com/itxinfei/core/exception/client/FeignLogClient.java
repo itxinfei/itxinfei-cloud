@@ -11,7 +11,7 @@ import com.itxinfei.core.util.utils.ExceptionUtil;
 import com.itxinfei.core.util.utils.Fc;
 
 /**
- * 日志处理器，去调用jpower的接口
+ * 日志处理器，去调用 itxinfei-log 的接口
  *
  * @author mr.g
  */

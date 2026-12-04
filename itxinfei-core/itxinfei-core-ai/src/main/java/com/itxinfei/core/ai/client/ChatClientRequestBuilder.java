@@ -113,8 +113,8 @@ public class ChatClientRequestBuilder {
         ChatOptions processedChatOptions = inputRequest.getChatOptions();
 
         // Convert ItxinfeiChatOptions to model-specific options
-        if (processedChatOptions instanceof ItxinfeiChatOptions jpowerOpts) {
-            processedChatOptions = convertItxinfeiOptions(jpowerOpts, inputRequest.getChatModel());
+        if (processedChatOptions instanceof ItxinfeiChatOptions itxinfeiOpts) {
+            processedChatOptions = convertItxinfeiOptions(itxinfeiOpts, inputRequest.getChatModel());
         }
 
         // 汇集运行时工具：显式 ToolCallback + Provider 展开 + toolNames 经 resolver 解析
@@ -189,22 +189,22 @@ public class ChatClientRequestBuilder {
 //     * </ul>
 //     */
 //    @SuppressWarnings("unchecked")
-//    private ChatOptions convertItxinfeiOptions(ItxinfeiChatOptions jpowerOpts, ChatModel chatModel) {
+//    private ChatOptions convertItxinfeiOptions(ItxinfeiChatOptions itxinfeiOpts, ChatModel chatModel) {
 //        ChatOptions modelDefaults = chatModel.getDefaultOptions();
 //
 //        // No model defaults available, use common options
 //        if (modelDefaults == null) {
-//            return toDefaultToolCallingOptions(jpowerOpts);
+//            return toDefaultToolCallingOptions(itxinfeiOpts);
 //        }
 //
 //        Class<? extends ChatOptions> targetClass = (Class<? extends ChatOptions>) modelDefaults.getClass();
 //
 //        try {
 //            // Copy common ChatOptions fields to model-specific type
-//            ChatOptions converted = ModelOptionsUtils.copyToTarget(jpowerOpts, ChatOptions.class, targetClass);
+//            ChatOptions converted = ModelOptionsUtils.copyToTarget(itxinfeiOpts, ChatOptions.class, targetClass);
 //
 //            // Set responseFormat if requested
-//            if (jpowerOpts.getResponseType() == ItxinfeiChatOptions.ResponseType.JSON) {
+//            if (itxinfeiOpts.getResponseType() == ItxinfeiChatOptions.ResponseType.JSON) {
 //                setResponseFormat(converted, chatModel);
 //            }
 //
@@ -212,7 +212,7 @@ public class ChatClientRequestBuilder {
 //        } catch (Exception e) {
 //            log.warn("ItxinfeiChatOptions 转换为 {} 失败，降级为通用选项: {}",
 //                    targetClass.getSimpleName(), e.getMessage());
-//            return toDefaultToolCallingOptions(jpowerOpts);
+//            return toDefaultToolCallingOptions(itxinfeiOpts);
 //        }
 //    }
 
@@ -230,12 +230,12 @@ public class ChatClientRequestBuilder {
      * 这样确保了：未显式设置的参数（如 DashScope 的 multiModel、enableSearch、
      * incrementalOutput、enableThinking）始终继承配置文件中的值，不会被 builder 默认值覆盖。
      */
-    private ChatOptions convertItxinfeiOptions(ItxinfeiChatOptions jpowerOpts, ChatModel chatModel) {
+    private ChatOptions convertItxinfeiOptions(ItxinfeiChatOptions itxinfeiOpts, ChatModel chatModel) {
         ChatOptions modelDefaults = chatModel.getDefaultOptions();
 
         // No model defaults available, use common fallback options
         if (modelDefaults == null) {
-            return toDefaultToolCallingOptions(jpowerOpts);
+            return toDefaultToolCallingOptions(itxinfeiOpts);
         }
 
         try {
@@ -244,13 +244,13 @@ public class ChatClientRequestBuilder {
             ChatOptions result = modelDefaults.mutate().build();
 
             // 2. 仅覆盖用户显式设置的通用字段
-            applyCommonOverrides(result, jpowerOpts);
+            applyCommonOverrides(result, itxinfeiOpts);
 
             // 3. 覆盖用户显式设置的模型特有能力字段
-            applyCapabilityOverrides(result, jpowerOpts);
+            applyCapabilityOverrides(result, itxinfeiOpts);
 
             // 4. 处理可移植的 responseType
-            if (jpowerOpts.getResponseType() == ItxinfeiChatOptions.ResponseType.JSON) {
+            if (itxinfeiOpts.getResponseType() == ItxinfeiChatOptions.ResponseType.JSON) {
                 setResponseFormat(result, chatModel);
             }
 
@@ -258,7 +258,7 @@ public class ChatClientRequestBuilder {
         } catch (Exception e) {
             log.warn("ItxinfeiChatOptions 转换为 {} 失败，降级为通用选项: {}",
                     modelDefaults.getClass().getSimpleName(), e.getMessage());
-            return toDefaultToolCallingOptions(jpowerOpts);
+            return toDefaultToolCallingOptions(itxinfeiOpts);
         }
     }
 

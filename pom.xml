@@ -111,7 +111,7 @@
 
             <!-- ==================== 基础框架 BOM ==================== -->
 
-            <!-- Jackson 2：Boot 4 起只管理 Jackson 3（tools.jackson），jpower 序列化层绑定 Jackson 2，
+            <!-- Jackson 2：Boot 4 起只管理 Jackson 3（tools.jackson），Itxinfei 序列化层绑定 Jackson 2，
                  必须放在 Boot BOM 之前显式锁版本（与 xfhj 主工程同一版本） -->
             <dependency>
                 <groupId>com.fasterxml.jackson</groupId>

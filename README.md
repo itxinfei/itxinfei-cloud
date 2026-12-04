@@ -91,26 +91,28 @@ Itxinfei
 - **itxinfei-core** 工具包：dbs / redis / seata / swagger / log / deploy
 - **itxinfei-api / common / boot** Feign API、公共常量与校验、单体启动模块
 
-asterisk / ai / deploy 模块在本项目保留（上游 3.0.8 起已移除 asterisk）。同步上游补丁用 `git fetch upstream` 后 `git cherry-pick` 挑提交。
+asterisk / ai / deploy 模块在本项目保留，前端源码在 `itxinfei-ui` 子目录，按心飞系列统一规范维护。
 
 ## 三步把工程跑起来
 
-技术栈：MySQL 8、Redis、Nacos、Sentinel、Seata、SkyWalking、MyBatis-Flex、Maven 3.8。
+技术栈：MySQL 8.4（库名 `itxinfei`）、Redis、Nacos、Sentinel、Seata、SkyWalking、MyBatis-Flex、Maven 3.9。
 
-1. **准备中间件** 按 `docs/config` 下的 Nacos、Sentinel 配置起好注册中心与配置中心，导入 `sql` 目录脚本
-2. **选择启动形态** 单体调试用 `itxinfei-boot`；微服务形态按 `gateway` / `auth` / `upms` / `ops` 分别启动
-3. **访问** 前端在 `itxinfei-ui` 子目录（Vue 3 + Element Plus），构建产物即上方的后台管理端
+1. **准备中间件** 起 MySQL、Redis、Nacos，把 `docs/config` 里的 Nacos 配置导入，再执行 `sql/mysql_create_core.sql`（脚本自带建库语句，29 张表 + 638 条初始化数据）
+2. **选择启动形态** 单体调试用 `itxinfei-boot`（9999）；微服务形态按 `upms` → `auth` → `ops` → `gateway` 的顺序启动
+3. **访问** 前端在 `itxinfei-ui` 子目录，`pnpm dev:admin` 起开发服务（5777），构建产物即上方的后台管理端
+
+端口、Nacos dataId 清单、启动顺序、常见坑都写在 **[部署与运行指南](DEPLOY.md)**。
 
 ## 接手前会问的几件事
 
-**这个仓库和上游 JPower 是什么关系？**
-本仓库基于上游 `gdzWork/JPower` 的代码继续演进，已升级到 Spring Boot 4.0.10、Spring Cloud 2025.1.5、JDK 25，并按心飞系列的业务线独立维护。origin 为 `gitee.com/itxinfei/itxinfei-cloud`，upstream 保留 `gdzWork/JPower` 用于拣选补丁。
+**这个仓库是谁在维护？**
+本仓库由心飞（itxinfei）独立维护，已升级到 Spring Boot 4.0.10、Spring Cloud 2025.1.5、JDK 25，按心飞系列的业务线独立演进。主干在 `gitee.com/itxinfei/itxinfei-cloud`，GitHub 为同步镜像。
 
-**和上游 3.0.8 之后的版本有什么差异？**
-上游 3.0.8 起移除了 asterisk 模块，本项目予以保留；基线抬到 Spring Boot 4.0.10、Spring Cloud 2025.1.5、JDK 25、Spring AI 2.1、Redisson 4.8，并因 Boot 4 移除 Undertow 改用 Tomcat。差异逐条记录在 git log 里。
+**基线版本是多少？**
+Spring Boot 4.0.10、Spring Cloud 2025.1.5、JDK 25、Spring AI 2.1、Redisson 4.8；因 Boot 4 移除 Undertow，统一改用 Tomcat。
 
-**怎么同步上游补丁？**
-`git fetch upstream` 之后用 `git cherry-pick` 挑需要的提交，不做整分支 merge，避免把上游的模块删减带进来。
+**怎么拿到新版本？**
+`master` 为最新稳定版，`dev` 为开发分支，tag 对应固定版本；直接 `git pull origin master` 或切到对应 tag 即可。
 
 **演示账号是什么？**
 后台演示的账号已预填在登录框，点登录即可进入工作台；演示数据由前端 mock 应答，不连真实后端，也没有写入，随时可用左下角「重置演示数据」还原。
@@ -127,8 +129,9 @@ asterisk / ai / deploy 模块在本项目保留（上游 3.0.8 起已移除 aste
 | Spring Cloud | 2025.1.5 |
 | Spring AI | 2.1 |
 | Redisson | 4.8 |
+| 数据库 | MySQL 8.4 LTS，库名 `itxinfei` |
 | 前端 | Vue 3 + Element Plus（`itxinfei-ui`） |
-| 构建 | Maven 3.8 |
+| 构建 | Maven 3.9 |
 
 ## 许可
 
@@ -140,5 +143,5 @@ Apache License 2.0，详见 [LICENSE](LICENSE)。
 - QQ 747011882
 - Q 群 661543188
 
-仓库：[Gitee 本仓库](https://gitee.com/itxinfei/itxinfei-cloud) · [GitHub 镜像](https://github.com/itxinfei/itxinfei-cloud) · [上游 gdzWork/JPower](https://gitee.com/gdzWork/JPower)
-前端源码：[itxinfei-ui](https://gitee.com/itxinfei/itxinfei-cloud/tree/master/itxinfei-ui) · 开发手册：[看云](https://www.kancloud.cn/mr_g/jpower)
+仓库：[Gitee 本仓库](https://gitee.com/itxinfei/itxinfei-cloud) · [GitHub 镜像](https://github.com/itxinfei/itxinfei-cloud)
+前端源码：[itxinfei-ui](https://gitee.com/itxinfei/itxinfei-cloud/tree/master/itxinfei-ui)

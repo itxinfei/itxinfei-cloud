@@ -172,7 +172,7 @@ public class MybatisFlexConfig {
 
     @Bean
     @ConditionalOnMissingBean({ItxinfeiMybatisInterceptor.class})
-    public ItxinfeiMybatisInterceptor jpowerMybatisInterceptor(ObjectProvider<MybatisInterceptor> mybatisInterceptors) {
+    public ItxinfeiMybatisInterceptor itxinfeiMybatisInterceptor(ObjectProvider<MybatisInterceptor> mybatisInterceptors) {
         return new ItxinfeiMybatisInterceptor(mybatisInterceptors.orderedStream().collect(Collectors.toList()));
     }
 

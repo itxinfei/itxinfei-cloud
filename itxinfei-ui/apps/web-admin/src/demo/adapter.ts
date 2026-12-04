@@ -247,9 +247,9 @@ const systemConfig = {
   enableRegister: false,
   enableTenant: false,
   languageCodeHeader: 'Accept-Language',
-  menuCodeHeader: 'jpower-menu-code',
+  menuCodeHeader: 'itxinfei-menu-code',
   rootRoleId: '1',
-  tenantCodeHeader: 'jpower-tenant-code',
+  tenantCodeHeader: 'itxinfei-tenant-code',
 };
 
 const loginUser = {

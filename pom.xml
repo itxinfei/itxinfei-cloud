@@ -11,7 +11,7 @@
 
     <name>Itxinfei</name>
     <description>
-        Itxinfei 微服务快速开发平台（xfhj fork：基于上游 v3.0.7，升级到 Spring Boot 4.1 生态）
+        Itxinfei 微服务快速开发平台（xfhj fork：基于上游 v3.0.7，升级到 Spring Boot 4.0.10 / JDK 25）
     </description>
 
     <properties>
@@ -39,6 +39,50 @@
 
         <docker.image.prefix>itxinfei</docker.image.prefix>
         <docker.registry>docker.qidiangk.com</docker.registry>
+
+        <!-- ↓ 以下来自原 itxinfei-core-dependencies BOM，内联后无需先 install -->
+
+        <maven-gpg.version>3.2.8</maven-gpg.version>
+
+        <!-- itxinfei-core 各子模块版本 -->
+
+        <!-- 基础框架 BOM -->
+        <spring-cloud.version>2025.1.5</spring-cloud.version>
+        <spring-alibaba.version>2025.1.0.0</spring-alibaba.version>
+        <!-- Seata：SAA BOM 默认 2.5.0，必须与服务端 2.6.0 对齐 -->
+        <seata.version>2.6.0</seata.version>
+        <spring-ai.version>2.1.0</spring-ai.version>
+        <spring-ai-alibaba.version>2.1.0.0</spring-ai-alibaba.version>
+        <mybatis-plus.version>3.5.18.1</mybatis-plus.version>
+        <knife4j.version>4.5.0</knife4j.version>
+
+        <!-- API 文档（itxinfei-core-swagger）：springdoc 3.x 配套 swagger-core 3.x -->
+        <springdoc.version>3.2.1</springdoc.version>
+        <swagger.version>3.0.0</swagger.version>
+
+        <!-- core 模块中间件与工具 -->
+        <hutool.version>5.8.48</hutool.version>
+        <redisson.version>4.8.0</redisson.version>
+        <druid-spring.version>1.2.28</druid-spring.version>
+        <fastjson.version>2.0.66</fastjson.version>
+        <jwt.version>0.13.0</jwt.version>
+        <ttl.version>2.14.5</ttl.version>
+        <logstash.version>9.0</logstash.version>
+        <skywalking.version>9.5.0</skywalking.version>
+        <jsqlparser.version>5.3</jsqlparser.version>
+        <poi.version>6.0.0</poi.version>
+
+        <!-- core 与业务共享依赖 -->
+        <javax.mail.version>1.6.2</javax.mail.version>
+
+        <!-- 通信集成（itxinfei-core-asterisk） -->
+        <asterisk.version>4.23.0</asterisk.version>
+        <websocket.version>1.5.4</websocket.version>
+
+        <!-- BOM 自身构建插件 -->
+        <flatten-maven-plugin.version>1.6.0</flatten-maven-plugin.version>
+        <maven-central-publishing.version>0.10.0</maven-central-publishing.version>
+    
     </properties>
 
     <modules>
@@ -64,12 +108,333 @@
 
     <dependencyManagement>
         <dependencies>
+
+            <!-- ==================== 基础框架 BOM ==================== -->
+
+            <!-- Jackson 2：Boot 4 起只管理 Jackson 3（tools.jackson），jpower 序列化层绑定 Jackson 2，
+                 必须放在 Boot BOM 之前显式锁版本（与 xfhj 主工程同一版本） -->
             <dependency>
-                <groupId>com.itxinfei</groupId>
-                <artifactId>itxinfei-core-dependencies</artifactId>
-                <version>${com.itxinfei.version}</version>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>2.21.8</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+
+            <!-- Spring Boot -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Spring Cloud -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Seata：SAA BOM 默认 2.5.0，与服务端 2.6.0 不一致；声明在 SAA import 之前才会优先命中 -->
+            <dependency>
+                <groupId>org.apache.seata</groupId>
+                <artifactId>seata-spring-boot-starter</artifactId>
+                <version>${seata.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.seata</groupId>
+                <artifactId>seata-all</artifactId>
+                <version>${seata.version}</version>
+            </dependency>
+
+            <!-- Spring Cloud Alibaba -->
+            <dependency>
+                <groupId>com.alibaba.cloud</groupId>
+                <artifactId>spring-cloud-alibaba-dependencies</artifactId>
+                <version>${spring-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Spring AI -->
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Spring AI Alibaba -->
+            <dependency>
+                <groupId>com.alibaba.cloud.ai</groupId>
+                <artifactId>spring-ai-alibaba-bom</artifactId>
+                <version>${spring-ai-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Spring AI Alibaba Extensions -->
+            <dependency>
+                <groupId>com.alibaba.cloud.ai</groupId>
+                <artifactId>spring-ai-alibaba-extensions-bom</artifactId>
+                <version>${spring-ai-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Knife4j -->
+            <dependency>
+                <groupId>com.github.xiaoymin</groupId>
+                <artifactId>knife4j-dependencies</artifactId>
+                <version>${knife4j.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- MyBatis-Flex -->
+            <dependency>
+                <groupId>com.mybatis-flex</groupId>
+                <artifactId>mybatis-flex-dependencies</artifactId>
+                <version>${mybatis-flex.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!-- Boot 4 配套 starter（1.11.6+ 官方提供，替代 spring-boot3-starter） -->
+            <dependency>
+                <groupId>com.mybatis-flex</groupId>
+                <artifactId>mybatis-flex-spring-boot4-starter</artifactId>
+                <version>${mybatis-flex.version}</version>
+            </dependency>
+
+            <!-- ==================== 版本锁定（解决 BOM 间冲突） ==================== -->
+
+            <!-- 统一 swagger 版本（3.x），防止 knife4j 传递的 2.x 版本与 springdoc 3 冲突 -->
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations</artifactId>
+                <version>${swagger.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-models</artifactId>
+                <version>${swagger.version}</version>
+            </dependency>
+
+            <!-- hutool - 显式声明版本以覆盖 BOM 中的旧版本 -->
+            <dependency>
+                <groupId>cn.hutool</groupId>
+                <artifactId>hutool-all</artifactId>
+                <version>${hutool.version}</version>
+            </dependency>
+
+            <!-- Redisson -->
+            <dependency>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson-spring-boot-starter</artifactId>
+                <version>${redisson.version}</version>
+            </dependency>
+            <!-- redisson 4.x 起 spring-cache 拆分为独立模块且 starter 中为 optional -->
+            <dependency>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson-spring-cache</artifactId>
+                <version>${redisson.version}</version>
+            </dependency>
+
+            <!-- Druid（Boot 4 配套官方 spring-boot4-starter） -->
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>druid-spring-boot-4-starter</artifactId>
+                <version>${druid-spring.version}</version>
+            </dependency>
+
+            <!-- FastJSON2 -->
+            <dependency>
+                <groupId>com.alibaba.fastjson2</groupId>
+                <artifactId>fastjson2-extension</artifactId>
+                <version>${fastjson.version}</version>
+            </dependency>
+
+            <!-- JWT -->
+            <dependency>
+                <groupId>io.jsonwebtoken</groupId>
+                <artifactId>jjwt-api</artifactId>
+                <version>${jwt.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.jsonwebtoken</groupId>
+                <artifactId>jjwt-impl</artifactId>
+                <version>${jwt.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.jsonwebtoken</groupId>
+                <artifactId>jjwt-jackson</artifactId>
+                <version>${jwt.version}</version>
+            </dependency>
+
+            <!-- TTL -->
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>transmittable-thread-local</artifactId>
+                <version>${ttl.version}</version>
+            </dependency>
+
+            <!-- Logstash -->
+            <dependency>
+                <groupId>net.logstash.logback</groupId>
+                <artifactId>logstash-logback-encoder</artifactId>
+                <version>${logstash.version}</version>
+            </dependency>
+
+            <!-- SkyWalking -->
+            <dependency>
+                <groupId>org.apache.skywalking</groupId>
+                <artifactId>apm-toolkit-logback-1.x</artifactId>
+                <version>${skywalking.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.skywalking</groupId>
+                <artifactId>apm-toolkit-trace</artifactId>
+                <version>${skywalking.version}</version>
+            </dependency>
+
+            <!-- JSqlParser -->
+            <dependency>
+                <groupId>com.github.jsqlparser</groupId>
+                <artifactId>jsqlparser</artifactId>
+                <version>${jsqlparser.version}</version>
+            </dependency>
+
+            <!-- Google Auto Service -->
+            <dependency>
+                <groupId>com.google.auto.service</groupId>
+                <artifactId>auto-service</artifactId>
+                <version>${auto.service.version}</version>
+            </dependency>
+
+            <!-- Apache POI -->
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi</artifactId>
+                <version>${poi.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi-ooxml</artifactId>
+                <version>${poi.version}</version>
+            </dependency>
+
+            <!-- JavaMail（core 与业务共享） -->
+            <dependency>
+                <groupId>com.sun.mail</groupId>
+                <artifactId>javax.mail</artifactId>
+                <version>${javax.mail.version}</version>
+            </dependency>
+
+            <!-- Springdoc OpenAPI -->
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
+
+            <!-- Swagger Core（3.x 起合并为单一 artifact，不再有 jakarta 变体） -->
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-core</artifactId>
+                <version>${swagger.version}</version>
+            </dependency>
+
+            <!-- Asterisk PBX -->
+            <dependency>
+                <groupId>org.apache.camel.springboot</groupId>
+                <artifactId>camel-asterisk-starter</artifactId>
+                <version>${asterisk.version}</version>
+            </dependency>
+
+            <!-- Java-WebSocket -->
+            <dependency>
+                <groupId>org.java-websocket</groupId>
+                <artifactId>Java-WebSocket</artifactId>
+                <version>${websocket.version}</version>
+            </dependency>
+
+            <!-- ==================== Itxinfei Core 模块 ==================== -->
+
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-util</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-deploy</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-boot</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-dbs</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-redis</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-auth</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-feign</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-nacos</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-swagger</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-log</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-exception</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-seata</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-ai</artifactId>
+                <version>${com.itxinfei.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.itxinfei</groupId>
+                <artifactId>itxinfei-core-asterisk</artifactId>
+                <version>${com.itxinfei.version}</version>
             </dependency>
 
         </dependencies>

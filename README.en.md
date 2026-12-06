@@ -4,6 +4,8 @@
 
 <h1 align="center">Microservice Rapid Development Platform</h1>
 
+<p align="center">[中文](README.md) · English</p>
+
 <p align="center">
   Spring Cloud 2025.1.5 + Spring Boot 4.0.10 + JDK 25<br>
   Unified gateway authentication, XSS filtering and Seata distributed transactions. Multiple business systems can be developed in parallel, with concise code and thorough comments — a solid scaffold for backend services.

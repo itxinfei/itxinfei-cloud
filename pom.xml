@@ -4,6 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.0.10</version>
+        <relativePath/>
+    </parent>
+
     <groupId>com.itxinfei</groupId>
     <artifactId>itxinfei</artifactId>
     <version>3.0.7-xfhj-boot4</version>
@@ -111,8 +118,11 @@
 
             <!-- ==================== 基础框架 BOM ==================== -->
 
-            <!-- Jackson 2：Boot 4 起只管理 Jackson 3（tools.jackson），Itxinfei 序列化层绑定 Jackson 2，
-                 必须放在 Boot BOM 之前显式锁版本（与 xfhj 主工程同一版本） -->
+            <!-- Jackson 2：Boot 4 起只管理 Jackson 3（tools.jackson），Itxinfei 序列化层绑定 Jackson 2。
+                 本 POM 的 dependencyManagement 优先级高于 parent 继承来的依赖管理，此处显式锁 2.21.8
+                 即可覆盖 Boot 4.0.10 自带的管理（与 xfhj 主工程同一版本）。
+                 注：Boot 依赖管理由 <parent> spring-boot-starter-parent:4.0.10 提供，
+                 按仓库规范 §0.2 不再重复 import spring-boot-dependencies。 -->
             <dependency>
                 <groupId>com.fasterxml.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
@@ -121,13 +131,19 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- Spring Boot -->
+            <!-- log4j2：Spring Cloud 2025.1.5 的 BOM 把 log4j 压到 2.25.1，而 Boot 4.0.10 自带 2.25.5（含安全修复）。
+                 改为继承 parent 后，parent 的依赖管理优先级低于本 POM 与后续 import 的 BOM，
+                 SCA BOM 会把 log4j 拉回 2.25.1。此处显式锁定（早于下面的 SCA import 声明，按"先声明先赢"生效），
+                 与 xfhj 主工程同一处理口径。effective-pom 比对证据见本次提交说明。 -->
             <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-dependencies</artifactId>
-                <version>${spring-boot.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-core</artifactId>
+                <version>${log4j2.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-slf4j2-impl</artifactId>
+                <version>${log4j2.version}</version>
             </dependency>
 
             <!-- Spring Cloud -->

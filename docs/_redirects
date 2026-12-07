@@ -1,5 +1,10 @@
-# 旧路径兼容：历史上站点挂在 /itxinfei-cloud/ 前缀下，统一去掉前缀映射到根目录
-/itxinfei-cloud/* /:splat 200
+# 站点路径规则（Cloudflare Pages）
+#
+# 顺序敏感：_redirects 逐行匹配，首条命中即生效，具体规则必须在前。
 
-# SPA 兜底：未匹配路径回落到官网首页
-/* /index.html 200
+# 1) 无尾斜杠 → 补 301（Cloudflare 不会给目录自动补斜杠，/itxinfei-cloud 会 404）
+/itxinfei-cloud        /itxinfei-cloud/        301
+
+# 2) 前缀映射回根目录
+/itxinfei-cloud/       /            200
+/itxinfei-cloud/*      /:splat       200

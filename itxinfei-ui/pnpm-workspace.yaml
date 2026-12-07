@@ -32,7 +32,7 @@ minimumReleaseAge: 0
 overrides:
   '@ast-grep/napi': 'catalog:'
   '@ctrl/tinycolor': 'catalog:'
-  '@vue/compiler-sfc': 3.5.41
+  '@vue/compiler-sfc': 3.5.46
   clsx: 'catalog:'
   pinia: 'catalog:'
   prosemirror-view: ^1.42.6
@@ -94,7 +94,7 @@ catalog:
   '@vite-pwa/vitepress': ^1.1.0
   '@vitejs/plugin-vue': ^6.0.10
   '@vitejs/plugin-vue-jsx': ^5.1.6
-  '@vue/shared': ^3.5.44
+  '@vue/shared': ^3.5.46
   '@vue/test-utils': ^2.5.1
   '@vueuse/core': ^15.0.0
   '@vueuse/integrations': ^15.0.0
@@ -199,7 +199,7 @@ catalog:
   vitepress: ^2.0.0-alpha.18
   vitepress-plugin-group-icons: ^1.7.5
   vitest: ^4.1.11
-  vue: 3.5.41
+  vue: 3.5.46
   vue-eslint-parser: ^10.4.1
   vue-i18n: ^11.4.10
   vue-json-pretty: ^2.6.0

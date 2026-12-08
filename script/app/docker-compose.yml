@@ -1,6 +1,6 @@
 services:
   nginx:
-    image: nginx:stable-alpine-perl
+    image: nginx:1.30.8-alpine-perl
     hostname: "itxinfei-nginx"
     environment:
       - TZ=Asia/Shanghai
@@ -55,7 +55,7 @@ services:
       - itxinfei_net
 
   nacos:
-    image: "nacos/nacos-server:v3.0.7"
+    image: "nacos/nacos-server:v3.3.1"
     hostname: "nacos-standalone"
     privileged: true
     environment:
@@ -97,7 +97,7 @@ services:
         ipv4_address: 172.16.238.51
 
   seata:
-    image: apache/seata-server:2.5.0.jdk17
+    image: apache/seata-server:2.6.0
     privileged: true
     hostname: seata-server
     ports:

@@ -33,7 +33,8 @@ html = html.replace('</head>', tags + '</head>');
 // 演示站首屏门禁：构建会重建 index.html，这里保证公众号口令门禁始终存在（幂等）
 const GATE_TAG = '<script src="../assets/gate/demo-gate.js" data-demo-project="itxinfei-cloud"'
   + ' data-demo-title="心飞云" data-demo-code="itxinfei"'
-  + ' data-demo-qrcode="../assets/gate/qrcode.jpg" data-demo-mp-name="心飞为你飞"></script>';
+  + ' data-demo-qrcode="../assets/gate/qrcode.jpg" data-demo-mp-name="心飞为你飞"'
+  + ' data-demo-scaffold="1"></script>';
 if (!html.includes('assets/gate/demo-gate.js')) {
   html = html.replace('</head>', GATE_TAG + '</head>');
   console.log('已补公众号口令门禁脚本');

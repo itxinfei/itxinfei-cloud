@@ -1,9 +1,16 @@
+# ELK 栈（Es/LK）— 开发环境单节点
+# 版本口径：部署手册-中间件与数据.md §2
+#   elasticsearch 9.5.7 / kibana 9.5.7（必须同版本）/ logstash 9.5.7 / filebeat 9.5.7
+# 用法：docker compose -f script/elk/docker-compose.yml up -d
+# 说明：ES 9 已移除 discovery.type=single-node，改用 cluster.initial_master_nodes 强制单节点；
+#       ES 9 默认开启安全层，开发环境显式 xpack.security.enabled=false。
+
 services:
 
   elasticsearch:
     container_name: elasticsearch
     hostname: elasticsearch
-    image: elasticsearch:7.5.0
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
     privileged: true
     restart: always
     ports:
@@ -15,10 +22,13 @@ services:
       retries: 3
       start_period: 40s
     environment:
-      - discovery.type=single-node
+      # ES 9 已废弃 discovery.type=single-node；改用 initial_master_nodes 强制单节点模式
+      - cluster.initial_master_nodes=["elasticsearch"]
+      # ES 9 默认开启安全层；开发环境关闭，上生产再显式开 TLS + 账号
+      - xpack.security.enabled=false
       - bootstrap.memory_lock=true
       - TZ=Asia/Shanghai
-      - "ES_JAVA_OPTS=-Xms3g -Xmx3g"
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
     ulimits:
       memlock:
         soft: -1
@@ -30,7 +40,7 @@ services:
   kibana:
     container_name: kibana
     hostname: kibana
-    image: kibana:7.5.0
+    image: docker.elastic.co/kibana/kibana:9.5.7
     depends_on:
       - elasticsearch
     links:
@@ -40,13 +50,16 @@ services:
     ports:
       - 90:5601
     restart: always
-    networks: 
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      TZ: Asia/Shanghai
+    networks:
       - elk_net
 
   logstash:
     container_name: logstash
     hostname: logstash
-    image: logstash:7.5.0
+    image: docker.elastic.co/logstash/logstash:9.5.7
     volumes:
       - /docker/elk/logstash/config/logstash.conf:/usr/share/logstash/conf/logstash.conf
       - /docker/elk/logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml
@@ -64,7 +77,7 @@ services:
   filebeat:
     container_name: filebeat
     hostname: filebeat
-    image: elastic/filebeat:7.5.0
+    image: docker.elastic.co/beats/filebeat:9.5.7
     restart: always
     user: root
     volumes:

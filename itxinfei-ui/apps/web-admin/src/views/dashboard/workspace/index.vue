@@ -51,8 +51,8 @@ const projectItems: WorkbenchProjectItem[] = [
     date: '2026-12-03',
     group: '业务系统',
     icon: 'lucide:shopping-bag',
-    title: '品优购',
-    url: 'https://gitee.com/itxinfei/pinyougou-parent',
+    title: '心飞',
+    url: 'https://gitee.com/itxinfei/itxinfei-parent',
   },
   {
     color: '#bf0c2c',

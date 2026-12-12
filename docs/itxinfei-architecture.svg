@@ -4,7 +4,7 @@
   <!-- 顶部标识 -->
   <g>
     <text x="48" y="72" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="15" fill="#EFB74C" letter-spacing="3">XINFEI</text>
-    <text x="140" y="72" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="15" fill="#6B7280">BOOT 4 · 3.0.7-xfhj-boot4</text>
+    <text x="140" y="72" font-family="Segoe UI, Microsoft YaHei, sans-serif" font-size="15" fill="#6B7280">BOOT 4 · 3.0.7-boot4</text>
     <line x1="48" y1="92" x2="1152" y2="92" stroke="#2A2F38" stroke-width="1"/>
   </g>
 

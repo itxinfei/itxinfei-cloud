@@ -13,7 +13,7 @@
 
     <groupId>com.itxinfei</groupId>
     <artifactId>itxinfei</artifactId>
-    <version>3.0.7-xfhj-boot4</version>
+    <version>3.0.7-boot4</version>
     <packaging>pom</packaging>
 
     <name>Itxinfei</name>
@@ -26,7 +26,7 @@
         <java.version>25</java.version>
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
-        <com.itxinfei.version>3.0.7-xfhj-boot4</com.itxinfei.version>
+        <com.itxinfei.version>3.0.7-boot4</com.itxinfei.version>
 
         <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
         <maven-resources.version>3.4.0</maven-resources.version>

@@ -9,7 +9,7 @@
     <parent>
         <groupId>com.itxinfei</groupId>
         <artifactId>itxinfei</artifactId>
-        <version>3.0.7-xfhj-boot4</version>
+        <version>3.0.7-boot4</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 

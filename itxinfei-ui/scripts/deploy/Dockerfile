@@ -1,4 +1,4 @@
-FROM node:22-slim AS builder
+FROM node:24.16.0-slim AS builder
 
 # --max-old-space-size
 ENV PNPM_HOME="/pnpm"
@@ -20,7 +20,7 @@ RUN pnpm run build --filter=\!./docs
 
 RUN echo "Builder Success 🎉"
 
-FROM nginx:stable-alpine AS production
+FROM nginx:1.30.8-alpine AS production
 
 # 配置 nginx
 RUN echo "types { application/javascript js mjs; }" > /etc/nginx/conf.d/mjs.conf \

@@ -10,7 +10,7 @@ spring:
       - optional:nacos:itxinfei-doc-dev.yml
   cloud:
     nacos:
-      server-addr: 127.0.0.1:8848
+      server-addr: 192.168.20.88:8848
       username: nacos
       password: nacos
       config:
@@ -23,17 +23,17 @@ knife4j:
     enable: true
     routes:
       - name: 日志模块
-        uri: localhost:9000
+        uri: 192.168.20.88:9000
         location: /itxinfei-log/v3/api-docs
       - name: 系统管理
-        uri: localhost:9000
+        uri: 192.168.20.88:9000
         location: /itxinfei-system/v3/api-docs
       - name: 授权模块
-        uri: localhost:9000
+        uri: 192.168.20.88:9000
         location: /itxinfei-auth/v3/api-docs
       - name: 用户模块
-        uri: localhost:9000
+        uri: 192.168.20.88:9000
         location: /itxinfei-user/v3/api-docs
       - name: 文件模块
-        uri: localhost:9000
+        uri: 192.168.20.88:9000
         location: /itxinfei-file/v3/api-docs

@@ -43,7 +43,7 @@ const projectItems: WorkbenchProjectItem[] = [
     group: '业务系统',
     icon: 'lucide:truck',
     title: '心飞物流',
-    url: 'https://gitee.com/itxinfei/xfwl',
+    url: 'https://gitee.com/itxinfei/itxinfei-logistics',
   },
   {
     color: '#e18525',
@@ -52,7 +52,7 @@ const projectItems: WorkbenchProjectItem[] = [
     group: '业务系统',
     icon: 'lucide:shopping-bag',
     title: '心飞',
-    url: 'https://gitee.com/itxinfei/itxinfei-parent',
+    url: 'https://gitee.com/itxinfei',
   },
   {
     color: '#bf0c2c',
@@ -61,7 +61,7 @@ const projectItems: WorkbenchProjectItem[] = [
     group: '业务系统',
     icon: 'lucide:house',
     title: '心飞家政',
-    url: 'https://gitee.com/itxinfei/xfjz',
+    url: 'https://gitee.com/itxinfei/itxinfei-housekeeping',
   },
 ];
 

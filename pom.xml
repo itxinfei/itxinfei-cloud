@@ -31,7 +31,6 @@
         <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
         <maven-resources.version>3.4.0</maven-resources.version>
         <jib-maven-plugin.version>3.5.1</jib-maven-plugin.version>
-        <spring-boot.version>4.0.10</spring-boot.version>
         <mybatis-flex.version>1.11.8</mybatis-flex.version>
         <auto.service.version>1.1.1</auto.service.version>
 
@@ -463,7 +462,6 @@
                 <plugin>
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
-                    <version>${spring-boot.version}</version>
                     <configuration>
                         <classifier>exec</classifier>
                         <!--生成可执行jar的名称-->
@@ -604,7 +602,6 @@
                         <path>
                             <groupId>org.springframework.boot</groupId>
                             <artifactId>spring-boot-configuration-processor</artifactId>
-                            <version>${spring-boot.version}</version>
                         </path>
                     </annotationProcessorPaths>
                     <debug>false</debug>

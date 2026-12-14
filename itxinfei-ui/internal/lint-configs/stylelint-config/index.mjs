@@ -71,6 +71,16 @@ export default {
         ],
       },
     ],
+    'at-rule-prelude-no-invalid': [
+      true,
+      // Tailwind v4 的 @apply 前导是任意 utility class，stylelint 18 无法释义，属规则不兼容而非代码违规
+      { ignoreAtRules: ['apply'] },
+    ],
+    'declaration-property-value-no-unknown': [
+      true,
+      // accent-color 接 color-mix() 的 HSL 结果色（212 100% 45%），stylelint 18 解析不了，属已知误报
+      { ignoreProperties: ['accent-color'] },
+    ],
     'font-family-no-missing-generic-family-keyword': null,
     'function-no-unknown': null,
     'import-notation': null,

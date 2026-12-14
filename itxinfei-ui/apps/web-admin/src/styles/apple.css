@@ -13,6 +13,7 @@
     'Helvetica Neue', arial, sans-serif;
   --app-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --app-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+
   /* 焦点环跟随品牌色，而不是近黑 */
   --ring: 212 100% 45%;
 }
@@ -48,42 +49,39 @@ button:not(:disabled):active,
 
 /* 顶栏做成半透明材质，内容从下方滚过，而不是一条实心色带 */
 header.bg-header {
-  background-color: rgba(255, 255, 255, 0.72);
+  background-color: rgb(255 255 255 / 72%);
   backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 
 /* 侧栏比顶栏重一点，层次靠材质差而不是描边 */
 aside.bg-sidebar {
-  background-color: hsl(var(--sidebar) / 0.86);
+  background-color: hsl(var(--sidebar) / 86%);
   backdrop-filter: saturate(160%) blur(16px);
-  -webkit-backdrop-filter: saturate(160%) blur(16px);
 }
 
 /* 卡片：轻投影托住边界，不做重阴影 */
 .bg-card.rounded-xl {
   box-shadow:
-    0 1px 2px hsl(var(--foreground) / 0.04),
-    0 8px 24px hsl(var(--foreground) / 0.04);
+    0 1px 2px hsl(var(--foreground) / 4%),
+    0 8px 24px hsl(var(--foreground) / 4%);
 }
 
 /* 登录页左侧底图：收掉大面积彩色渐变，只留极淡的品牌蓝过渡 */
 .login-background {
   background-image: linear-gradient(
     160deg,
-    hsl(0 0% 0% / 0.02) 34%,
-    hsl(var(--primary) / 0.1) 50%,
-    hsl(0 0% 0% / 0.02) 66%
+    hsl(0deg 0% 0% / 2%) 34%,
+    hsl(var(--primary) / 10%) 50%,
+    hsl(0deg 0% 0% / 2%) 66%
   );
 }
 
 /* 登录页右上控件组：灰底胶囊换成半透明材质 */
 .rounded-3xl.bg-accent {
-  border: 1px solid hsl(var(--foreground) / 0.06);
-  background-color: hsl(var(--header) / 0.72);
-  box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04);
+  background-color: hsl(var(--header) / 72%);
+  border: 1px solid hsl(var(--foreground) / 6%);
+  box-shadow: 0 1px 2px hsl(var(--foreground) / 4%);
   backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 
 /* 登录表单：输入与主按钮抬到 46/44，圆角 10，贴近系统控件手感 */
@@ -95,13 +93,13 @@ form .el-input__wrapper {
 }
 
 form .el-input__wrapper:hover {
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 0.35);
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / 35%);
 }
 
 form .el-input__wrapper.is-focus {
   box-shadow:
     inset 0 0 0 1px hsl(var(--primary)),
-    0 0 0 3px hsl(var(--primary) / 0.1);
+    0 0 0 3px hsl(var(--primary) / 10%);
 }
 
 form button {
@@ -114,7 +112,7 @@ form button {
 
 /* 侧栏选中与悬停：品牌色淡底，不用灰块 */
 aside .bg-accent {
-  background-color: hsl(var(--primary) / 0.1);
+  background-color: hsl(var(--primary) / 10%);
 }
 
 /* 侧栏菜单图标：展开与折叠共用同一尺寸，折叠后图标不会被缩小 */
@@ -136,14 +134,14 @@ aside .bg-accent {
 
 /* 焦点环：可见但不刺眼，保留键盘可达性 */
 :focus-visible {
-  outline: 2px solid hsl(var(--ring) / 0.55);
+  outline: 2px solid hsl(var(--ring) / 55%);
   outline-offset: 2px;
 }
 
 /* 细滚动条，静止时几乎不可见 */
 * {
+  scrollbar-color: hsl(var(--foreground) / 16%) transparent;
   scrollbar-width: thin;
-  scrollbar-color: hsl(var(--foreground) / 0.16) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -152,12 +150,12 @@ aside .bg-accent {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--foreground) / 0.16);
+  background: hsl(var(--foreground) / 16%);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--foreground) / 0.26);
+  background: hsl(var(--foreground) / 26%);
 }
 
 ::-webkit-scrollbar-track {
@@ -169,10 +167,10 @@ aside .bg-accent {
   *,
   *::before,
   *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 
   button:not(:disabled):active,
@@ -187,6 +185,5 @@ aside .bg-accent {
   aside.bg-sidebar {
     background-color: hsl(var(--header));
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }

@@ -64,3 +64,6 @@ datalog
 
 # JPower uses a local pnpm lockfile.
 pnpm-lock.yaml
+
+# 本地环境变量（env 规范化：.env 不入库，模板见 .env.example）
+.env

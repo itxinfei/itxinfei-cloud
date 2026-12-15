@@ -16,3 +16,39 @@ spring:
       config:
         import-check:
           enabled: false   # 默认为 false，设为 true 后，缺失的配置会导致启动失败
+  # 仅使用 FreeMarker 库渲染代码模板，关闭 MVC 视图自动配置，避免注册视图解析器
+  freemarker:
+    enabled: false
+
+# 代码生成器（itxinfei-gen），生产环境建议在 Nacos 中把 enabled 设为 false 或移除依赖
+itxinfei:
+  gen:
+    enabled: true
+    author: itxinfei
+    input-suffix: BO
+    default-client-code: admin
+    default-parent-menu-code: SYSTEM
+    max-preview-files: 40
+    excluded-table-prefixes:
+      - tb_core_
+      - tb_log_
+      - tb_resource_
+      - tb_ai_
+    excluded-tables:
+      - undo_log
+    allowed-modules:
+      - name: system
+        package-name: com.itxinfei.system
+        api-prefix-env: VITE_SYSTEM_PREFIX_URL
+        api-base: /core
+        view-dir: system
+      - name: user
+        package-name: com.itxinfei.user
+        api-prefix-env: VITE_USER_PREFIX_URL
+        api-base: /core
+        view-dir: system
+      - name: resource
+        package-name: com.itxinfei.resource
+        api-prefix-env: VITE_RESOURCE_PREFIX_URL
+        api-base: /resource
+        view-dir: resource

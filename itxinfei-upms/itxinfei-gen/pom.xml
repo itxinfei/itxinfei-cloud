@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>itxinfei-upms</artifactId>
+        <groupId>com.itxinfei</groupId>
+        <version>3.0.7-boot4</version>
+    </parent>
+
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>itxinfei-gen</artifactId>
+    <packaging>jar</packaging>
+
+    <description>
+        代码生成器（jar）：直读 information_schema，使用 FreeMarker 生成后端 CRUD、菜单权限 SQL 与前端页面。
+        由 itxinfei-system 依赖并随 system 服务部署，不新增端口与网关路由。
+    </description>
+
+    <dependencies>
+        <!-- 版本由 Spring Boot 4.0.10 BOM 管理（freemarker.version） -->
+        <dependency>
+            <groupId>org.freemarker</groupId>
+            <artifactId>freemarker</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- itxinfei-core-exception 对 core-feign 为 optional，测试需要补齐异常类型 -->
+        <dependency>
+            <groupId>com.itxinfei</groupId>
+            <artifactId>itxinfei-core-feign</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

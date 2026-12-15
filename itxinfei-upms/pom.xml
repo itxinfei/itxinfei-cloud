@@ -13,6 +13,7 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>itxinfei-gen</module>
         <module>itxinfei-system</module>
         <module>itxinfei-user</module>
         <module>itxinfei-resource</module>

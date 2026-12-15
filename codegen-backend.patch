@@ -1,0 +1,4657 @@
+diff --git a/itxinfei-upms/itxinfei-gen/pom.xml b/itxinfei-upms/itxinfei-gen/pom.xml
+new file mode 100644
+index 0000000..5e6580d
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/pom.xml
+@@ -0,0 +1,40 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<project xmlns="http://maven.apache.org/POM/4.0.0"
++         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
++         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
++    <parent>
++        <artifactId>itxinfei-upms</artifactId>
++        <groupId>com.itxinfei</groupId>
++        <version>3.0.7-boot4</version>
++    </parent>
++
++    <modelVersion>4.0.0</modelVersion>
++    <artifactId>itxinfei-gen</artifactId>
++    <packaging>jar</packaging>
++
++    <description>
++        代码生成器（jar）：直读 information_schema，使用 FreeMarker 生成后端 CRUD、菜单权限 SQL 与前端页面。
++        由 itxinfei-system 依赖并随 system 服务部署，不新增端口与网关路由。
++    </description>
++
++    <dependencies>
++        <!-- 版本由 Spring Boot 4.0.10 BOM 管理（freemarker.version） -->
++        <dependency>
++            <groupId>org.freemarker</groupId>
++            <artifactId>freemarker</artifactId>
++        </dependency>
++
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-starter-test</artifactId>
++            <scope>test</scope>
++        </dependency>
++
++        <!-- itxinfei-core-exception 对 core-feign 为 optional，测试需要补齐异常类型 -->
++        <dependency>
++            <groupId>com.itxinfei</groupId>
++            <artifactId>itxinfei-core-feign</artifactId>
++            <scope>test</scope>
++        </dependency>
++    </dependencies>
++</project>
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/config/GenConfiguration.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/config/GenConfiguration.java
+new file mode 100644
+index 0000000..bde93b8
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/config/GenConfiguration.java
+@@ -0,0 +1,34 @@
++package com.itxinfei.system.gen.config;
++
++import org.springframework.boot.context.properties.EnableConfigurationProperties;
++import org.springframework.context.annotation.Bean;
++import org.springframework.context.annotation.Configuration;
++
++/**
++ * 代码生成器配置
++ * <p>
++ * 使用独立的 FreeMarker Configuration 渲染代码模板，不复用 Spring MVC 的视图配置。
++ *
++ * @author itxinfei
++ */
++@Configuration(proxyBeanMethods = false)
++@EnableConfigurationProperties(GenProperties.class)
++public class GenConfiguration {
++
++    /**
++     * 代码模板渲染配置
++     **/
++    @Bean("genFreeMarkerConfiguration")
++    public freemarker.template.Configuration genFreeMarkerConfiguration() {
++        freemarker.template.Configuration configuration =
++                new freemarker.template.Configuration(freemarker.template.Configuration.VERSION_2_3_32);
++        configuration.setClassLoaderForTemplateLoading(getClass().getClassLoader(), "gen/templates");
++        configuration.setDefaultEncoding("UTF-8");
++        // 雪花 ID 为 19 位 Long，禁止千分位格式化
++        configuration.setNumberFormat("computer");
++        configuration.setTemplateExceptionHandler(freemarker.template.TemplateExceptionHandler.RETHROW_HANDLER);
++        configuration.setLogTemplateExceptions(false);
++        configuration.setWrapUncheckedExceptions(true);
++        return configuration;
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/config/GenProperties.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/config/GenProperties.java
+new file mode 100644
+index 0000000..22db2ae
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/config/GenProperties.java
+@@ -0,0 +1,108 @@
++package com.itxinfei.system.gen.config;
++
++import lombok.Data;
++import org.springframework.boot.context.properties.ConfigurationProperties;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * 代码生成器配置
++ *
++ * @author itxinfei
++ */
++@Data
++@ConfigurationProperties(prefix = "itxinfei.gen")
++public class GenProperties {
++
++    /**
++     * 是否启用代码生成器接口
++     **/
++    private boolean enabled = true;
++
++    /**
++     * 生成文件作者
++     **/
++    private String author = "itxinfei";
++
++    /**
++     * 入参对象后缀（BO/DTO）
++     **/
++    private String inputSuffix = "BO";
++
++    /**
++     * 默认客户端编码
++     **/
++    private String defaultClientCode = "admin";
++
++    /**
++     * 默认父菜单编码
++     **/
++    private String defaultParentMenuCode = "SYSTEM";
++
++    /**
++     * 预览文件数量上限
++     **/
++    private int maxPreviewFiles = 40;
++
++    /**
++     * 内部表前缀，默认从表清单中排除
++     **/
++    private List<String> excludedTablePrefixes = new ArrayList<>(List.of("tb_core_", "tb_log_", "tb_resource_", "tb_ai_"));
++
++    /**
++     * 需要排除的表
++     **/
++    private List<String> excludedTables = new ArrayList<>(List.of("undo_log"));
++
++    /**
++     * 允许生成的目标模块
++     **/
++    private List<Module> allowedModules = new ArrayList<>(List.of(
++            module("system", "com.itxinfei.system", "VITE_SYSTEM_PREFIX_URL", "/core", "system"),
++            module("user", "com.itxinfei.user", "VITE_USER_PREFIX_URL", "/core", "system"),
++            module("resource", "com.itxinfei.resource", "VITE_RESOURCE_PREFIX_URL", "/resource", "resource")
++    ));
++
++    private static Module module(String name, String packageName, String apiPrefixEnv, String apiBase, String viewDir) {
++        Module module = new Module();
++        module.setName(name);
++        module.setPackageName(packageName);
++        module.setApiPrefixEnv(apiPrefixEnv);
++        module.setApiBase(apiBase);
++        module.setViewDir(viewDir);
++        return module;
++    }
++
++    /**
++     * 目标模块
++     **/
++    @Data
++    public static class Module {
++
++        /**
++         * 模块名，同时用于 itxinfei-upms/itxinfei-{name} 目录
++         **/
++        private String name;
++
++        /**
++         * 基础包名
++         **/
++        private String packageName;
++
++        /**
++         * 前端 API 前缀环境变量名
++         **/
++        private String apiPrefixEnv;
++
++        /**
++         * 接口基础路径
++         **/
++        private String apiBase;
++
++        /**
++         * 前端视图目录
++         **/
++        private String viewDir;
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/controller/GenController.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/controller/GenController.java
+new file mode 100644
+index 0000000..791a869
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/controller/GenController.java
+@@ -0,0 +1,99 @@
++package com.itxinfei.system.gen.controller;
++
++import io.swagger.v3.oas.annotations.Operation;
++import io.swagger.v3.oas.annotations.Parameter;
++import io.swagger.v3.oas.annotations.tags.Tag;
++import jakarta.validation.constraints.NotBlank;
++import lombok.RequiredArgsConstructor;
++import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
++import org.springframework.http.HttpHeaders;
++import org.springframework.http.MediaType;
++import org.springframework.http.ResponseEntity;
++import org.springframework.validation.annotation.Validated;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.PathVariable;
++import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestBody;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
++import org.springframework.web.bind.annotation.RestController;
++import com.itxinfei.core.auth.annotation.Function;
++import com.itxinfei.core.auth.annotation.Menu;
++import com.itxinfei.core.boot.controller.BaseController;
++import com.itxinfei.core.util.rsp.R;
++import com.itxinfei.system.gen.pojo.GenConfigBO;
++import com.itxinfei.system.gen.service.GenService;
++import com.itxinfei.system.gen.vo.GenConfigVO;
++import com.itxinfei.system.gen.vo.GenPreviewVO;
++import com.itxinfei.system.gen.vo.GenTableVO;
++
++import java.util.List;
++
++/**
++ * 代码生成器
++ *
++ * @author itxinfei
++ */
++@Tag(name = "代码生成")
++@Validated
++@RestController
++@RequestMapping("/core/gen")
++@RequiredArgsConstructor
++@ConditionalOnProperty(prefix = "itxinfei.gen", name = "enabled", havingValue = "true", matchIfMissing = true)
++public class GenController extends BaseController {
++
++    private final GenService genService;
++
++    @Function(value = "代码生成配置", menus = {
++            @Menu(client = "admin", menuCode = "SYSTEM_GEN", code = "SYSTEM_GEN_CONFIG", type = Menu.TYPE.INTERFACE)
++    })
++    @Operation(summary = "生成器配置")
++    @GetMapping(value = "/config", produces = MediaType.APPLICATION_JSON_VALUE)
++    public R<GenConfigVO> config() {
++        return R.data(genService.getConfig());
++    }
++
++    @Function(value = "代码生成表清单", menus = {
++            @Menu(client = "admin", menuCode = "SYSTEM_GEN", code = "SYSTEM_GEN_TABLE", type = Menu.TYPE.INTERFACE)
++    })
++    @Operation(summary = "表清单")
++    @GetMapping(value = "/table/list", produces = MediaType.APPLICATION_JSON_VALUE)
++    public R<List<GenTableVO>> list(@Parameter(description = "表名关键字") @RequestParam(required = false) String tableName,
++                                    @Parameter(description = "表注释关键字") @RequestParam(required = false) String tableComment,
++                                    @Parameter(description = "是否包含内部表") @RequestParam(required = false, defaultValue = "false") Boolean includeInternal) {
++        return R.data(genService.listTables(tableName, tableComment, includeInternal));
++    }
++
++    @Function(value = "代码生成表详情", menus = {
++            @Menu(client = "admin", menuCode = "SYSTEM_GEN", code = "SYSTEM_GEN_TABLE_DETAIL", type = Menu.TYPE.INTERFACE)
++    })
++    @Operation(summary = "表元数据")
++    @GetMapping(value = "/table/{tableName}", produces = MediaType.APPLICATION_JSON_VALUE)
++    public R<GenTableVO> get(@Parameter(description = "表名", required = true)
++                             @NotBlank(message = "表名不可为空") @PathVariable("tableName") String tableName) {
++        return R.data(genService.getTable(tableName));
++    }
++
++    @Function(value = "代码生成预览", menus = {
++            @Menu(client = "admin", menuCode = "SYSTEM_GEN", code = "SYSTEM_GEN_PREVIEW", type = Menu.TYPE.BTN)
++    })
++    @Operation(summary = "在线预览")
++    @PostMapping(value = "/preview", produces = MediaType.APPLICATION_JSON_VALUE)
++    public R<GenPreviewVO> preview(@Validated @RequestBody GenConfigBO config) {
++        return R.data(genService.preview(config));
++    }
++
++    @Function(value = "代码生成下载", menus = {
++            @Menu(client = "admin", menuCode = "SYSTEM_GEN", code = "SYSTEM_GEN_DOWNLOAD", type = Menu.TYPE.BTN)
++    })
++    @Operation(summary = "下载 zip")
++    @PostMapping(value = "/download")
++    public ResponseEntity<byte[]> download(@Validated @RequestBody GenConfigBO config) {
++        byte[] zip = genService.download(config);
++        String fileName = config.getTableName().replaceAll("[^A-Za-z0-9_]", "_") + ".zip";
++        return ResponseEntity.ok()
++                .contentType(MediaType.parseMediaType("application/zip"))
++                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
++                .body(zip);
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/metadata/JavaTypeMapper.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/metadata/JavaTypeMapper.java
+new file mode 100644
+index 0000000..809db23
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/metadata/JavaTypeMapper.java
+@@ -0,0 +1,84 @@
++package com.itxinfei.system.gen.metadata;
++
++import java.util.Locale;
++
++/**
++ * 数据库类型到 Java/前端类型的映射
++ *
++ * @author itxinfei
++ */
++public final class JavaTypeMapper {
++
++    private JavaTypeMapper() {
++    }
++
++    /**
++     * 数据库类型转 Java 类型
++     **/
++    public static String javaType(String dataType, String columnType) {
++        String type = dataType == null ? "" : dataType.toLowerCase(Locale.ROOT);
++        String fullType = columnType == null ? "" : columnType.toLowerCase(Locale.ROOT);
++        return switch (type) {
++            case "bigint" -> "Long";
++            case "int", "integer", "mediumint", "smallint" -> "Integer";
++            case "tinyint" -> fullType.startsWith("tinyint(1)") ? "Boolean" : "Integer";
++            case "bit" -> fullType.startsWith("bit(1)") ? "Boolean" : "Integer";
++            case "decimal", "numeric" -> "BigDecimal";
++            case "float", "double" -> "Double";
++            case "datetime", "timestamp" -> "LocalDateTime";
++            case "date" -> "LocalDate";
++            case "time" -> "LocalTime";
++            case "blob", "tinyblob", "mediumblob", "longblob", "binary", "varbinary" -> "byte[]";
++            default -> "String";
++        };
++    }
++
++    /**
++     * Java 类型转 TypeScript 类型（Long 由后端序列化为字符串）
++     **/
++    public static String tsType(String javaType) {
++        return switch (javaType) {
++            case "Long" -> "string";
++            case "Integer", "Double", "BigDecimal" -> "number";
++            case "Boolean" -> "boolean";
++            case "byte[]" -> "string";
++            default -> "string";
++        };
++    }
++
++    /**
++     * 表单组件
++     **/
++    public static String formComponent(String dataType, String javaType) {
++        String type = dataType == null ? "" : dataType.toLowerCase(Locale.ROOT);
++        if ("byte[]".equals(javaType)) {
++            return null;
++        }
++        if ("text".equals(type) || "mediumtext".equals(type) || "longtext".equals(type)
++                || "tinytext".equals(type) || "json".equals(type)) {
++            return "Textarea";
++        }
++        return switch (javaType) {
++            case "Boolean" -> "Switch";
++            case "LocalDateTime", "LocalDate" -> "DatePicker";
++            case "LocalTime" -> "TimePicker";
++            case "Integer", "Long", "BigDecimal", "Double" -> "InputNumber";
++            default -> "Input";
++        };
++    }
++
++    /**
++     * 是否数值类型
++     **/
++    public static boolean isNumeric(String javaType) {
++        return "Integer".equals(javaType) || "Long".equals(javaType)
++                || "BigDecimal".equals(javaType) || "Double".equals(javaType);
++    }
++
++    /**
++     * 是否日期类型
++     **/
++    public static boolean isDate(String javaType) {
++        return "LocalDateTime".equals(javaType) || "LocalDate".equals(javaType) || "LocalTime".equals(javaType);
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/metadata/MetadataReader.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/metadata/MetadataReader.java
+new file mode 100644
+index 0000000..18d18f6
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/metadata/MetadataReader.java
+@@ -0,0 +1,283 @@
++package com.itxinfei.system.gen.metadata;
++
++import com.itxinfei.core.exception.enums.ItxinfeiError;
++import com.itxinfei.core.exception.throwable.ItxinfeiAssert;
++import com.itxinfei.system.gen.model.GenColumn;
++import com.itxinfei.system.gen.model.GenTable;
++import com.itxinfei.system.gen.util.NameUtils;
++import lombok.RequiredArgsConstructor;
++import org.springframework.stereotype.Component;
++
++import javax.sql.DataSource;
++import java.sql.Connection;
++import java.sql.PreparedStatement;
++import java.sql.ResultSet;
++import java.sql.SQLException;
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.Set;
++
++/**
++ * 只读元数据读取：直接查询 information_schema，不经过 MyBatis 拦截器。
++ *
++ * @author itxinfei
++ */
++@Component
++@RequiredArgsConstructor
++public class MetadataReader {
++
++    private static final Set<String> AUDIT_COLUMNS = Set.of(
++            "id", "create_user", "create_time", "update_user", "update_time", "delete_time", "create_org", "tenant_code");
++
++    private static final List<String> ENABLE_COLUMN_NAMES = List.of("status", "is_stop", "is_enable");
++
++    private static final String TABLE_NAME_PATTERN = "[A-Za-z0-9_]{1,64}";
++
++    private final DataSource dataSource;
++
++    /**
++     * 查询表清单
++     *
++     * @param tableName    表名关键字
++     * @param tableComment 注释关键字
++     * @return 表清单
++     **/
++    public List<GenTable> listTables(String tableName, String tableComment) {
++        StringBuilder sql = new StringBuilder("""
++                SELECT TABLE_NAME, TABLE_COMMENT
++                FROM information_schema.TABLES
++                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'
++                """);
++        List<String> params = new ArrayList<>();
++        if (tableName != null && !tableName.isBlank()) {
++            sql.append(" AND TABLE_NAME LIKE CONCAT('%', ?, '%')");
++            params.add(tableName.trim());
++        }
++        if (tableComment != null && !tableComment.isBlank()) {
++            sql.append(" AND TABLE_COMMENT LIKE CONCAT('%', ?, '%')");
++            params.add(tableComment.trim());
++        }
++        sql.append(" ORDER BY TABLE_NAME");
++
++        List<GenTable> tables = new ArrayList<>();
++        try (Connection connection = dataSource.getConnection();
++             PreparedStatement statement = connection.prepareStatement(sql.toString())) {
++            for (int i = 0; i < params.size(); i++) {
++                statement.setString(i + 1, params.get(i));
++            }
++            try (ResultSet resultSet = statement.executeQuery()) {
++                while (resultSet.next()) {
++                    GenTable table = new GenTable();
++                    table.setTableName(resultSet.getString("TABLE_NAME"));
++                    table.setTableComment(defaultComment(resultSet.getString("TABLE_COMMENT"), table.getTableName()));
++                    table.setClassName(NameUtils.toClassName(table.getTableName()));
++                    table.setEntityVar(NameUtils.toEntityVar(table.getClassName()));
++                    table.setMenuName(table.getTableComment());
++                    table.setMenuCode(NameUtils.toUpperSnake(table.getTableName()));
++                    tables.add(table);
++                }
++            }
++        } catch (SQLException e) {
++            ItxinfeiAssert.createException(ItxinfeiError.Unknown, e.getMessage());
++        }
++        return tables;
++    }
++
++    /**
++     * 读取单表元数据
++     *
++     * @param tableName 表名
++     * @return 表元数据
++     **/
++    public GenTable readTable(String tableName) {
++        ItxinfeiAssert.notEmpty(tableName, ItxinfeiError.Arg, "表名不可为空");
++        ItxinfeiAssert.isTrue(tableName.matches(TABLE_NAME_PATTERN), ItxinfeiError.Arg,
++                "表名[" + tableName + "]不合法，只允许字母、数字与下划线");
++
++        GenTable table = new GenTable();
++        table.setTableName(tableName);
++
++        try (Connection connection = dataSource.getConnection()) {
++            readTableInfo(connection, table);
++            List<GenColumn> columns = readColumns(connection, tableName);
++            ItxinfeiAssert.notEmpty(columns, ItxinfeiError.NotFind, "表[" + tableName + "]没有可读取的字段");
++            markUniqueColumn(connection, tableName, columns);
++
++            table.setColumns(columns);
++            table.setTableComment(defaultComment(table.getTableComment(), tableName));
++            table.setClassName(NameUtils.toClassName(tableName));
++            table.setEntityVar(NameUtils.toEntityVar(table.getClassName()));
++            table.setMenuName(table.getTableComment());
++            table.setMenuCode(NameUtils.toUpperSnake(tableName));
++            table.setTenant(columns.stream().anyMatch(GenColumn::isTenantColumn));
++            table.setEnableColumn(resolveEnableColumn(columns));
++            validatePrimaryKey(table);
++        } catch (SQLException e) {
++            ItxinfeiAssert.createException(ItxinfeiError.Unknown, e.getMessage());
++        }
++        return table;
++    }
++
++    /**
++     * 菜单编码是否已存在
++     **/
++    public boolean functionExists(String code) {
++        return countBySql("SELECT COUNT(1) FROM tb_core_function WHERE code = ? AND delete_time = 0", code) > 0;
++    }
++
++    /**
++     * 父菜单是否已挂载到顶级菜单
++     **/
++    public boolean functionMounted(String code) {
++        String sql = """
++                SELECT COUNT(1)
++                FROM tb_core_function_menu fm
++                JOIN tb_core_function f ON f.id = fm.function_id
++                WHERE f.code = ? AND f.delete_time = 0 AND fm.delete_time = 0
++                """;
++        return countBySql(sql, code) > 0;
++    }
++
++    private long countBySql(String sql, String code) {
++        try (Connection connection = dataSource.getConnection();
++             PreparedStatement statement = connection.prepareStatement(sql)) {
++            statement.setString(1, code);
++            try (ResultSet resultSet = statement.executeQuery()) {
++                return resultSet.next() ? resultSet.getLong(1) : 0L;
++            }
++        } catch (SQLException e) {
++            ItxinfeiAssert.createException(ItxinfeiError.Unknown, e.getMessage());
++            return 0L;
++        }
++    }
++
++    private void readTableInfo(Connection connection, GenTable table) throws SQLException {
++        String sql = """
++                SELECT TABLE_COMMENT
++                FROM information_schema.TABLES
++                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND TABLE_TYPE = 'BASE TABLE'
++                """;
++        try (PreparedStatement statement = connection.prepareStatement(sql)) {
++            statement.setString(1, table.getTableName());
++            try (ResultSet resultSet = statement.executeQuery()) {
++                ItxinfeiAssert.isTrue(resultSet.next(), ItxinfeiError.NotFind, "表[" + table.getTableName() + "]不存在");
++                table.setTableComment(resultSet.getString("TABLE_COMMENT"));
++            }
++        }
++    }
++
++    private List<GenColumn> readColumns(Connection connection, String tableName) throws SQLException {
++        String sql = """
++                SELECT COLUMN_NAME, COLUMN_TYPE, DATA_TYPE, IS_NULLABLE, COLUMN_KEY, EXTRA,
++                       COLUMN_COMMENT, CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION
++                FROM information_schema.COLUMNS
++                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
++                ORDER BY ORDINAL_POSITION
++                """;
++        List<GenColumn> columns = new ArrayList<>();
++        try (PreparedStatement statement = connection.prepareStatement(sql)) {
++            statement.setString(1, tableName);
++            try (ResultSet resultSet = statement.executeQuery()) {
++                while (resultSet.next()) {
++                    columns.add(buildColumn(resultSet));
++                }
++            }
++        }
++        return columns;
++    }
++
++    private GenColumn buildColumn(ResultSet resultSet) throws SQLException {
++        GenColumn column = new GenColumn();
++        column.setColumnName(resultSet.getString("COLUMN_NAME"));
++        column.setColumnType(resultSet.getString("COLUMN_TYPE"));
++        column.setDataType(resultSet.getString("DATA_TYPE"));
++        column.setNullable("YES".equalsIgnoreCase(resultSet.getString("IS_NULLABLE")));
++        column.setPrimaryKey("PRI".equalsIgnoreCase(resultSet.getString("COLUMN_KEY")));
++        String extra = resultSet.getString("EXTRA");
++        column.setAutoIncrement(extra != null && extra.toLowerCase().contains("auto_increment"));
++        long length = resultSet.getLong("CHARACTER_MAXIMUM_LENGTH");
++        column.setLength(resultSet.wasNull() ? null : (int) length);
++        column.setColumnComment(resultSet.getString("COLUMN_COMMENT"));
++        column.setJavaField(NameUtils.toFieldName(column.getColumnName()));
++        column.setLabel(column.getColumnComment() == null || column.getColumnComment().isBlank()
++                ? column.getJavaField() : column.getColumnComment());
++        column.setJavaType(JavaTypeMapper.javaType(column.getDataType(), column.getColumnType()));
++        column.setTsType(JavaTypeMapper.tsType(column.getJavaType()));
++        column.setFormComponent(JavaTypeMapper.formComponent(column.getDataType(), column.getJavaType()));
++        column.setAuditColumn(AUDIT_COLUMNS.contains(column.getColumnName()));
++        column.setTenantColumn("tenant_code".equals(column.getColumnName()));
++
++        boolean text = "Textarea".equals(column.getFormComponent());
++        boolean binary = "byte[]".equals(column.getJavaType());
++        column.setListFlag(!binary && !text);
++        column.setFormFlag(!binary);
++        column.setQueryFlag(!binary && !text && (column.isStringType() || column.isBooleanType() || column.isDateType()));
++        column.setQueryType(column.isStringType() && !text ? "LIKE" : "EQ");
++        column.setRequired(!column.isNullable() && !column.isPrimaryKey() && !column.isAutoIncrement());
++        return column;
++    }
++
++    private void markUniqueColumn(Connection connection, String tableName, List<GenColumn> columns) throws SQLException {
++        String sql = """
++                SELECT INDEX_NAME, COLUMN_NAME, NON_UNIQUE
++                FROM information_schema.STATISTICS
++                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
++                ORDER BY INDEX_NAME, SEQ_IN_INDEX
++                """;
++        Map<String, List<String>> indexColumns = new LinkedHashMap<>();
++        try (PreparedStatement statement = connection.prepareStatement(sql)) {
++            statement.setString(1, tableName);
++            try (ResultSet resultSet = statement.executeQuery()) {
++                while (resultSet.next()) {
++                    if (resultSet.getInt("NON_UNIQUE") == 0
++                            && !"PRIMARY".equalsIgnoreCase(resultSet.getString("INDEX_NAME"))) {
++                        indexColumns.computeIfAbsent(resultSet.getString("INDEX_NAME"), key -> new ArrayList<>())
++                                .add(resultSet.getString("COLUMN_NAME"));
++                    }
++                }
++            }
++        }
++
++        List<String> candidates = indexColumns.values().stream()
++                .filter(value -> value.size() == 1)
++                .map(value -> value.get(0))
++                .toList();
++        if (candidates.isEmpty()) {
++            return;
++        }
++        String uniqueColumn = candidates.contains("code") ? "code" : candidates.get(0);
++        columns.stream()
++                .filter(column -> uniqueColumn.equals(column.getColumnName()))
++                .findFirst()
++                .ifPresent(column -> column.setUnique(true));
++    }
++
++    private String resolveEnableColumn(List<GenColumn> columns) {
++        for (String name : ENABLE_COLUMN_NAMES) {
++            boolean found = columns.stream().anyMatch(column -> name.equals(column.getColumnName())
++                    && (column.isBooleanType() || "Integer".equals(column.getJavaType())));
++            if (found) {
++                return name;
++            }
++        }
++        return null;
++    }
++
++    private void validatePrimaryKey(GenTable table) {
++        List<GenColumn> primaryKeys = table.getColumns().stream().filter(GenColumn::isPrimaryKey).toList();
++        ItxinfeiAssert.isTrue(primaryKeys.size() == 1, ItxinfeiError.Arg,
++                "表[" + table.getTableName() + "]必须使用单列主键");
++        GenColumn primaryKey = primaryKeys.get(0);
++        ItxinfeiAssert.isTrue("id".equals(primaryKey.getColumnName()) && "Long".equals(primaryKey.getJavaType()),
++                ItxinfeiError.Arg,
++                "表[" + table.getTableName() + "]主键必须为 id bigint");
++        table.setPkField(primaryKey.getJavaField());
++        table.setPkJavaType(primaryKey.getJavaType());
++    }
++
++    private String defaultComment(String comment, String tableName) {
++        return comment == null || comment.isBlank() ? tableName : comment;
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenColumn.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenColumn.java
+new file mode 100644
+index 0000000..666a5eb
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenColumn.java
+@@ -0,0 +1,200 @@
++package com.itxinfei.system.gen.model;
++
++import lombok.Data;
++
++/**
++ * 表字段元数据与生成本配置
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenColumn {
++
++    /**
++     * 列名
++     **/
++    private String columnName;
++
++    /**
++     * 列注释
++     **/
++    private String columnComment;
++
++    /**
++     * 列类型，如 varchar(100)
++     **/
++    private String columnType;
++
++    /**
++     * 数据类型，如 varchar
++     **/
++    private String dataType;
++
++    /**
++     * 是否可为空
++     **/
++    private boolean nullable;
++
++    /**
++     * 是否主键
++     **/
++    private boolean primaryKey;
++
++    /**
++     * 是否自增
++     **/
++    private boolean autoIncrement;
++
++    /**
++     * 长度
++     **/
++    private Integer length;
++
++    /**
++     * Java 类型
++     **/
++    private String javaType;
++
++    /**
++     * Java 字段名
++     **/
++    private String javaField;
++
++    /**
++     * 展示名称
++     **/
++    private String label;
++
++    /**
++     * 是否唯一索引列
++     **/
++    private boolean unique;
++
++    /**
++     * 查询方式：LIKE/EQ/LEFT_LIKE/RIGHT_LIKE/GT/GE/LT/LE
++     **/
++    private String queryType = "LIKE";
++
++    /**
++     * 是否作为查询条件
++     **/
++    private boolean queryFlag;
++
++    /**
++     * 是否出现在列表
++     **/
++    private boolean listFlag;
++
++    /**
++     * 是否出现在表单
++     **/
++    private boolean formFlag;
++
++    /**
++     * 表单组件
++     **/
++    private String formComponent;
++
++    /**
++     * 字典类型编码
++     **/
++    private String dictTypeCode;
++
++    /**
++     * 是否必填
++     **/
++    private boolean required;
++
++    /**
++     * TypeScript 类型
++     **/
++    private String tsType;
++
++    /**
++     * 是否框架公共字段（主键、审计字段、租户字段）
++     **/
++    private boolean auditColumn;
++
++    /**
++     * 是否租户字段
++     **/
++    private boolean tenantColumn;
++
++    /**
++     * 是否字符串类型
++     **/
++    public boolean isStringType() {
++        return "String".equals(javaType);
++    }
++
++    /**
++     * 是否数值类型
++     **/
++    public boolean isNumberType() {
++        return "Long".equals(javaType) || "Integer".equals(javaType)
++                || "BigDecimal".equals(javaType) || "Double".equals(javaType);
++    }
++
++    /**
++     * 是否布尔类型
++     **/
++    public boolean isBooleanType() {
++        return "Boolean".equals(javaType);
++    }
++
++    /**
++     * 是否日期时间类型
++     **/
++    public boolean isDateType() {
++        return "LocalDateTime".equals(javaType) || "LocalDate".equals(javaType) || "LocalTime".equals(javaType);
++    }
++
++    /**
++     * 是否长文本
++     **/
++    public boolean isTextType() {
++        return "Textarea".equals(formComponent);
++    }
++
++    /**
++     * 是否配置了字典
++     **/
++    public boolean isDict() {
++        return dictTypeCode != null && !dictTypeCode.isBlank();
++    }
++
++    /**
++     * 日期选择器类型
++     **/
++    public String getPickerType() {
++        return switch (javaType == null ? "" : javaType) {
++            case "LocalDateTime" -> "datetime";
++            case "LocalTime" -> "time";
++            default -> "date";
++        };
++    }
++
++    /**
++     * 查询参数名（按仓库动态查询后缀约定）
++     **/
++    public String getQueryField() {
++        String type = queryType == null ? "LIKE" : queryType;
++        return switch (type) {
++            case "EQ" -> javaField + "_eq";
++            case "LEFT_LIKE" -> javaField + "_leftlike";
++            case "RIGHT_LIKE" -> javaField + "_rightlike";
++            case "GT" -> javaField + "_gt";
++            case "GE" -> javaField + "_ge";
++            case "LT" -> javaField + "_lt";
++            case "LE" -> javaField + "_le";
++            default -> javaField;
++        };
++    }
++
++    /**
++     * 字段名的大写下划线形式，用于常量
++     **/
++    public String getUpperSnakeName() {
++        return javaField == null ? null : javaField.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toUpperCase();
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenConfig.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenConfig.java
+new file mode 100644
+index 0000000..097bc38
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenConfig.java
+@@ -0,0 +1,249 @@
++package com.itxinfei.system.gen.model;
++
++import com.itxinfei.system.gen.config.GenProperties;
++import lombok.Data;
++
++import java.util.List;
++
++/**
++ * 预览与下载共用的生成配置（无状态）
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenConfig {
++
++    /**
++     * 目标模块
++     **/
++    private GenProperties.Module module;
++
++    /**
++     * 表名
++     **/
++    private String tableName;
++
++    /**
++     * 表注释
++     **/
++    private String tableComment;
++
++    /**
++     * 基础包名
++     **/
++    private String packageName;
++
++    /**
++     * 类名
++     **/
++    private String className;
++
++    /**
++     * 变量名
++     **/
++    private String entityVar;
++
++    /**
++     * 菜单名称
++     **/
++    private String menuName;
++
++    /**
++     * 菜单编码
++     **/
++    private String menuCode;
++
++    /**
++     * 父菜单编码
++     **/
++    private String parentMenuCode;
++
++    /**
++     * 客户端编码
++     **/
++    private String clientCode;
++
++    /**
++     * 菜单图标
++     **/
++    private String icon;
++
++    /**
++     * 菜单排序
++     **/
++    private int sort;
++
++    /**
++     * 作者
++     **/
++    private String author;
++
++    /**
++     * 入参对象后缀
++     **/
++    private String inputSuffix = "BO";
++
++    /**
++     * 生成选项
++     **/
++    private GenOptions options = new GenOptions();
++
++    /**
++     * 表元数据
++     **/
++    private GenTable table;
++
++    /**
++     * 模块根目录
++     **/
++    public String getModuleRoot() {
++        return "itxinfei-upms/itxinfei-" + module.getName();
++    }
++
++    /**
++     * 接口基础路径
++     **/
++    public String getApiBase() {
++        return module.getApiBase();
++    }
++
++    /**
++     * 前端视图目录
++     **/
++    public String getViewDir() {
++        return module.getViewDir();
++    }
++
++    /**
++     * 前端 API 前缀环境变量
++     **/
++    public String getApiPrefixEnv() {
++        return module.getApiPrefixEnv();
++    }
++
++    /**
++     * 业务接口路径
++     **/
++    public String getApiPath() {
++        return getApiBase() + "/" + entityVar;
++    }
++
++    /**
++     * 菜单地址
++     **/
++    public String getMenuUrl() {
++        return getApiPath();
++    }
++
++    /**
++     * 菜单组件路径
++     **/
++    public String getMenuRoute() {
++        return "/" + getViewDir() + "/" + entityVar + "/index";
++    }
++
++    /**
++     * 小写下划线名称，用于语言文件与权限编码
++     **/
++    public String getSnakeName() {
++        return entityVar.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase();
++    }
++
++    /**
++     * 是否租户模式
++     **/
++    public boolean isTenant() {
++        return options.isTenant();
++    }
++
++    /**
++     * 是否生成启停接口
++     **/
++    public boolean isEnableSwitch() {
++        return options.isEnableSwitch() && table.isEnableSwitch();
++    }
++
++    /**
++     * 菜单 SQL 模式
++     **/
++    public String getMenuSqlMode() {
++        return options.getMenuSqlMode() == null ? "FULL" : options.getMenuSqlMode();
++    }
++
++    /**
++     * 是否完整菜单 SQL
++     **/
++    public boolean isMenuSqlFull() {
++        return "FULL".equalsIgnoreCase(getMenuSqlMode());
++    }
++
++    /**
++     * 业务字段
++     **/
++    public List<GenColumn> getBizColumns() {
++        return table.getBizColumns();
++    }
++
++    /**
++     * 列表字段
++     **/
++    public List<GenColumn> getListColumns() {
++        return table.getListColumns();
++    }
++
++    /**
++     * 查询字段
++     **/
++    public List<GenColumn> getQueryColumns() {
++        return table.getQueryColumns();
++    }
++
++    /**
++     * 表单字段
++     **/
++    public List<GenColumn> getFormColumns() {
++        return table.getFormColumns();
++    }
++
++    /**
++     * 字典字段
++     **/
++    public List<GenColumn> getDictColumns() {
++        return table.getDictColumns();
++    }
++
++    /**
++     * 启停字段
++     **/
++    public GenColumn getEnableField() {
++        return table.getEnableField();
++    }
++
++    /**
++     * 唯一校验字段
++     **/
++    public GenColumn getUniqueField() {
++        return table.getUniqueField();
++    }
++
++    /**
++     * 是否生成唯一校验
++     **/
++    public boolean isUniqueCheck() {
++        return table.isUniqueCheck();
++    }
++
++    /**
++     * 主键字段
++     **/
++    public String getPkField() {
++        return table.getPkField();
++    }
++
++    /**
++     * 主键类型
++     **/
++    public String getPkJavaType() {
++        return table.getPkJavaType();
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenFile.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenFile.java
+new file mode 100644
+index 0000000..db25f85
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenFile.java
+@@ -0,0 +1,29 @@
++package com.itxinfei.system.gen.model;
++
++import lombok.AllArgsConstructor;
++import lombok.Data;
++
++/**
++ * 生成文件
++ *
++ * @author itxinfei
++ */
++@Data
++@AllArgsConstructor
++public class GenFile {
++
++    /**
++     * 相对路径（统一使用 /）
++     **/
++    private String path;
++
++    /**
++     * 语言标识
++     **/
++    private String language;
++
++    /**
++     * 文件内容
++     **/
++    private String content;
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenFunctionRow.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenFunctionRow.java
+new file mode 100644
+index 0000000..3a578f6
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenFunctionRow.java
+@@ -0,0 +1,51 @@
++package com.itxinfei.system.gen.model;
++
++import lombok.AllArgsConstructor;
++import lombok.Data;
++
++/**
++ * 菜单/按钮/接口行
++ *
++ * @author itxinfei
++ */
++@Data
++@AllArgsConstructor
++public class GenFunctionRow {
++
++    /**
++     * 主键（雪花 ID）
++     **/
++    private long id;
++
++    /**
++     * 名称
++     **/
++    private String name;
++
++    /**
++     * 权限编码
++     **/
++    private String code;
++
++    /**
++     * 功能类型：0 按钮、1 菜单、2 接口
++     **/
++    private int functionType;
++
++    /**
++     * 资源地址
++     **/
++    private String url;
++
++    /**
++     * 排序
++     **/
++    private int sort;
++
++    /**
++     * SQL 字面量中的名称（单引号转义）
++     **/
++    public String getSqlName() {
++        return name == null ? "" : name.replace("'", "''");
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenOptions.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenOptions.java
+new file mode 100644
+index 0000000..d5b930c
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenOptions.java
+@@ -0,0 +1,50 @@
++package com.itxinfei.system.gen.model;
++
++import lombok.Data;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * 生成选项
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenOptions {
++
++    /**
++     * 是否租户实体
++     **/
++    private boolean tenant = true;
++
++    /**
++     * 是否逻辑删除
++     **/
++    private boolean logicDelete = true;
++
++    /**
++     * 是否生成启停接口
++     **/
++    private boolean enableSwitch = true;
++
++    /**
++     * 菜单 SQL 模式：FULL 完整 / MENU_ONLY 仅菜单
++     **/
++    private String menuSqlMode = "FULL";
++
++    /**
++     * 是否生成数据权限 SQL
++     **/
++    private boolean dataScope;
++
++    /**
++     * 需要授权的角色别名
++     **/
++    private List<String> grantRoles = new ArrayList<>(List.of("ADMIN"));
++
++    /**
++     * 角色授权租户
++     **/
++    private String grantTenantCode = "000000";
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenTable.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenTable.java
+new file mode 100644
+index 0000000..f61703c
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenTable.java
+@@ -0,0 +1,162 @@
++package com.itxinfei.system.gen.model;
++
++import lombok.Data;
++
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Objects;
++import java.util.stream.Collectors;
++
++/**
++ * 表元数据
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenTable {
++
++    /**
++     * 表名
++     **/
++    private String tableName;
++
++    /**
++     * 表注释
++     **/
++    private String tableComment;
++
++    /**
++     * 类名
++     **/
++    private String className;
++
++    /**
++     * 变量名/路由名
++     **/
++    private String entityVar;
++
++    /**
++     * 目标模块名
++     **/
++    private String moduleName;
++
++    /**
++     * 菜单名称
++     **/
++    private String menuName;
++
++    /**
++     * 菜单编码
++     **/
++    private String menuCode;
++
++    /**
++     * 是否包含 tenant_code
++     **/
++    private boolean tenant;
++
++    /**
++     * 启停字段名（status/is_stop/is_enable），没有则为 null
++     **/
++    private String enableColumn;
++
++    /**
++     * 可做唯一校验的列名，没有则为 null
++     **/
++    private String uniqueColumn;
++
++    /**
++     * 主键字段名
++     **/
++    private String pkField = "id";
++
++    /**
++     * 主键 Java 类型
++     **/
++    private String pkJavaType = "Long";
++
++    /**
++     * 列
++     **/
++    private List<GenColumn> columns = new ArrayList<>();
++
++    /**
++     * 业务字段（排除主键与框架公共字段）
++     **/
++    public List<GenColumn> getBizColumns() {
++        return columns.stream()
++                .filter(column -> !column.isAuditColumn())
++                .filter(column -> !column.isPrimaryKey())
++                .filter(column -> !"byte[]".equals(column.getJavaType()))
++                .collect(Collectors.toList());
++    }
++
++    /**
++     * 列表展示字段
++     **/
++    public List<GenColumn> getListColumns() {
++        return getBizColumns().stream().filter(GenColumn::isListFlag).collect(Collectors.toList());
++    }
++
++    /**
++     * 查询条件字段
++     **/
++    public List<GenColumn> getQueryColumns() {
++        return getBizColumns().stream().filter(GenColumn::isQueryFlag).collect(Collectors.toList());
++    }
++
++    /**
++     * 表单字段
++     **/
++    public List<GenColumn> getFormColumns() {
++        return getBizColumns().stream().filter(GenColumn::isFormFlag).collect(Collectors.toList());
++    }
++
++    /**
++     * 字典字段
++     **/
++    public List<GenColumn> getDictColumns() {
++        return getBizColumns().stream().filter(GenColumn::isDict).collect(Collectors.toList());
++    }
++
++    /**
++     * 主键列
++     **/
++    public GenColumn getPkColumn() {
++        return columns.stream().filter(GenColumn::isPrimaryKey).findFirst().orElse(null);
++    }
++
++    /**
++     * 启停字段
++     **/
++    public GenColumn getEnableField() {
++        if (enableColumn == null) {
++            return null;
++        }
++        return columns.stream().filter(column -> Objects.equals(enableColumn, column.getColumnName())).findFirst().orElse(null);
++    }
++
++    /**
++     * 是否有可用的启停字段
++     **/
++    public boolean isEnableSwitch() {
++        return getEnableField() != null;
++    }
++
++    /**
++     * 唯一校验字段
++     **/
++    public GenColumn getUniqueField() {
++        if (uniqueColumn == null) {
++            return null;
++        }
++        return columns.stream().filter(column -> Objects.equals(uniqueColumn, column.getColumnName())).findFirst().orElse(null);
++    }
++
++    /**
++     * 是否有唯一校验字段
++     **/
++    public boolean isUniqueCheck() {
++        return getUniqueField() != null;
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenWarning.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenWarning.java
+new file mode 100644
+index 0000000..c3069d6
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/model/GenWarning.java
+@@ -0,0 +1,24 @@
++package com.itxinfei.system.gen.model;
++
++import lombok.AllArgsConstructor;
++import lombok.Data;
++
++/**
++ * 生成告警
++ *
++ * @author itxinfei
++ */
++@Data
++@AllArgsConstructor
++public class GenWarning {
++
++    /**
++     * 告警编码
++     **/
++    private String code;
++
++    /**
++     * 告警内容
++     **/
++    private String message;
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/pojo/GenColumnBO.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/pojo/GenColumnBO.java
+new file mode 100644
+index 0000000..6b6e28f
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/pojo/GenColumnBO.java
+@@ -0,0 +1,64 @@
++package com.itxinfei.system.gen.pojo;
++
++import jakarta.validation.constraints.NotBlank;
++import lombok.Data;
++
++/**
++ * 列生成配置（前端可覆盖项）
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenColumnBO {
++
++    /**
++     * 列名
++     **/
++    @NotBlank(message = "列名不可为空")
++    private String columnName;
++
++    /**
++     * Java 字段名
++     **/
++    private String javaField;
++
++    /**
++     * 展示名称
++     **/
++    private String label;
++
++    /**
++     * 查询方式
++     **/
++    private String queryType;
++
++    /**
++     * 是否作为查询条件
++     **/
++    private Boolean queryFlag;
++
++    /**
++     * 是否出现在列表
++     **/
++    private Boolean listFlag;
++
++    /**
++     * 是否出现在表单
++     **/
++    private Boolean formFlag;
++
++    /**
++     * 表单组件
++     **/
++    private String formComponent;
++
++    /**
++     * 字典类型编码
++     **/
++    private String dictTypeCode;
++
++    /**
++     * 是否必填
++     **/
++    private Boolean required;
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/pojo/GenConfigBO.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/pojo/GenConfigBO.java
+new file mode 100644
+index 0000000..181ad27
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/pojo/GenConfigBO.java
+@@ -0,0 +1,83 @@
++package com.itxinfei.system.gen.pojo;
++
++import jakarta.validation.Valid;
++import jakarta.validation.constraints.NotBlank;
++import lombok.Data;
++
++import java.util.List;
++
++/**
++ * 预览与下载共用的生成配置入参
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenConfigBO {
++
++    /**
++     * 表名
++     **/
++    @NotBlank(message = "表名不可为空")
++    private String tableName;
++
++    /**
++     * 目标模块
++     **/
++    private String moduleName;
++
++    /**
++     * 类名
++     **/
++    private String className;
++
++    /**
++     * 变量名
++     **/
++    private String entityVar;
++
++    /**
++     * 菜单名称
++     **/
++    private String menuName;
++
++    /**
++     * 菜单编码
++     **/
++    private String menuCode;
++
++    /**
++     * 父菜单编码
++     **/
++    private String parentMenuCode;
++
++    /**
++     * 客户端编码
++     **/
++    private String clientCode;
++
++    /**
++     * 菜单图标
++     **/
++    private String icon;
++
++    /**
++     * 菜单排序
++     **/
++    private Integer sort;
++
++    /**
++     * 作者
++     **/
++    private String author;
++
++    /**
++     * 生成选项
++     **/
++    private GenOptionsBO options;
++
++    /**
++     * 列配置
++     **/
++    @Valid
++    private List<GenColumnBO> columns;
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/pojo/GenOptionsBO.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/pojo/GenOptionsBO.java
+new file mode 100644
+index 0000000..1cc3821
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/pojo/GenOptionsBO.java
+@@ -0,0 +1,49 @@
++package com.itxinfei.system.gen.pojo;
++
++import lombok.Data;
++
++import java.util.List;
++
++/**
++ * 生成选项
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenOptionsBO {
++
++    /**
++     * 是否租户实体
++     **/
++    private Boolean tenant;
++
++    /**
++     * 是否逻辑删除
++     **/
++    private Boolean logicDelete;
++
++    /**
++     * 是否生成启停接口
++     **/
++    private Boolean enableSwitch;
++
++    /**
++     * 菜单 SQL 模式：FULL / MENU_ONLY
++     **/
++    private String menuSqlMode;
++
++    /**
++     * 是否生成数据权限 SQL
++     **/
++    private Boolean dataScope;
++
++    /**
++     * 授权角色别名
++     **/
++    private List<String> grantRoles;
++
++    /**
++     * 授权租户编码
++     **/
++    private String grantTenantCode;
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/service/GenService.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/service/GenService.java
+new file mode 100644
+index 0000000..6c74bda
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/service/GenService.java
+@@ -0,0 +1,45 @@
++package com.itxinfei.system.gen.service;
++
++import com.itxinfei.system.gen.pojo.GenConfigBO;
++import com.itxinfei.system.gen.vo.GenConfigVO;
++import com.itxinfei.system.gen.vo.GenPreviewVO;
++import com.itxinfei.system.gen.vo.GenTableVO;
++
++import java.util.List;
++
++/**
++ * 代码生成服务
++ *
++ * @author itxinfei
++ */
++public interface GenService {
++
++    /**
++     * 生成器配置
++     **/
++    GenConfigVO getConfig();
++
++    /**
++     * 表清单
++     *
++     * @param tableName       表名关键字
++     * @param tableComment    注释关键字
++     * @param includeInternal 是否包含内部表
++     **/
++    List<GenTableVO> listTables(String tableName, String tableComment, Boolean includeInternal);
++
++    /**
++     * 表元数据
++     **/
++    GenTableVO getTable(String tableName);
++
++    /**
++     * 在线预览
++     **/
++    GenPreviewVO preview(GenConfigBO config);
++
++    /**
++     * 下载 zip
++     **/
++    byte[] download(GenConfigBO config);
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/service/impl/GenServiceImpl.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/service/impl/GenServiceImpl.java
+new file mode 100644
+index 0000000..3063ee2
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/service/impl/GenServiceImpl.java
+@@ -0,0 +1,423 @@
++package com.itxinfei.system.gen.service.impl;
++
++import com.itxinfei.core.exception.enums.ItxinfeiError;
++import com.itxinfei.core.exception.throwable.ItxinfeiAssert;
++import com.itxinfei.system.gen.config.GenProperties;
++import com.itxinfei.system.gen.metadata.MetadataReader;
++import com.itxinfei.system.gen.model.GenColumn;
++import com.itxinfei.system.gen.model.GenConfig;
++import com.itxinfei.system.gen.model.GenFile;
++import com.itxinfei.system.gen.model.GenOptions;
++import com.itxinfei.system.gen.model.GenTable;
++import com.itxinfei.system.gen.model.GenWarning;
++import com.itxinfei.system.gen.pojo.GenColumnBO;
++import com.itxinfei.system.gen.pojo.GenConfigBO;
++import com.itxinfei.system.gen.pojo.GenOptionsBO;
++import com.itxinfei.system.gen.service.GenService;
++import com.itxinfei.system.gen.template.TemplateEngine;
++import com.itxinfei.system.gen.util.NameUtils;
++import com.itxinfei.system.gen.vo.GenConfigVO;
++import com.itxinfei.system.gen.vo.GenFileVO;
++import com.itxinfei.system.gen.vo.GenModuleVO;
++import com.itxinfei.system.gen.vo.GenPreviewVO;
++import com.itxinfei.system.gen.vo.GenTableVO;
++import com.itxinfei.system.gen.vo.GenWarningVO;
++import lombok.RequiredArgsConstructor;
++import org.springframework.stereotype.Service;
++
++import java.util.ArrayList;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.Objects;
++import java.util.Set;
++
++/**
++ * 代码生成服务实现
++ *
++ * @author itxinfei
++ */
++@Service
++@RequiredArgsConstructor
++public class GenServiceImpl implements GenService {
++
++    private static final Set<String> QUERY_TYPES = Set.of("LIKE", "EQ", "LEFT_LIKE", "RIGHT_LIKE", "GT", "GE", "LT", "LE");
++
++    private static final Set<String> FORM_COMPONENTS = Set.of(
++            "Input", "InputNumber", "Switch", "DatePicker", "TimePicker", "Textarea", "ApiSelect");
++
++    private static final Set<String> MENU_SQL_MODES = Set.of("FULL", "MENU_ONLY");
++
++    private final GenProperties properties;
++
++    private final MetadataReader metadataReader;
++
++    private final TemplateEngine templateEngine;
++
++    @Override
++    public GenConfigVO getConfig() {
++        GenConfigVO vo = new GenConfigVO();
++        for (GenProperties.Module module : properties.getAllowedModules()) {
++            GenModuleVO moduleVO = new GenModuleVO();
++            moduleVO.setName(module.getName());
++            moduleVO.setPackageName(module.getPackageName());
++            moduleVO.setApiPrefixEnv(module.getApiPrefixEnv());
++            moduleVO.setApiBase(module.getApiBase());
++            moduleVO.setViewDir(module.getViewDir());
++            vo.getModules().add(moduleVO);
++        }
++        vo.setDefaultClientCode(properties.getDefaultClientCode());
++        vo.setDefaultParentMenuCode(properties.getDefaultParentMenuCode());
++        vo.setExcludedTablePrefixes(properties.getExcludedTablePrefixes());
++        // 数据权限存在公共契约缺口（DataScopeDTO 无 scopeTables），当前不承诺过滤生效
++        vo.setDataScopeEnabled(false);
++        return vo;
++    }
++
++    @Override
++    public List<GenTableVO> listTables(String tableName, String tableComment, Boolean includeInternal) {
++        List<GenTableVO> result = new ArrayList<>();
++        for (GenTable table : metadataReader.listTables(tableName, tableComment)) {
++            if (!Boolean.TRUE.equals(includeInternal) && isInternalTable(table.getTableName())) {
++                continue;
++            }
++            result.add(GenTableVO.of(table));
++        }
++        return result;
++    }
++
++    @Override
++    public GenTableVO getTable(String tableName) {
++        GenTable table = metadataReader.readTable(tableName);
++        GenConfigBO config = new GenConfigBO();
++        config.setTableName(tableName);
++        Normalized normalized = normalize(table, config);
++
++        GenTableVO vo = GenTableVO.of(normalized.config().getTable());
++        vo.setModuleName(normalized.config().getModule().getName());
++        vo.setWarnings(toWarningVOs(normalized.warnings()));
++        return vo;
++    }
++
++    @Override
++    public GenPreviewVO preview(GenConfigBO config) {
++        Normalized normalized = normalize(metadataReader.readTable(config.getTableName()), config);
++        List<GenFile> files = templateEngine.renderAll(normalized.config());
++
++        GenPreviewVO vo = new GenPreviewVO();
++        vo.setTableName(normalized.config().getTableName());
++        vo.setConfig(toConfigBO(normalized.config()));
++        vo.setFiles(files.stream().map(GenFileVO::of).toList());
++        vo.setWarnings(toWarningVOs(normalized.warnings()));
++        return vo;
++    }
++
++    @Override
++    public byte[] download(GenConfigBO config) {
++        Normalized normalized = normalize(metadataReader.readTable(config.getTableName()), config);
++        return templateEngine.zip(templateEngine.renderAll(normalized.config()));
++    }
++
++    /**
++     * 合并元数据与前端配置，生成无状态配置
++     **/
++    private Normalized normalize(GenTable table, GenConfigBO config) {
++        List<GenWarning> warnings = new ArrayList<>();
++        GenProperties.Module module = resolveModule(config.getModuleName());
++
++        String className = isBlank(config.getClassName()) ? table.getClassName() : config.getClassName().trim();
++        ItxinfeiAssert.isTrue(NameUtils.isValidClassName(className), ItxinfeiError.Arg,
++                "类名[" + className + "]不合法，需为大驼峰且以字母开头");
++
++        String entityVar = isBlank(config.getEntityVar())
++                ? NameUtils.toEntityVar(className) : config.getEntityVar().trim();
++        ItxinfeiAssert.isTrue(NameUtils.isValidVarName(entityVar), ItxinfeiError.Arg,
++                "变量名[" + entityVar + "]不合法，需为小驼峰且不能是 Java 保留字");
++
++        String menuCode = isBlank(config.getMenuCode()) ? table.getMenuCode() : config.getMenuCode().trim();
++        ItxinfeiAssert.isTrue(NameUtils.isValidCode(menuCode), ItxinfeiError.Arg,
++                "菜单编码[" + menuCode + "]不合法，需为大写下划线");
++
++        String menuName = isBlank(config.getMenuName()) ? table.getTableComment() : config.getMenuName().trim();
++        String parentMenuCode = isBlank(config.getParentMenuCode())
++                ? properties.getDefaultParentMenuCode() : config.getParentMenuCode().trim();
++        String clientCode = isBlank(config.getClientCode())
++                ? properties.getDefaultClientCode() : config.getClientCode().trim();
++        String author = isBlank(config.getAuthor()) ? properties.getAuthor() : config.getAuthor().trim();
++        String icon = isBlank(config.getIcon()) ? "carbon:data-table" : config.getIcon().trim();
++
++        ItxinfeiAssert.isTrue(parentMenuCode.matches("[A-Za-z0-9_]+"), ItxinfeiError.Arg,
++                "父菜单编码[" + parentMenuCode + "]不合法");
++        ItxinfeiAssert.isTrue(clientCode.matches("[A-Za-z0-9_-]+"), ItxinfeiError.Arg,
++                "客户端编码[" + clientCode + "]不合法");
++        ItxinfeiAssert.isTrue(icon.matches("[A-Za-z0-9:_-]+"), ItxinfeiError.Arg,
++                "菜单图标[" + icon + "]不合法");
++
++        GenOptions options = buildOptions(table, config.getOptions(), warnings);
++        applyColumnOverrides(table, config.getColumns());
++
++        table.setClassName(className);
++        table.setEntityVar(entityVar);
++        table.setMenuName(menuName);
++        table.setMenuCode(menuCode);
++        table.setModuleName(module.getName());
++
++        GenConfig genConfig = new GenConfig();
++        genConfig.setModule(module);
++        genConfig.setPackageName(module.getPackageName());
++        genConfig.setTableName(table.getTableName());
++        genConfig.setTableComment(table.getTableComment());
++        genConfig.setClassName(className);
++        genConfig.setEntityVar(entityVar);
++        genConfig.setMenuName(menuName);
++        genConfig.setMenuCode(menuCode);
++        genConfig.setParentMenuCode(parentMenuCode);
++        genConfig.setClientCode(clientCode);
++        genConfig.setIcon(icon);
++        genConfig.setSort(config.getSort() == null ? 10 : config.getSort());
++        genConfig.setAuthor(author);
++        genConfig.setInputSuffix(inputSuffix());
++        genConfig.setOptions(options);
++        genConfig.setTable(table);
++
++        addMenuWarnings(menuCode, parentMenuCode, options, warnings);
++        return new Normalized(genConfig, warnings);
++    }
++
++    private GenOptions buildOptions(GenTable table, GenOptionsBO source, List<GenWarning> warnings) {
++        GenOptions options = new GenOptions();
++
++        boolean tenant = source == null || source.getTenant() == null ? table.isTenant() : source.getTenant();
++        if (tenant && !table.isTenant()) {
++            warnings.add(new GenWarning("NO_TENANT_COLUMN",
++                    "表缺少 tenant_code，已按非租户模式生成；若该表属于租户数据请先补字段，否则请加入 itxinfei.tenant.exclude-tables"));
++            tenant = false;
++        } else if (!tenant) {
++            warnings.add(new GenWarning("NON_TENANT_MODE",
++                    "已按非租户模式生成（实体继承 BaseEntity），请确认该表已加入 itxinfei.tenant.exclude-tables"));
++        }
++        options.setTenant(tenant);
++
++        boolean logicDelete = source == null || source.getLogicDelete() == null || source.getLogicDelete();
++        if (logicDelete && table.getColumns().stream().noneMatch(column -> "delete_time".equals(column.getColumnName()))) {
++            warnings.add(new GenWarning("NO_LOGIC_DELETE_COLUMN", "表缺少 delete_time，逻辑删除不会生效"));
++            logicDelete = false;
++        }
++        options.setLogicDelete(logicDelete);
++
++        boolean enableSwitch = source == null || source.getEnableSwitch() == null
++                ? table.isEnableSwitch() : source.getEnableSwitch();
++        if (enableSwitch && !table.isEnableSwitch()) {
++            warnings.add(new GenWarning("NO_ENABLE_COLUMN",
++                    "表没有 status/is_stop/is_enable 字段，已跳过启停接口与启停按钮"));
++            enableSwitch = false;
++        }
++        options.setEnableSwitch(enableSwitch);
++
++        String menuSqlMode = source == null || isBlank(source.getMenuSqlMode())
++                ? "FULL" : source.getMenuSqlMode().trim().toUpperCase(Locale.ROOT);
++        ItxinfeiAssert.isTrue(MENU_SQL_MODES.contains(menuSqlMode), ItxinfeiError.Arg,
++                "菜单 SQL 模式[" + menuSqlMode + "]不支持，只允许 FULL 或 MENU_ONLY");
++        options.setMenuSqlMode(menuSqlMode);
++        if ("MENU_ONLY".equals(menuSqlMode)) {
++            warnings.add(new GenWarning("MENU_ONLY_MODE",
++                    "菜单 SQL 只插入菜单行，按钮/接口需要执行菜单管理的功能点同步补齐"));
++        }
++
++        options.setDataScope(source != null && Boolean.TRUE.equals(source.getDataScope()));
++        if (options.isDataScope()) {
++            warnings.add(new GenWarning("DATA_SCOPE_CONTRACT_GAP",
++                    "数据权限存在公共契约缺口（DataScopeDTO 无 scopeTables），生成的 tb_core_data_scope 记录当前不会真正过滤数据"));
++        }
++
++        List<String> grantRoles = source == null ? null : source.getGrantRoles();
++        if (grantRoles == null || grantRoles.stream().allMatch(this::isBlank)) {
++            grantRoles = List.of("ADMIN");
++        } else {
++            grantRoles = grantRoles.stream().filter(role -> !isBlank(role)).map(String::trim).toList();
++        }
++        for (String role : grantRoles) {
++            ItxinfeiAssert.isTrue(role.matches("[A-Za-z0-9_]+"), ItxinfeiError.Arg, "角色别名[" + role + "]不合法");
++        }
++        options.setGrantRoles(grantRoles);
++
++        String grantTenantCode = source == null || isBlank(source.getGrantTenantCode())
++                ? "000000" : source.getGrantTenantCode().trim();
++        ItxinfeiAssert.isTrue(grantTenantCode.matches("[A-Za-z0-9]{1,20}"), ItxinfeiError.Arg,
++                "授权租户编码[" + grantTenantCode + "]不合法");
++        options.setGrantTenantCode(grantTenantCode);
++
++        if (table.getUniqueColumn() == null) {
++            warnings.add(new GenWarning("NO_UNIQUE_COLUMN",
++                    "未找到单列唯一索引，新增/修改不生成唯一性校验，请在业务代码中自行补充"));
++        }
++        return options;
++    }
++
++    private void applyColumnOverrides(GenTable table, List<GenColumnBO> columns) {
++        if (columns == null || columns.isEmpty()) {
++            return;
++        }
++        Map<String, GenColumnBO> overrides = new LinkedHashMap<>();
++        for (GenColumnBO column : columns) {
++            if (column != null && !isBlank(column.getColumnName())) {
++                overrides.put(column.getColumnName(), column);
++            }
++        }
++        for (GenColumn column : table.getColumns()) {
++            GenColumnBO override = overrides.get(column.getColumnName());
++            if (override == null || column.isAuditColumn() || column.isPrimaryKey()) {
++                continue;
++            }
++            if (!isBlank(override.getJavaField())) {
++                String javaField = override.getJavaField().trim();
++                ItxinfeiAssert.isTrue(NameUtils.isValidVarName(javaField), ItxinfeiError.Arg,
++                        "字段名[" + javaField + "]不合法，需为小驼峰且不能是 Java 保留字");
++                column.setJavaField(javaField);
++            }
++            if (!isBlank(override.getLabel())) {
++                column.setLabel(override.getLabel().trim());
++            }
++            if (!isBlank(override.getQueryType())) {
++                String queryType = override.getQueryType().trim().toUpperCase(Locale.ROOT);
++                ItxinfeiAssert.isTrue(QUERY_TYPES.contains(queryType), ItxinfeiError.Arg,
++                        "查询方式[" + queryType + "]不支持");
++                column.setQueryType(queryType);
++            }
++            if (override.getQueryFlag() != null) {
++                column.setQueryFlag(override.getQueryFlag());
++            }
++            if (override.getListFlag() != null) {
++                column.setListFlag(override.getListFlag());
++            }
++            if (override.getFormFlag() != null) {
++                column.setFormFlag(override.getFormFlag() && !"byte[]".equals(column.getJavaType()));
++            }
++            if (!isBlank(override.getFormComponent())) {
++                String formComponent = override.getFormComponent().trim();
++                ItxinfeiAssert.isTrue(FORM_COMPONENTS.contains(formComponent), ItxinfeiError.Arg,
++                        "表单组件[" + formComponent + "]不支持");
++                column.setFormComponent(formComponent);
++            }
++            if (override.getRequired() != null) {
++                column.setRequired(override.getRequired());
++            }
++            if (override.getDictTypeCode() != null) {
++                String dictTypeCode = override.getDictTypeCode().trim();
++                if (dictTypeCode.isEmpty()) {
++                    column.setDictTypeCode(null);
++                } else {
++                    ItxinfeiAssert.isTrue(dictTypeCode.matches("[A-Za-z0-9_]+"), ItxinfeiError.Arg,
++                            "字典类型编码[" + dictTypeCode + "]不合法");
++                    column.setDictTypeCode(dictTypeCode);
++                }
++            }
++        }
++    }
++
++    private void addMenuWarnings(String menuCode, String parentMenuCode, GenOptions options, List<GenWarning> warnings) {
++        if (metadataReader.functionExists(menuCode)) {
++            warnings.add(new GenWarning("MENU_CODE_EXISTS",
++                    "菜单编码[" + menuCode + "]已存在，SQL 不会重复插入；如需重建请先确认现有菜单"));
++        }
++        if (!metadataReader.functionExists(parentMenuCode)) {
++            warnings.add(new GenWarning("PARENT_MENU_MISSING",
++                    "父菜单编码[" + parentMenuCode + "]不存在，菜单 SQL 中的菜单将不会插入，请修正父菜单"));
++        } else if (!metadataReader.functionMounted(parentMenuCode)) {
++            warnings.add(new GenWarning("PARENT_MENU_NOT_MOUNTED",
++                    "父菜单[" + parentMenuCode + "]未挂载到任何顶级菜单，新菜单可能不会出现在导航中"));
++        }
++        if (options.isDataScope()) {
++            warnings.add(new GenWarning("DATA_SCOPE_SQL_READY",
++                    "已生成 tb_core_data_scope 记录，但契约修复前仅作为字段与 SQL 就绪"));
++        }
++    }
++
++    private GenProperties.Module resolveModule(String moduleName) {
++        List<GenProperties.Module> modules = properties.getAllowedModules();
++        ItxinfeiAssert.notEmpty(modules, ItxinfeiError.Arg, "未配置允许生成的目标模块（itxinfei.gen.allowed-modules）");
++        if (isBlank(moduleName)) {
++            return modules.get(0);
++        }
++        for (GenProperties.Module module : modules) {
++            if (Objects.equals(moduleName.trim(), module.getName())) {
++                return module;
++            }
++        }
++        ItxinfeiAssert.createException(ItxinfeiError.Arg, "目标模块[" + moduleName + "]不在允许范围内");
++        return modules.get(0);
++    }
++
++    private boolean isInternalTable(String tableName) {
++        return properties.getExcludedTables().contains(tableName)
++                || properties.getExcludedTablePrefixes().stream().anyMatch(tableName::startsWith);
++    }
++
++    /**
++     * 入参对象后缀，仅允许字母
++     **/
++    private String inputSuffix() {
++        String suffix = isBlank(properties.getInputSuffix()) ? "BO" : properties.getInputSuffix().trim();
++        ItxinfeiAssert.isTrue(suffix.matches("[A-Z][A-Za-z0-9]{0,15}"), ItxinfeiError.Arg,
++                "入参对象后缀[" + suffix + "]不合法");
++        return suffix;
++    }
++
++    private GenConfigBO toConfigBO(GenConfig config) {
++        GenConfigBO bo = new GenConfigBO();
++        bo.setTableName(config.getTableName());
++        bo.setModuleName(config.getModule().getName());
++        bo.setClassName(config.getClassName());
++        bo.setEntityVar(config.getEntityVar());
++        bo.setMenuName(config.getMenuName());
++        bo.setMenuCode(config.getMenuCode());
++        bo.setParentMenuCode(config.getParentMenuCode());
++        bo.setClientCode(config.getClientCode());
++        bo.setIcon(config.getIcon());
++        bo.setSort(config.getSort());
++        bo.setAuthor(config.getAuthor());
++
++        GenOptionsBO options = new GenOptionsBO();
++        options.setTenant(config.getOptions().isTenant());
++        options.setLogicDelete(config.getOptions().isLogicDelete());
++        options.setEnableSwitch(config.getOptions().isEnableSwitch());
++        options.setMenuSqlMode(config.getOptions().getMenuSqlMode());
++        options.setDataScope(config.getOptions().isDataScope());
++        options.setGrantRoles(config.getOptions().getGrantRoles());
++        options.setGrantTenantCode(config.getOptions().getGrantTenantCode());
++        bo.setOptions(options);
++
++        List<GenColumnBO> columns = new ArrayList<>();
++        for (GenColumn column : config.getTable().getColumns()) {
++            GenColumnBO columnBO = new GenColumnBO();
++            columnBO.setColumnName(column.getColumnName());
++            columnBO.setJavaField(column.getJavaField());
++            columnBO.setLabel(column.getLabel());
++            columnBO.setQueryType(column.getQueryType());
++            columnBO.setQueryFlag(column.isQueryFlag());
++            columnBO.setListFlag(column.isListFlag());
++            columnBO.setFormFlag(column.isFormFlag());
++            columnBO.setFormComponent(column.getFormComponent());
++            columnBO.setDictTypeCode(column.getDictTypeCode());
++            columnBO.setRequired(column.isRequired());
++            columns.add(columnBO);
++        }
++        bo.setColumns(columns);
++        return bo;
++    }
++
++    private List<GenWarningVO> toWarningVOs(List<GenWarning> warnings) {
++        return warnings.stream().map(GenWarningVO::of).toList();
++    }
++
++    private boolean isBlank(String value) {
++        return value == null || value.isBlank();
++    }
++
++    /**
++     * 规范化结果
++     **/
++    private record Normalized(GenConfig config, List<GenWarning> warnings) {
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/template/TemplateEngine.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/template/TemplateEngine.java
+new file mode 100644
+index 0000000..540af19
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/template/TemplateEngine.java
+@@ -0,0 +1,159 @@
++package com.itxinfei.system.gen.template;
++
++import com.itxinfei.core.exception.enums.ItxinfeiError;
++import com.itxinfei.core.exception.throwable.ItxinfeiAssert;
++import com.itxinfei.system.gen.config.GenProperties;
++import com.itxinfei.system.gen.model.GenConfig;
++import com.itxinfei.system.gen.model.GenFile;
++import com.itxinfei.system.gen.util.SqlBuilder;
++import freemarker.template.Template;
++import freemarker.template.TemplateException;
++import org.springframework.beans.factory.annotation.Qualifier;
++import org.springframework.stereotype.Component;
++
++import java.io.ByteArrayOutputStream;
++import java.io.IOException;
++import java.io.StringWriter;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipOutputStream;
++
++/**
++ * 模板渲染与 zip 打包
++ *
++ * @author itxinfei
++ */
++@Component
++public class TemplateEngine {
++
++    private final freemarker.template.Configuration configuration;
++
++    private final GenProperties properties;
++
++    public TemplateEngine(@Qualifier("genFreeMarkerConfiguration") freemarker.template.Configuration configuration,
++                          GenProperties properties) {
++        this.configuration = configuration;
++        this.properties = properties;
++    }
++
++    /**
++     * 渲染单个模板
++     **/
++    public String render(String templateName, Map<String, Object> model) {
++        try {
++            Template template = configuration.getTemplate(templateName, "UTF-8");
++            StringWriter writer = new StringWriter();
++            template.process(model, writer);
++            return writer.toString();
++        } catch (IOException | TemplateException e) {
++            ItxinfeiAssert.createException(ItxinfeiError.Unknown, "模板[" + templateName + "]渲染失败:" + e.getMessage());
++            return "";
++        }
++    }
++
++    /**
++     * 渲染全部生成文件
++     **/
++    public List<GenFile> renderAll(GenConfig config) {
++        Map<String, Object> model = buildModel(config);
++        List<GenFile> files = new ArrayList<>();
++        for (TemplateSpec spec : specs(config)) {
++            files.add(new GenFile(spec.path(), spec.language(), render(spec.template(), model)));
++        }
++        ItxinfeiAssert.isTrue(files.size() <= properties.getMaxPreviewFiles(), ItxinfeiError.Arg,
++                "生成文件数量超过上限" + properties.getMaxPreviewFiles());
++        return files;
++    }
++
++    /**
++     * 打包 zip
++     **/
++    public byte[] zip(List<GenFile> files) {
++        ByteArrayOutputStream output = new ByteArrayOutputStream();
++        try (ZipOutputStream zip = new ZipOutputStream(output, StandardCharsets.UTF_8)) {
++            for (GenFile file : files) {
++                ItxinfeiAssert.isTrue(isSafePath(file.getPath()), ItxinfeiError.Arg,
++                        "非法文件路径:" + file.getPath());
++                ZipEntry entry = new ZipEntry(file.getPath());
++                zip.putNextEntry(entry);
++                zip.write(file.getContent().getBytes(StandardCharsets.UTF_8));
++                zip.closeEntry();
++            }
++        } catch (IOException e) {
++            ItxinfeiAssert.createException(ItxinfeiError.Unknown, "zip 打包失败:" + e.getMessage());
++        }
++        return output.toByteArray();
++    }
++
++    private Map<String, Object> buildModel(GenConfig config) {
++        Map<String, Object> model = new HashMap<>();
++        model.put("config", config);
++        model.put("table", config.getTable());
++        model.put("functions", SqlBuilder.buildFunctions(config));
++        model.put("menuNameSql", SqlBuilder.quote(config.getMenuName()));
++        model.put("dataScopeCode", SqlBuilder.dataScopeCode(config));
++        model.put("dataScopeClass", SqlBuilder.dataScopeClass(config));
++        return model;
++    }
++
++    private List<TemplateSpec> specs(GenConfig config) {
++        String javaRoot = config.getModuleRoot() + "/src/main/java/"
++                + config.getPackageName().replace('.', '/') + "/";
++        String apiRoot = "itxinfei-ui/apps/web-admin/src/api/" + config.getModule().getName() + "/";
++        String viewRoot = "itxinfei-ui/apps/web-admin/src/views/" + config.getViewDir() + "/" + config.getEntityVar() + "/";
++        String localeRoot = "itxinfei-ui/apps/web-admin/src/locales/langs/";
++        String className = config.getClassName();
++        String entityVar = config.getEntityVar();
++        String snake = config.getSnakeName();
++
++        return List.of(
++                new TemplateSpec("entity.java.ftl",
++                        javaRoot + "dbs/entity/" + className + ".java", "java"),
++                new TemplateSpec("mapper.java.ftl",
++                        javaRoot + "dbs/dao/mapper/" + className + "Mapper.java", "java"),
++                new TemplateSpec("dao.java.ftl",
++                        javaRoot + "dbs/dao/" + className + "Dao.java", "java"),
++                new TemplateSpec("service.java.ftl",
++                        javaRoot + "service/" + className + "Service.java", "java"),
++                new TemplateSpec("serviceImpl.java.ftl",
++                        javaRoot + "service/impl/" + className + "ServiceImpl.java", "java"),
++                new TemplateSpec("bo.java.ftl",
++                        javaRoot + "pojo/" + className + config.getInputSuffix() + ".java", "java"),
++                new TemplateSpec("vo.java.ftl",
++                        javaRoot + "pojo/" + className + "VO.java", "java"),
++                new TemplateSpec("controller.java.ftl",
++                        javaRoot + "controller/" + className + "Controller.java", "java"),
++                new TemplateSpec("api.ts.ftl",
++                        apiRoot + entityVar + ".ts", "typescript"),
++                new TemplateSpec("index.vue.ftl",
++                        viewRoot + "index.vue", "vue"),
++                new TemplateSpec("data.ts.ftl",
++                        viewRoot + "data.ts", "typescript"),
++                new TemplateSpec("form.vue.ftl",
++                        viewRoot + "modules/form.vue", "vue"),
++                new TemplateSpec("locale.zh.json.ftl",
++                        localeRoot + "zh-CN/gen_" + snake + ".json", "json"),
++                new TemplateSpec("locale.en.json.ftl",
++                        localeRoot + "en-US/gen_" + snake + ".json", "json"),
++                new TemplateSpec("menu.sql.ftl",
++                        "sql/" + config.getTableName() + "_menu.sql", "sql"),
++                new TemplateSpec("README.txt.ftl", "README.txt", "text")
++        );
++    }
++
++    private boolean isSafePath(String path) {
++        return path != null && !path.isBlank()
++                && !path.startsWith("/") && !path.contains("\\")
++                && !path.contains("..") && !path.matches("^[A-Za-z]:.*");
++    }
++
++    /**
++     * 模板与输出路径
++     **/
++    private record TemplateSpec(String template, String path, String language) {
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/util/NameUtils.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/util/NameUtils.java
+new file mode 100644
+index 0000000..756ec92
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/util/NameUtils.java
+@@ -0,0 +1,150 @@
++package com.itxinfei.system.gen.util;
++
++import java.util.Set;
++
++/**
++ * 代码生成器常量与命名工具
++ *
++ * @author itxinfei
++ */
++public final class NameUtils {
++
++    /**
++     * Java 保留字，冲突时字段名追加 Field
++     **/
++    private static final Set<String> JAVA_KEYWORDS = Set.of(
++            "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const",
++            "continue", "default", "do", "double", "else", "enum", "extends", "final", "finally", "float",
++            "for", "goto", "if", "implements", "import", "instanceof", "int", "interface", "long", "native",
++            "new", "package", "private", "protected", "public", "return", "short", "static", "strictfp",
++            "super", "switch", "synchronized", "this", "throw", "throws", "transient", "try", "void",
++            "volatile", "while", "true", "false", "null", "record", "var", "yield"
++    );
++
++    private static final Set<String> TYPE_SUFFIXES = Set.of(
++            "BO", "VO", "DTO", "DO", "PO", "Entity", "Mapper", "Dao", "Service", "Controller"
++    );
++
++    private NameUtils() {
++    }
++
++    /**
++     * 去掉表前缀
++     *
++     * @param tableName 表名
++     * @return 去掉 tb_ 前缀后的名称
++     **/
++    public static String removeTablePrefix(String tableName) {
++        if (tableName == null) {
++            return null;
++        }
++        return tableName.startsWith("tb_") ? tableName.substring(3) : tableName;
++    }
++
++    /**
++     * 下划线转大驼峰
++     **/
++    public static String toClassName(String tableName) {
++        String name = removeTablePrefix(tableName);
++        StringBuilder builder = new StringBuilder();
++        for (String part : name.split("_")) {
++            if (part.isEmpty()) {
++                continue;
++            }
++            builder.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1).toLowerCase());
++        }
++        String className = builder.toString();
++        return className.isEmpty() ? "GenEntity" : className;
++    }
++
++    /**
++     * 类名转变量名
++     **/
++    public static String toEntityVar(String className) {
++        if (className == null || className.isEmpty()) {
++            return className;
++        }
++        return Character.toLowerCase(className.charAt(0)) + className.substring(1);
++    }
++
++    /**
++     * 下划线转小驼峰，Java 保留字追加 Field
++     **/
++    public static String toFieldName(String columnName) {
++        String name = columnName;
++        if (JAVA_KEYWORDS.contains(name)) {
++            return name + "Field";
++        }
++        StringBuilder builder = new StringBuilder();
++        boolean upper = false;
++        for (char c : name.toCharArray()) {
++            if (c == '_') {
++                upper = true;
++                continue;
++            }
++            builder.append(upper ? Character.toUpperCase(c) : c);
++            upper = false;
++        }
++        String field = builder.toString();
++        if (field.isEmpty()) {
++            return name;
++        }
++        if (JAVA_KEYWORDS.contains(field)) {
++            return field + "Field";
++        }
++        return field;
++    }
++
++    /**
++     * 表名转大写下划线编码，如 tb_demo_item -> DEMO_ITEM
++     **/
++    public static String toUpperSnake(String tableName) {
++        return removeTablePrefix(tableName).toUpperCase();
++    }
++
++    /**
++     * 转大写下划线，如 demoItem -> DEMO_ITEM
++     **/
++    public static String toUpperSnakeFromCamel(String value) {
++        return value.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toUpperCase();
++    }
++
++    /**
++     * 转小写下划线，如 demoItem -> demo_item
++     **/
++    public static String toLowerSnake(String value) {
++        return value.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase();
++    }
++
++    /**
++     * 是否合法 Java 类名
++     **/
++    public static boolean isValidClassName(String className) {
++        return className != null && className.matches("[A-Z][A-Za-z0-9]*");
++    }
++
++    /**
++     * 是否合法 Java 变量名
++     **/
++    public static boolean isValidVarName(String varName) {
++        return varName != null && varName.matches("[a-z][A-Za-z0-9]*")
++                && !JAVA_KEYWORDS.contains(varName) && !TYPE_SUFFIXES.contains(varName);
++    }
++
++    /**
++     * 是否合法权限编码
++     **/
++    public static boolean isValidCode(String code) {
++        return code != null && code.matches("[A-Z][A-Z0-9_]*");
++    }
++
++    /**
++     * 类名首字母小写
++     **/
++    public static String lowerFirst(String value) {
++        if (value == null || value.isEmpty()) {
++            return value;
++        }
++        return Character.toLowerCase(value.charAt(0)) + value.substring(1);
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/util/SqlBuilder.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/util/SqlBuilder.java
+new file mode 100644
+index 0000000..b5dd18b
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/util/SqlBuilder.java
+@@ -0,0 +1,92 @@
++package com.itxinfei.system.gen.util;
++
++import cn.hutool.core.util.IdUtil;
++import com.itxinfei.system.gen.model.GenConfig;
++import com.itxinfei.system.gen.model.GenFunctionRow;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * 菜单/权限 SQL 上下文构建
++ *
++ * @author itxinfei
++ */
++public final class SqlBuilder {
++
++    /**
++     * 按钮
++     **/
++    public static final int TYPE_BTN = 0;
++
++    /**
++     * 菜单
++     **/
++    public static final int TYPE_MENU = 1;
++
++    /**
++     * 接口
++     **/
++    public static final int TYPE_INTERFACE = 2;
++
++    private SqlBuilder() {
++    }
++
++    /**
++     * 构建菜单与按钮行，菜单 SQL 模板只负责渲染
++     *
++     * @param config 生成配置
++     * @return 功能行（菜单永远在第一位）
++     **/
++    public static List<GenFunctionRow> buildFunctions(GenConfig config) {
++        List<GenFunctionRow> rows = new ArrayList<>();
++        String menuCode = config.getMenuCode();
++        rows.add(new GenFunctionRow(IdUtil.getSnowflakeNextId(), config.getMenuName(),
++                menuCode, TYPE_MENU, config.getMenuUrl(), config.getSort()));
++
++        if (!config.isMenuSqlFull()) {
++            return rows;
++        }
++
++        String apiPath = config.getApiPath();
++        rows.add(new GenFunctionRow(IdUtil.getSnowflakeNextId(), "列表",
++                menuCode + "_LIST", TYPE_INTERFACE, apiPath + "/list", 0));
++        rows.add(new GenFunctionRow(IdUtil.getSnowflakeNextId(), "详情",
++                menuCode + "_DETAIL", TYPE_BTN, apiPath + "/get/{id}", 0));
++        rows.add(new GenFunctionRow(IdUtil.getSnowflakeNextId(), "新增",
++                menuCode + "_ADD", TYPE_BTN, apiPath + "/add", 0));
++        rows.add(new GenFunctionRow(IdUtil.getSnowflakeNextId(), "修改",
++                menuCode + "_UPDATE", TYPE_BTN, apiPath + "/update", 0));
++        rows.add(new GenFunctionRow(IdUtil.getSnowflakeNextId(), "删除",
++                menuCode + "_DELETE", TYPE_BTN, apiPath + "/delete", 0));
++        if (config.isEnableSwitch()) {
++            rows.add(new GenFunctionRow(IdUtil.getSnowflakeNextId(), "启用停用",
++                    menuCode + "_ENABLE", TYPE_BTN, apiPath + "/enable/{id}", 0));
++        }
++        return rows;
++    }
++
++    /**
++     * 数据权限编码
++     **/
++    public static String dataScopeCode(GenConfig config) {
++        return config.getMenuCode() + "_ORG";
++    }
++
++    /**
++     * 数据权限 Mapper 方法全限定名
++     **/
++    public static String dataScopeClass(GenConfig config) {
++        return config.getPackageName() + ".dbs.dao.mapper." + config.getClassName() + "Mapper.selectPage";
++    }
++
++    /**
++     * 拼接 SQL 字符串字面量，单引号转义
++     **/
++    public static String quote(String value) {
++        if (value == null) {
++            return "NULL";
++        }
++        return "'" + value.replace("'", "''") + "'";
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenColumnVO.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenColumnVO.java
+new file mode 100644
+index 0000000..d95a71d
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenColumnVO.java
+@@ -0,0 +1,23 @@
++package com.itxinfei.system.gen.vo;
++
++import com.itxinfei.core.util.utils.BeanUtil;
++import com.itxinfei.system.gen.model.GenColumn;
++import lombok.Data;
++import lombok.EqualsAndHashCode;
++
++/**
++ * 列元数据出参
++ *
++ * @author itxinfei
++ */
++@Data
++@EqualsAndHashCode(callSuper = true)
++public class GenColumnVO extends GenColumn {
++
++    /**
++     * 转换
++     **/
++    public static GenColumnVO of(GenColumn column) {
++        return BeanUtil.copyProperties(column, GenColumnVO.class);
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenConfigVO.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenConfigVO.java
+new file mode 100644
+index 0000000..21d2ffb
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenConfigVO.java
+@@ -0,0 +1,25 @@
++package com.itxinfei.system.gen.vo;
++
++import lombok.Data;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * 生成器配置出参
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenConfigVO {
++
++    private List<GenModuleVO> modules = new ArrayList<>();
++
++    private String defaultClientCode;
++
++    private String defaultParentMenuCode;
++
++    private List<String> excludedTablePrefixes = new ArrayList<>();
++
++    private boolean dataScopeEnabled;
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenFileVO.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenFileVO.java
+new file mode 100644
+index 0000000..445b0fa
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenFileVO.java
+@@ -0,0 +1,30 @@
++package com.itxinfei.system.gen.vo;
++
++import com.itxinfei.system.gen.model.GenFile;
++import lombok.Data;
++
++/**
++ * 生成文件出参
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenFileVO {
++
++    private String path;
++
++    private String language;
++
++    private String content;
++
++    /**
++     * 转换
++     **/
++    public static GenFileVO of(GenFile file) {
++        GenFileVO vo = new GenFileVO();
++        vo.setPath(file.getPath());
++        vo.setLanguage(file.getLanguage());
++        vo.setContent(file.getContent());
++        return vo;
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenModuleVO.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenModuleVO.java
+new file mode 100644
+index 0000000..1fca906
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenModuleVO.java
+@@ -0,0 +1,22 @@
++package com.itxinfei.system.gen.vo;
++
++import lombok.Data;
++
++/**
++ * 目标模块出参
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenModuleVO {
++
++    private String name;
++
++    private String packageName;
++
++    private String apiPrefixEnv;
++
++    private String apiBase;
++
++    private String viewDir;
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenPreviewVO.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenPreviewVO.java
+new file mode 100644
+index 0000000..0668448
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenPreviewVO.java
+@@ -0,0 +1,27 @@
++package com.itxinfei.system.gen.vo;
++
++import com.itxinfei.system.gen.pojo.GenConfigBO;
++import lombok.Data;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * 预览出参
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenPreviewVO {
++
++    private String tableName;
++
++    /**
++     * 规范化后的配置，下载时原样回传
++     **/
++    private GenConfigBO config;
++
++    private List<GenFileVO> files = new ArrayList<>();
++
++    private List<GenWarningVO> warnings = new ArrayList<>();
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenTableVO.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenTableVO.java
+new file mode 100644
+index 0000000..8029c71
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenTableVO.java
+@@ -0,0 +1,65 @@
++package com.itxinfei.system.gen.vo;
++
++import com.itxinfei.system.gen.model.GenTable;
++import lombok.Data;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * 表元数据出参
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenTableVO {
++
++    private String tableName;
++
++    private String tableComment;
++
++    private String className;
++
++    private String entityVar;
++
++    private String moduleName;
++
++    private String menuName;
++
++    private String menuCode;
++
++    private boolean tenant;
++
++    private String enableColumn;
++
++    private String uniqueColumn;
++
++    private String pkField;
++
++    private String pkJavaType;
++
++    private List<GenColumnVO> columns = new ArrayList<>();
++
++    private List<GenWarningVO> warnings = new ArrayList<>();
++
++    /**
++     * 转换
++     **/
++    public static GenTableVO of(GenTable table) {
++        GenTableVO vo = new GenTableVO();
++        vo.setTableName(table.getTableName());
++        vo.setTableComment(table.getTableComment());
++        vo.setClassName(table.getClassName());
++        vo.setEntityVar(table.getEntityVar());
++        vo.setModuleName(table.getModuleName());
++        vo.setMenuName(table.getMenuName());
++        vo.setMenuCode(table.getMenuCode());
++        vo.setTenant(table.isTenant());
++        vo.setEnableColumn(table.getEnableColumn());
++        vo.setUniqueColumn(table.getUniqueColumn());
++        vo.setPkField(table.getPkField());
++        vo.setPkJavaType(table.getPkJavaType());
++        vo.setColumns(table.getColumns().stream().map(GenColumnVO::of).toList());
++        return vo;
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenWarningVO.java b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenWarningVO.java
+new file mode 100644
+index 0000000..ffcde0a
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/java/com/itxinfei/system/gen/vo/GenWarningVO.java
+@@ -0,0 +1,27 @@
++package com.itxinfei.system.gen.vo;
++
++import com.itxinfei.system.gen.model.GenWarning;
++import lombok.Data;
++
++/**
++ * 生成告警出参
++ *
++ * @author itxinfei
++ */
++@Data
++public class GenWarningVO {
++
++    private String code;
++
++    private String message;
++
++    /**
++     * 转换
++     **/
++    public static GenWarningVO of(GenWarning warning) {
++        GenWarningVO vo = new GenWarningVO();
++        vo.setCode(warning.getCode());
++        vo.setMessage(warning.getMessage());
++        return vo;
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/README.txt.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/README.txt.ftl
+new file mode 100644
+index 0000000..5cc5206
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/README.txt.ftl
+@@ -0,0 +1,58 @@
++代码生成物说明
++=====================================================================
++表名：${config.tableName}
++说明：${config.tableComment}
++目标模块：itxinfei-${config.module.name}
++生成时间：${.now?string("yyyy-MM-dd HH:mm:ss")}
++
++一、文件清单
++  1. 后端（放入仓库对应目录）
++     ${config.moduleRoot}/src/main/java/${config.packageName?replace(".", "/")}/dbs/entity/${config.className}.java
++     ${config.moduleRoot}/src/main/java/${config.packageName?replace(".", "/")}/dbs/dao/mapper/${config.className}Mapper.java
++     ${config.moduleRoot}/src/main/java/${config.packageName?replace(".", "/")}/dbs/dao/${config.className}Dao.java
++     ${config.moduleRoot}/src/main/java/${config.packageName?replace(".", "/")}/service/${config.className}Service.java
++     ${config.moduleRoot}/src/main/java/${config.packageName?replace(".", "/")}/service/impl/${config.className}ServiceImpl.java
++     ${config.moduleRoot}/src/main/java/${config.packageName?replace(".", "/")}/pojo/${config.className}${config.inputSuffix}.java
++     ${config.moduleRoot}/src/main/java/${config.packageName?replace(".", "/")}/pojo/${config.className}VO.java
++     ${config.moduleRoot}/src/main/java/${config.packageName?replace(".", "/")}/controller/${config.className}Controller.java
++  2. 前端
++     itxinfei-ui/apps/web-admin/src/api/${config.module.name}/${config.entityVar}.ts
++     itxinfei-ui/apps/web-admin/src/views/${config.viewDir}/${config.entityVar}/index.vue
++     itxinfei-ui/apps/web-admin/src/views/${config.viewDir}/${config.entityVar}/data.ts
++     itxinfei-ui/apps/web-admin/src/views/${config.viewDir}/${config.entityVar}/modules/form.vue
++     itxinfei-ui/apps/web-admin/src/locales/langs/zh-CN/gen_${config.snakeName}.json
++     itxinfei-ui/apps/web-admin/src/locales/langs/en-US/gen_${config.snakeName}.json
++  3. SQL
++     sql/${config.tableName}_menu.sql
++
++二、使用步骤
++  1. 将文件按上述路径解压到仓库根目录（不要在容器内直接写工程）。
++  2. 编译目标模块：mvn -pl itxinfei-upms/itxinfei-${config.module.name} -am -DskipTests clean package
++  3. 执行 sql/${config.tableName}_menu.sql（MySQL，可重复执行）。
++  4. 系统设置 -> 菜单管理 -> 功能点同步（清理功能缓存）。
++  5. 重新登录（刷新 token 内的 URL 权限与数据权限缓存）。
++  6. 角色管理给目标角色分配菜单与按钮：${config.menuCode} / ${config.menuCode}_ADD / ${config.menuCode}_UPDATE / ${config.menuCode}_DELETE / ${config.menuCode}_DETAIL<#if config.enableSwitch> / ${config.menuCode}_ENABLE</#if>
++  7. 验证列表、分页、查询、新增、修改、删除<#if config.dictColumns?size gt 0>、字典回显</#if>。
++
++三、必读注意事项
++<#if config.tenant>
++  1. 实体继承 TenantEntity，依赖全局 tenant_code 租户隔离，请勿在业务代码手写租户条件。
++<#else>
++  1. 当前为非租户模式（实体继承 BaseEntity），请确认该表已加入 itxinfei.tenant.exclude-tables。
++</#if>
++  2. 菜单编码 ${config.menuCode} 全局唯一；重新生成时保持编码不变，避免产生第二套菜单。
++  3. Controller 只做参数接收与 R 包装，业务逻辑在 Service；修改后请补充单元测试。
++  4. 数据权限：本期只生成 create_org 字段约定与可选 tb_core_data_scope SQL。由于 DataScopeDTO 缺少 scopeTables，
++     现有数据权限链路不会真正过滤数据，请勿据此对外承诺数据隔离已生效；修复需单独立项评审。
++  5. 前端 Long 统一按 string 处理（后端 Long 序列化为字符串），不要改成 number。
++  6. 重新生成会覆盖同名文件，请先比对已有文件或提交 Git 后再覆盖。
++
++四、警告
++<#if config.table.uniqueColumn??>
++  已按唯一列 ${config.table.uniqueColumn} 生成新增/修改的唯一性校验。
++<#else>
++  未检测到单列唯一索引，未生成唯一性校验，请在 Service 中补充。
++</#if>
++<#if !config.enableSwitch>
++  未生成启停接口与启停按钮。
++</#if>
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/api.ts.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/api.ts.ftl
+new file mode 100644
+index 0000000..480481b
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/api.ts.ftl
+@@ -0,0 +1,84 @@
++import type { Recordable } from '@vben/types';
++
++import { requestClient } from '#/api/request';
++
++const prefixUrl = import.meta.env.${config.apiPrefixEnv};
++
++export namespace ${config.className}Api {
++  /** ${config.tableComment} */
++  export interface ${config.className} {
++    [key: string]: any;
++    /** 主键 */
++    id: string;
++<#list config.bizColumns as column>
++    /** ${column.label?js_string} */
++    ${column.javaField}?: ${column.tsType};
++</#list>
++  }
++}
++
++/**
++ * 分页查询${config.menuName}
++ */
++async function get${config.className}List(params: Recordable<any>) {
++  return requestClient.get<Array<${config.className}Api.${config.className}>>(
++    `${r"${prefixUrl}"}${config.apiPath}/list`,
++    { params },
++  );
++}
++
++/**
++ * ${config.menuName}详情
++ * @param id 主键
++ */
++async function get${config.className}(id: string) {
++  return requestClient.get<${config.className}Api.${config.className}>(
++    `${r"${prefixUrl}"}${config.apiPath}/get/${r"${id}"}`,
++  );
++}
++
++/**
++ * 新增${config.menuName}
++ */
++async function create${config.className}(data: Partial<${config.className}Api.${config.className}>) {
++  return requestClient.post(`${r"${prefixUrl}"}${config.apiPath}/add`, data);
++}
++
++/**
++ * 修改${config.menuName}
++ */
++async function update${config.className}(data: Partial<${config.className}Api.${config.className}>) {
++  return requestClient.put(`${r"${prefixUrl}"}${config.apiPath}/update`, data);
++}
++
++/**
++ * 删除${config.menuName}
++ * @param ids 主键，多个用逗号分隔
++ */
++async function delete${config.className}(ids: string) {
++  return requestClient.delete(`${r"${prefixUrl}"}${config.apiPath}/delete`, {
++    params: { ids },
++  });
++}
++<#if config.enableSwitch>
++
++/**
++ * 启用停用${config.menuName}
++ * @param id 主键
++ * @param status 状态
++ */
++async function enable${config.className}(id: string, status: boolean) {
++  return requestClient.post(`${r"${prefixUrl}"}${config.apiPath}/enable/${r"${id}"}`, {
++    status,
++  });
++}
++</#if>
++
++export {
++  create${config.className},
++  delete${config.className},<#if config.enableSwitch>
++  enable${config.className},</#if>
++  get${config.className},
++  get${config.className}List,
++  update${config.className},
++};
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/bo.java.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/bo.java.ftl
+new file mode 100644
+index 0000000..cbda50f
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/bo.java.ftl
+@@ -0,0 +1,34 @@
++package ${config.packageName}.pojo;
++
++import io.swagger.v3.oas.annotations.media.Schema;
++import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.NotNull;
++import lombok.Data;
++import com.itxinfei.common.validated.group.Validation;
++
++/**
++ * ${config.tableComment} 入参
++ * <p>
++ * 由 itxinfei-gen 生成于 ${.now?string("yyyy-MM-dd HH:mm:ss")}
++ *
++ * @author ${config.author}
++ */
++@Data
++public class ${config.className}${config.inputSuffix} {
++
++    @Schema(description = "主键")
++    @NotNull(groups = Validation.Update.class, message = "ID不可为空")
++    private ${config.pkJavaType} ${config.pkField};
++<#list config.bizColumns as column>
++
++<#if column.required>
++<#if column.stringType>
++    @NotBlank(groups = {Validation.Create.class, Validation.Update.class}, message = "${column.label?j_string}不可为空")
++<#else>
++    @NotNull(groups = {Validation.Create.class, Validation.Update.class}, message = "${column.label?j_string}不可为空")
++</#if>
++</#if>
++    @Schema(description = "${column.label?j_string}<#if column.dict> 字典：${column.dictTypeCode}</#if>")
++    private ${column.javaType} ${column.javaField};
++</#list>
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/controller.java.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/controller.java.ftl
+new file mode 100644
+index 0000000..2c8fa70
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/controller.java.ftl
+@@ -0,0 +1,112 @@
++package ${config.packageName}.controller;
++
++import com.github.xiaoymin.knife4j.annotations.Ignore;
++import io.swagger.v3.oas.annotations.Operation;
++import io.swagger.v3.oas.annotations.Parameter;
++import io.swagger.v3.oas.annotations.Parameters;
++import io.swagger.v3.oas.annotations.enums.ParameterIn;
++import io.swagger.v3.oas.annotations.media.Schema;
++import io.swagger.v3.oas.annotations.tags.Tag;
++import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.NotNull;
++import lombok.RequiredArgsConstructor;
++import org.springframework.validation.annotation.Validated;
++import org.springframework.web.bind.annotation.*;
++import com.itxinfei.common.validated.group.Validation;
++import com.itxinfei.core.auth.annotation.Function;
++import com.itxinfei.core.auth.annotation.Menu;
++import com.itxinfei.core.boot.argument.RequestSingleBody;
++import com.itxinfei.core.boot.controller.BaseController;
++import com.itxinfei.core.util.rsp.Pg;
++import com.itxinfei.core.util.rsp.R;
++import com.itxinfei.core.util.utils.Fc;
++import ${config.packageName}.pojo.${config.className}${config.inputSuffix};
++import ${config.packageName}.pojo.${config.className}VO;
++import ${config.packageName}.service.${config.className}Service;
++
++import java.util.Map;
++
++import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
++
++/**
++ * ${config.tableComment} Controller
++ * <p>
++ * 由 itxinfei-gen 生成于 ${.now?string("yyyy-MM-dd HH:mm:ss")}，Controller 只做参数接收与结果包装。
++ *
++ * @author ${config.author}
++ */
++@Tag(name = "${config.menuName?j_string}")
++@RestController
++@RequestMapping("${config.apiPath}")
++@RequiredArgsConstructor
++@Validated
++public class ${config.className}Controller extends BaseController {
++
++    private final ${config.className}Service ${config.entityVar}Service;
++
++    @Function(value = "${config.menuName?j_string}列表", menus = {
++            @Menu(client = "${config.clientCode}", menuCode = "${config.menuCode}", code = "${config.menuCode}_LIST", type = Menu.TYPE.INTERFACE)
++    })
++    @Operation(summary = "分页")
++    @Parameters({
++            @Parameter(name = "pageNum", description = "第几页", example = "1", schema = @Schema(defaultValue = "1", type = "integer"), in = ParameterIn.QUERY, required = true),
++            @Parameter(name = "pageSize", description = "每页长度", example = "10", schema = @Schema(defaultValue = "10", type = "integer"), in = ParameterIn.QUERY, required = true)<#list config.queryColumns as column>,
++            @Parameter(name = "${column.queryField}", description = "${column.label?j_string}", in = ParameterIn.QUERY)</#list>
++    })
++    @GetMapping(value = "/list", produces = APPLICATION_JSON_VALUE)
++    public R<Pg<${config.className}VO>> list(@Ignore @RequestParam(required = false) Map<String, Object> map) {
++        return R.data(${config.entityVar}Service.pageVo(map));
++    }
++
++    @Function(value = "${config.menuName?j_string}详情", menus = {
++            @Menu(client = "${config.clientCode}", menuCode = "${config.menuCode}", code = "${config.menuCode}_DETAIL", type = Menu.TYPE.BTN)
++    })
++    @Operation(summary = "详情")
++    @GetMapping(value = "/get/{id}", produces = APPLICATION_JSON_VALUE)
++    public R<${config.className}VO> get(@Parameter(description = "主键")
++                                        @NotNull(message = "主键不可为空") @PathVariable("id") ${config.pkJavaType} id) {
++        return R.data(${config.entityVar}Service.getDetail(id));
++    }
++
++    @Function(value = "${config.menuName?j_string}新增", menus = {
++            @Menu(client = "${config.clientCode}", menuCode = "${config.menuCode}", code = "${config.menuCode}_ADD", type = Menu.TYPE.BTN)
++    })
++    @Operation(summary = "新增")
++    @PostMapping(value = "/add", produces = APPLICATION_JSON_VALUE)
++    public R<${config.pkJavaType}> add(@Validated(Validation.Create.class) @RequestBody ${config.className}${config.inputSuffix} bo) {
++        return R.data(${config.entityVar}Service.create${config.className}(bo));
++    }
++
++    @Function(value = "${config.menuName?j_string}修改", menus = {
++            @Menu(client = "${config.clientCode}", menuCode = "${config.menuCode}", code = "${config.menuCode}_UPDATE", type = Menu.TYPE.BTN)
++    })
++    @Operation(summary = "修改")
++    @PutMapping(value = "/update", produces = APPLICATION_JSON_VALUE)
++    public R<${config.pkJavaType}> update(@Validated(Validation.Update.class) @RequestBody ${config.className}${config.inputSuffix} bo) {
++        return R.data(${config.entityVar}Service.update${config.className}(bo));
++    }
++
++    @Function(value = "${config.menuName?j_string}删除", menus = {
++            @Menu(client = "${config.clientCode}", menuCode = "${config.menuCode}", code = "${config.menuCode}_DELETE", type = Menu.TYPE.BTN)
++    })
++    @Operation(summary = "删除")
++    @DeleteMapping(value = "/delete", produces = APPLICATION_JSON_VALUE)
++    public R<Boolean> delete(@Parameter(description = "主键，多个逗号分割")
++                             @NotBlank(message = "主键不可为空") @RequestParam String ids) {
++        return R.status(${config.entityVar}Service.deleteInIds(Fc.toLongList(ids)));
++    }
++<#if config.enableSwitch>
++
++    @Function(value = "${config.menuName?j_string}启用停用", menus = {
++            @Menu(client = "${config.clientCode}", menuCode = "${config.menuCode}", code = "${config.menuCode}_ENABLE", type = Menu.TYPE.BTN)
++    })
++    @Operation(summary = "启用停用")
++    @PostMapping(value = "/enable/{id}", produces = APPLICATION_JSON_VALUE)
++    public R<Boolean> enable(@Parameter(description = "主键")
++                             @NotNull(message = "主键不可为空") @PathVariable("id") ${config.pkJavaType} id,
++                             @Parameter(description = "状态")
++                             @NotNull(message = "状态不可为空") @RequestSingleBody("status") Boolean status) {
++        return R.status(${config.entityVar}Service.enable(id, status));
++    }
++</#if>
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/dao.java.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/dao.java.ftl
+new file mode 100644
+index 0000000..eddd331
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/dao.java.ftl
+@@ -0,0 +1,37 @@
++package ${config.packageName}.dbs.dao;
++
++import org.springframework.stereotype.Repository;
++import com.itxinfei.core.dbs.dbs.dao.BaseDaoWrapper;
++import com.itxinfei.core.dbs.dbs.dao.ItxinfeiServiceImpl;
++import com.itxinfei.core.dbs.page.PaginationContext;
++import com.itxinfei.core.dbs.support.Wrappers;
++import com.itxinfei.core.util.rsp.Pg;
++import ${config.packageName}.dbs.dao.mapper.${config.className}Mapper;
++import ${config.packageName}.dbs.entity.${config.className};
++import ${config.packageName}.pojo.${config.className}VO;
++
++import java.util.Map;
++
++/**
++ * ${config.tableComment} SQL
++ * <p>
++ * 由 itxinfei-gen 生成于 ${.now?string("yyyy-MM-dd HH:mm:ss")}
++ *
++ * @author ${config.author}
++ */
++@Repository
++public class ${config.className}Dao extends ItxinfeiServiceImpl<${config.className}Mapper, ${config.className}>
++        implements BaseDaoWrapper<${config.className}> {
++
++    /**
++     * 分页查询
++     *
++     * @param map 查询条件
++     * @return 分页数据
++     **/
++    public Pg<${config.className}VO> pageVO(Map<String, Object> map) {
++        return getMapper().pageAs(PaginationContext.page(),
++                Wrappers.getQueryWrapper(map).orderBy(${config.className}::get${config.pkField?cap_first}).desc(),
++                ${config.className}VO.class);
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/data.ts.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/data.ts.ftl
+new file mode 100644
+index 0000000..ccbdb13
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/data.ts.ftl
+@@ -0,0 +1,117 @@
++import type { VbenFormSchema } from '#/adapter/form';
++import type { OnActionClickFn, VxeTableGridOptions } from '#/adapter/vxe-table';
++import type { ${config.className}Api } from '#/api/${config.module.name}/${config.entityVar}';
++<#if config.dictColumns?size gt 0>
++
++import { getDict } from '#/api/system/dict';
++</#if>
++import { $t } from '#/locales';
++
++export function useGridFormSchema(): VbenFormSchema[] {
++  return [
++<#list config.queryColumns as column>
++    {
++<#if column.dict>
++      component: 'ApiSelect',
++      componentProps: {
++        class: 'w-full',
++        api: getDict,
++        params: { dictTypeCode: '${column.dictTypeCode}' },
++        clearable: true,
++        placeholder: $t('common.pleaseSelect', [$t('gen_${config.snakeName}.field.${column.javaField}')]),
++      },
++<#elseif column.booleanType>
++      component: 'Select',
++      componentProps: {
++        class: 'w-full',
++        clearable: true,
++        options: [
++          { label: '是', value: true },
++          { label: '否', value: false },
++        ],
++        placeholder: $t('common.pleaseSelect', [$t('gen_${config.snakeName}.field.${column.javaField}')]),
++      },
++<#elseif column.dateType>
++      component: 'DatePicker',
++      componentProps: {
++        class: 'w-full',
++        clearable: true,
++        type: '${column.pickerType}',
++      },
++<#elseif column.numberType>
++      component: 'InputNumber',
++      componentProps: {
++        class: 'w-full',
++        clearable: true,
++        placeholder: $t('common.pleaseEnter', [$t('gen_${config.snakeName}.field.${column.javaField}')]),
++      },
++<#else>
++      component: 'Input',
++      componentProps: {
++        clearable: true,
++        placeholder: $t('common.pleaseEnter', [$t('gen_${config.snakeName}.field.${column.javaField}')]),
++      },
++</#if>
++      fieldName: '${column.queryField}',
++      label: $t('gen_${config.snakeName}.field.${column.javaField}'),
++    },
++</#list>
++  ];
++}
++
++export function useColumns(
++  onActionClick: OnActionClickFn<${config.className}Api.${config.className}>,<#if config.enableSwitch>
++  onStatusChange?: (newStatus: boolean, row: ${config.className}Api.${config.className}) => PromiseLike<boolean | undefined>,</#if>
++): VxeTableGridOptions<${config.className}Api.${config.className}>['columns'] {
++  return [
++    {
++      align: 'center',
++      field: 'checkbox',
++      fixed: 'left',
++      type: 'checkbox',
++      width: 50,
++    },
++<#list config.listColumns as column>
++    {
++      align: 'center',
++      field: '${column.javaField}',
++      title: $t('gen_${config.snakeName}.field.${column.javaField}'),
++<#if column.dict>
++      slots: { default: '${column.javaField}' },
++<#elseif config.enableSwitch && config.enableField.columnName == column.columnName>
++      cellRender: {
++        name: onStatusChange ? 'CellSwitch' : 'CellTag',
++        attrs: { beforeChange: onStatusChange },
++      },
++</#if>
++      minWidth: 120,
++    },
++</#list>
++    {
++      align: 'right',
++      cellRender: {
++        attrs: {
++          nameField: '${config.pkField}',
++          onClick: onActionClick,
++        },
++        name: 'CellOperation',
++        options: [
++          {
++            accessCode: '${config.menuCode}_UPDATE',
++            code: 'edit',
++          },
++          {
++            accessCode: '${config.menuCode}_DELETE',
++            code: 'delete',
++          },
++        ],
++      },
++      field: 'operation',
++      fixed: 'right',
++      headerAlign: 'center',
++      showOverflow: false,
++      title: $t('gen_${config.snakeName}.operation'),
++      width: 160,
++    },
++  ];
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/entity.java.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/entity.java.ftl
+new file mode 100644
+index 0000000..61dc2cd
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/entity.java.ftl
+@@ -0,0 +1,53 @@
++package ${config.packageName}.dbs.entity;
++
++import com.mybatisflex.annotation.Id;
++import com.mybatisflex.annotation.KeyType;
++import com.mybatisflex.annotation.Table;
++import com.mybatisflex.core.keygen.KeyGenerators;
++import io.swagger.v3.oas.annotations.media.Schema;
++import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.NotNull;
++import lombok.Data;
++import lombok.EqualsAndHashCode;
++import com.itxinfei.common.validated.group.Validation;
++<#if config.dictColumns?size gt 0>
++import com.itxinfei.core.dbs.dictbind.annotation.Dict;
++</#if>
++<#if config.tenant>
++import com.itxinfei.core.dbs.tenant.entity.TenantEntity;
++<#else>
++import com.itxinfei.core.dbs.dbs.entity.base.BaseEntity;
++</#if>
++
++/**
++ * ${config.tableComment}
++ * <p>
++ * 表：${config.tableName}，由 itxinfei-gen 生成于 ${.now?string("yyyy-MM-dd HH:mm:ss")}，重新生成前请先比对已有文件。
++ *
++ * @author ${config.author}
++ */
++@Data
++@EqualsAndHashCode(callSuper = true)
++@Table("${config.tableName}")
++public class ${config.className} extends <#if config.tenant>TenantEntity<#else>BaseEntity</#if> {
++
++    @Id(keyType = KeyType.Generator, value = KeyGenerators.flexId)
++    @Schema(description = "主键")
++    @NotNull(groups = Validation.Update.class, message = "ID不可为空")
++    private ${config.pkJavaType} ${config.pkField};
++<#list config.bizColumns as column>
++
++<#if column.required>
++<#if column.stringType>
++    @NotBlank(groups = {Validation.Create.class, Validation.Update.class}, message = "${column.label?j_string}不可为空")
++<#else>
++    @NotNull(groups = {Validation.Create.class, Validation.Update.class}, message = "${column.label?j_string}不可为空")
++</#if>
++</#if>
++    @Schema(description = "${column.label?j_string}<#if column.dict> 字典：${column.dictTypeCode}</#if>")
++<#if column.dict>
++    @Dict(name = "${column.dictTypeCode}")
++</#if>
++    private ${column.javaType} ${column.javaField};
++</#list>
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/form.vue.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/form.vue.ftl
+new file mode 100644
+index 0000000..1e21d77
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/form.vue.ftl
+@@ -0,0 +1,130 @@
++<script lang="ts" setup>
++import type { VbenFormSchema } from '#/adapter/form';
++import type { ${config.className}Api } from '#/api/${config.module.name}/${config.entityVar}';
++
++import { computed, ref } from 'vue';
++
++import { useVbenModal } from '@vben/common-ui';
++
++import { breakpointsTailwind, useBreakpoints } from '@vueuse/core';
++
++import { useVbenForm } from '#/adapter/form';
++<#if config.dictColumns?size gt 0>
++import { getDict } from '#/api/system/dict';
++</#if>
++import { create${config.className}, update${config.className} } from '#/api/${config.module.name}/${config.entityVar}';
++import { $t } from '#/locales';
++
++const emit = defineEmits<{
++  success: [];
++}>();
++
++const formData = ref<Partial<${config.className}Api.${config.className}>>({});
++
++const schema: VbenFormSchema[] = [
++<#list config.formColumns as column>
++  {
++<#if column.dict>
++    component: 'ApiSelect',
++    componentProps: {
++      class: 'w-full',
++      api: getDict,
++      params: { dictTypeCode: '${column.dictTypeCode}' },<#if column.numberType>
++      afterFetch: (data: any[]) => {
++        return data.map((item: any) => ({
++          label: item.label,
++          value: Number(item.value),
++        }));
++      },</#if>
++    },
++<#elseif column.booleanType>
++    component: 'Switch',
++<#elseif column.dateType>
++    component: 'DatePicker',
++    componentProps: {
++      class: 'w-full',
++      type: '${column.pickerType}',
++    },
++<#elseif column.numberType>
++    component: 'InputNumber',
++    componentProps: {
++      class: 'w-full',<#if column.javaType == "Integer" || column.javaType == "Long">
++      precision: 0,</#if>
++    },
++<#elseif column.textType>
++    component: 'Input',
++    componentProps: {
++      type: 'textarea',
++      rows: 3,
++    },
++    formItemClass: 'col-span-2 md:col-span-2',
++<#else>
++    component: 'Input',
++<#if column.length?? && column.length gt 255>
++    componentProps: {
++      type: 'textarea',
++      rows: 3,
++    },
++    formItemClass: 'col-span-2 md:col-span-2',
++</#if>
++</#if>
++    fieldName: '${column.javaField}',
++    label: $t('gen_${config.snakeName}.field.${column.javaField}'),<#if column.required>
++    rules: 'required',</#if><#if config.enableSwitch && config.enableField.columnName == column.columnName>
++    defaultValue: true,</#if>
++  },
++</#list>
++];
++
++const [Form, formApi] = useVbenForm({
++  commonConfig: {
++    colon: true,
++    formItemClass: 'col-span-2 md:col-span-1',
++  },
++  schema,
++  showDefaultActions: false,
++  wrapperClass: 'grid-cols-2 gap-x-4',
++});
++
++const [Modal, modalApi] = useVbenModal<${config.className}Api.${config.className}>({
++  onConfirm: onSubmit,
++  draggable: true,
++  onOpenChange(isOpen) {
++    if (isOpen) {
++      formData.value = modalApi.getData() ?? {};
++      formApi.setValues(formData.value);
++    }
++  },
++});
++
++async function onSubmit() {
++  const { valid } = await formApi.validate();
++  if (valid) {
++    modalApi.lock();
++    const data = await formApi.getValues<${config.className}Api.${config.className}>();
++    try {
++      await (formData.value?.id
++        ? update${config.className}({ ...data, id: formData.value.id })
++        : create${config.className}(data));
++      modalApi.close();
++      emit('success');
++    } finally {
++      modalApi.unlock();
++    }
++  }
++}
++
++const getModalTitle = computed(() =>
++  formData.value?.id
++    ? $t('ui.actionTitle.edit', [$t('gen_${config.snakeName}.title')])
++    : $t('ui.actionTitle.create', [$t('gen_${config.snakeName}.title')]),
++);
++
++const breakpoints = useBreakpoints(breakpointsTailwind);
++const isHorizontal = computed(() => breakpoints.greaterOrEqual('md').value);
++</script>
++<template>
++  <Modal class="min-w-160" :title="getModalTitle">
++    <Form class="mx-4" :layout="isHorizontal ? 'horizontal' : 'vertical'" />
++  </Modal>
++</template>
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/index.vue.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/index.vue.ftl
+new file mode 100644
+index 0000000..36e8297
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/index.vue.ftl
+@@ -0,0 +1,140 @@
++<script lang="ts" setup>
++import type { OnActionClickParams, VxeTableGridOptions } from '#/adapter/vxe-table';
++import type { ${config.className}Api } from '#/api/${config.module.name}/${config.entityVar}';
++
++import { useAccess } from '@vben/access';
++import { confirm, Page, useVbenModal } from '@vben/common-ui';
++import { IconifyIcon, Plus } from '@vben/icons';
++import { $t } from '@vben/locales';
++
++import { ElButton<#if config.dictColumns?size gt 0>, ElTag</#if> } from 'element-plus';
++
++import { useVbenVxeGrid } from '#/adapter/vxe-table';
++import { delete${config.className}, <#if config.enableSwitch>enable${config.className}, </#if>get${config.className}List } from '#/api/${config.module.name}/${config.entityVar}';
++import { useMessage } from '#/composables/use-message';
++
++import { useColumns, useGridFormSchema } from './data';
++import Form from './modules/form.vue';
++
++const { message } = useMessage();
++const { hasAccessByCodes } = useAccess();
++
++const [Modal, modalApi] = useVbenModal({
++  connectedComponent: Form,
++  destroyOnClose: true,
++});
++<#if config.enableSwitch>
++
++const onStatusChange = async (newStatus: boolean, row: ${config.className}Api.${config.className}) => {
++  return await enable${config.className}(row.id, newStatus);
++};
++</#if>
++
++const onActionClick = async ({ code, row }: OnActionClickParams<${config.className}Api.${config.className}>) => {
++  switch (code) {
++    case 'delete': {
++      await onDelete(row);
++      break;
++    }
++    case 'edit': {
++      onEdit(row);
++      break;
++    }
++    default: {
++      break;
++    }
++  }
++};
++
++const onRefresh = () => {
++  gridApi.query();
++};
++
++const onEdit = (row: ${config.className}Api.${config.className}) => {
++  modalApi.setData({ ...row }).open();
++};
++
++const onCreate = () => {
++  modalApi.setData({}).open();
++};
++
++const onDelete = async (row: ${config.className}Api.${config.className}) => {
++  await delete${config.className}(row.id);
++  message.success($t('ui.actionMessage.deleteSuccess', [row.${config.pkField}]));
++  onRefresh();
++};
++
++const [Grid, gridApi] = useVbenVxeGrid({
++  formOptions: {
++    schema: useGridFormSchema(),
++  },
++  gridOptions: {
++    columns: useColumns(
++      onActionClick,<#if config.enableSwitch>
++      hasAccessByCodes(['${config.menuCode}_ENABLE']) ? onStatusChange : undefined,</#if>
++    ),
++    checkboxConfig: {
++      range: true,
++    },
++    keepSource: true,
++    proxyConfig: {
++      ajax: {
++        query: async ({ page }, formValues) => {
++          return await get${config.className}List({
++            pageNum: page.currentPage,
++            pageSize: page.pageSize,
++            ...formValues,
++          });
++        },
++      },
++    },
++    rowConfig: {
++      keyField: 'id',
++    },
++  } as VxeTableGridOptions<${config.className}Api.${config.className}>,
++});
++
++const batchDelete = async () => {
++  const rows = gridApi.grid.getCheckboxRecords();
++  if (rows && rows.length > 0) {
++    confirm({
++      beforeClose({ isConfirm }) {
++        if (isConfirm) {
++          return delete${config.className}(rows.map((row) => row.id).join(','));
++        }
++      },
++      content: $t('ui.actionMessage.deleteConfirm', [$t('common.batchDeleteConfirm')]),
++      icon: 'warning',
++    }).then(() => {
++      message.success($t('ui.actionMessage.deleteSuccess'));
++      onRefresh();
++    });
++  } else {
++    message.warning($t('common.batchDeleteWarning'));
++  }
++};
++</script>
++<template>
++  <Page auto-content-height>
++    <Modal @success="onRefresh" />
++    <Grid>
++      <template #toolbar-actions>
++        <ElButton type="primary" @click="onCreate" v-access:code="'${config.menuCode}_ADD'">
++          <Plus class="size-5" />
++          {{ $t('ui.actionTitle.create', [$t('gen_${config.snakeName}.title')]) }}
++        </ElButton>
++        <ElButton type="danger" @click="batchDelete" v-access:code="'${config.menuCode}_DELETE'">
++          <IconifyIcon icon="ep:delete" class="size-5" />
++          {{ $t('common.batchDelete') }}
++        </ElButton>
++      </template>
++<#list config.listColumns as column>
++<#if column.dict>
++      <template #${column.javaField}="{ row }">
++        <ElTag>{{ row.params?.${column.javaField} ?? row.${column.javaField} ?? '-' }}</ElTag>
++      </template>
++</#if>
++</#list>
++    </Grid>
++  </Page>
++</template>
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/locale.en.json.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/locale.en.json.ftl
+new file mode 100644
+index 0000000..fb47cf9
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/locale.en.json.ftl
+@@ -0,0 +1,9 @@
++{
++  "title": "${config.menuName?js_string}",
++  "operation": "Operation",
++  "field": {
++<#list config.bizColumns as column>
++    "${column.javaField}": "${column.label?js_string}"<#if column_has_next>,</#if>
++</#list>
++  }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/locale.zh.json.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/locale.zh.json.ftl
+new file mode 100644
+index 0000000..07d9f9a
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/locale.zh.json.ftl
+@@ -0,0 +1,9 @@
++{
++  "title": "${config.menuName?js_string}",
++  "operation": "操作",
++  "field": {
++<#list config.bizColumns as column>
++    "${column.javaField}": "${column.label?js_string}"<#if column_has_next>,</#if>
++</#list>
++  }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/mapper.java.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/mapper.java.ftl
+new file mode 100644
+index 0000000..f1765c8
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/mapper.java.ftl
+@@ -0,0 +1,16 @@
++package ${config.packageName}.dbs.dao.mapper;
++
++import org.apache.ibatis.annotations.Mapper;
++import com.itxinfei.core.dbs.dbs.dao.mapper.base.ItxinfeiBaseMapper;
++import ${config.packageName}.dbs.entity.${config.className};
++
++/**
++ * ${config.tableComment} Mapper
++ * <p>
++ * 由 itxinfei-gen 生成于 ${.now?string("yyyy-MM-dd HH:mm:ss")}
++ *
++ * @author ${config.author}
++ */
++@Mapper
++public interface ${config.className}Mapper extends ItxinfeiBaseMapper<${config.className}> {
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/menu.sql.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/menu.sql.ftl
+new file mode 100644
+index 0000000..2cea648
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/menu.sql.ftl
+@@ -0,0 +1,91 @@
++-- =====================================================================
++-- 由 itxinfei-gen 生成，表：${config.tableName}
++-- 生成时间：${.now?string("yyyy-MM-dd HH:mm:ss")}
++-- 执行顺序：执行本文件 -> 菜单管理「功能点同步」-> 重新登录 -> 角色授权
++-- 幂等说明：所有语句按 code / 唯一键判重，可重复执行
++-- =====================================================================
++
++SET @client_id = (SELECT id FROM tb_core_client WHERE client_code = '${config.clientCode}' AND delete_time = 0 LIMIT 1);
++SET @parent_id = (SELECT id FROM tb_core_function WHERE code = '${config.parentMenuCode}' AND delete_time = 0 LIMIT 1);
++
++-- 1. 菜单
++INSERT INTO tb_core_function
++  (id, client_id, function_name, alias, code, parent_id, url, route, function_type,
++   is_hide, icon, target, sort, remark, create_user, create_time, update_user, update_time,
++   delete_time, create_org, ancestor_id)
++SELECT ${functions[0].id?c}, @client_id, '${functions[0].sqlName}', '${functions[0].sqlName}', '${functions[0].code}', @parent_id,
++       '${functions[0].url}', '${config.menuRoute}', 1, 0, '${config.icon}', '_self', ${functions[0].sort?c},
++       NULL, 1, NOW(), 1, NOW(), 0, NULL,
++       CONCAT(@parent_id, ',', IFNULL((SELECT ancestor_id FROM tb_core_function WHERE id = @parent_id), '-1'))
++FROM DUAL
++WHERE @client_id IS NOT NULL AND @parent_id IS NOT NULL
++  AND NOT EXISTS (SELECT 1 FROM tb_core_function WHERE code = '${functions[0].code}');
++
++SET @menu_id = (SELECT id FROM tb_core_function WHERE code = '${config.menuCode}' AND delete_time = 0 LIMIT 1);
++<#if functions?size gt 1>
++
++-- 2. 按钮与接口
++<#list functions as function>
++<#if function.functionType != 1>
++-- ${function_index + 1}. ${function.name}
++INSERT INTO tb_core_function
++  (id, client_id, function_name, alias, code, parent_id, url, route, function_type,
++   is_hide, icon, target, sort, remark, create_user, create_time, update_user, update_time,
++   delete_time, create_org, ancestor_id)
++SELECT ${function.id?c}, @client_id, '${function.sqlName}', '${function.sqlName}', '${function.code}', @menu_id,
++       '${function.url}', NULL, ${function.functionType?c}, 0, NULL, '_self', 0,
++       NULL, 1, NOW(), 1, NOW(), 0, NULL,
++       CONCAT(@menu_id, ',', IFNULL((SELECT ancestor_id FROM tb_core_function WHERE id = @menu_id), '-1'))
++FROM DUAL
++WHERE @menu_id IS NOT NULL
++  AND NOT EXISTS (SELECT 1 FROM tb_core_function WHERE code = '${function.code}');
++
++</#if>
++</#list>
++</#if>
++
++-- 3. 顶级菜单映射：复制父菜单的映射关系
++INSERT INTO tb_core_function_menu
++  (id, function_id, menu_id, create_user, create_time, update_user, update_time, delete_time, create_org)
++SELECT UUID_SHORT(), @menu_id, fm.menu_id, 1, NOW(), 1, NOW(), 0, NULL
++FROM tb_core_function_menu fm
++WHERE @menu_id IS NOT NULL AND fm.function_id = @parent_id AND fm.delete_time = 0
++  AND NOT EXISTS (SELECT 1 FROM tb_core_function_menu x
++                  WHERE x.function_id = @menu_id AND x.menu_id = fm.menu_id);
++
++-- 4. 角色授权（默认按配置的角色别名与租户）
++INSERT IGNORE INTO tb_core_role_function
++  (id, role_id, function_id, create_user, create_time, update_user, update_time, delete_time, create_org)
++SELECT UUID_SHORT(), r.id, f.id, 1, NOW(), 1, NOW(), 0, NULL
++FROM tb_core_role r
++JOIN tb_core_function f ON f.code IN (<#list functions as function>'${function.code}'<#if function_has_next>, </#if></#list>)
++WHERE r.alias IN (<#list config.options.grantRoles as role>'${role}'<#if role_has_next>, </#if></#list>)
++  AND r.tenant_code = '${config.options.grantTenantCode}' AND r.delete_time = 0;
++
++-- 5. 角色顶级菜单授权
++INSERT INTO tb_core_role_menu
++  (id, role_id, menu_id, create_user, create_time, update_user, update_time, delete_time, create_org)
++SELECT UUID_SHORT(), r.id, fm.menu_id, 1, NOW(), 1, NOW(), 0, NULL
++FROM tb_core_role r
++JOIN tb_core_function_menu fm ON fm.function_id = @menu_id AND fm.delete_time = 0
++WHERE r.alias IN (<#list config.options.grantRoles as role>'${role}'<#if role_has_next>, </#if></#list>)
++  AND r.tenant_code = '${config.options.grantTenantCode}' AND r.delete_time = 0
++  AND NOT EXISTS (SELECT 1 FROM tb_core_role_menu rm WHERE rm.role_id = r.id AND rm.menu_id = fm.menu_id);
++<#if config.options.dataScope>
++
++-- 6. 可选：数据权限（注意：DataScopeDTO 契约缺口修复前不会真正过滤数据）
++INSERT INTO tb_core_data_scope
++  (id, menu_id, scope_code, scope_name, scope_field, scope_class, scope_column,
++   scope_type, scope_value, all_role, note, create_user, create_time, update_user,
++   update_time, create_org, delete_time)
++SELECT ${functions[0].id?c}, @menu_id, '${dataScopeCode}', CONCAT(${menuNameSql}, ' [所在机构可见]'), NULL,
++       '${dataScopeClass}', 'create_org', 3, 'create_org = {orgId}', 0, NULL, 1, NOW(), 1, NOW(), NULL, 0
++FROM DUAL
++WHERE @menu_id IS NOT NULL
++  AND NOT EXISTS (SELECT 1 FROM tb_core_data_scope WHERE scope_code = '${dataScopeCode}');
++</#if>
++
++-- 执行完成后：
++-- 1) 系统设置 -> 菜单管理 -> 功能点同步（清理功能缓存）
++-- 2) 重新登录（刷新 token 内的 URL 权限与数据权限缓存）
++-- 3) 目标角色如未授权，请在角色管理中手工分配
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/service.java.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/service.java.ftl
+new file mode 100644
+index 0000000..a8bd6cc
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/service.java.ftl
+@@ -0,0 +1,52 @@
++package ${config.packageName}.service;
++
++import com.itxinfei.core.dbs.service.BaseService;
++import com.itxinfei.core.util.rsp.Pg;
++import ${config.packageName}.dbs.entity.${config.className};
++import ${config.packageName}.pojo.${config.className}${config.inputSuffix};
++import ${config.packageName}.pojo.${config.className}VO;
++
++import java.util.List;
++import java.util.Map;
++
++/**
++ * ${config.tableComment} 服务
++ * <p>
++ * 由 itxinfei-gen 生成于 ${.now?string("yyyy-MM-dd HH:mm:ss")}
++ *
++ * @author ${config.author}
++ */
++public interface ${config.className}Service extends BaseService<${config.className}> {
++
++    /**
++     * 分页查询
++     **/
++    Pg<${config.className}VO> pageVo(Map<String, Object> map);
++
++    /**
++     * 详情
++     **/
++    ${config.className}VO getDetail(${config.pkJavaType} id);
++
++    /**
++     * 新增
++     **/
++    ${config.pkJavaType} create${config.className}(${config.className}${config.inputSuffix} bo);
++
++    /**
++     * 修改
++     **/
++    ${config.pkJavaType} update${config.className}(${config.className}${config.inputSuffix} bo);
++
++    /**
++     * 批量删除
++     **/
++    boolean deleteInIds(List<${config.pkJavaType}> ids);
++<#if config.enableSwitch>
++
++    /**
++     * 启用停用
++     **/
++    boolean enable(${config.pkJavaType} id, Boolean status);
++</#if>
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/serviceImpl.java.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/serviceImpl.java.ftl
+new file mode 100644
+index 0000000..9f21ca1
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/serviceImpl.java.ftl
+@@ -0,0 +1,88 @@
++package ${config.packageName}.service.impl;
++
++import com.mybatisflex.core.util.UpdateEntity;
++import lombok.RequiredArgsConstructor;
++import org.springframework.stereotype.Service;
++import com.itxinfei.core.dbs.service.impl.BaseServiceImpl;
++import com.itxinfei.core.dbs.support.Wrappers;
++import com.itxinfei.core.exception.enums.ItxinfeiError;
++import com.itxinfei.core.exception.throwable.ItxinfeiAssert;
++import com.itxinfei.core.util.rsp.Pg;
++import com.itxinfei.core.util.utils.BeanUtil;
++import com.itxinfei.core.util.utils.Fc;
++import ${config.packageName}.dbs.dao.${config.className}Dao;
++import ${config.packageName}.dbs.dao.mapper.${config.className}Mapper;
++import ${config.packageName}.dbs.entity.${config.className};
++import ${config.packageName}.pojo.${config.className}${config.inputSuffix};
++import ${config.packageName}.pojo.${config.className}VO;
++import ${config.packageName}.service.${config.className}Service;
++
++import java.util.List;
++import java.util.Map;
++
++import static com.itxinfei.common.constants.ServiceCodeConstants.CODE_EXIST;
++
++/**
++ * ${config.tableComment} 服务实现
++ * <p>
++ * 由 itxinfei-gen 生成于 ${.now?string("yyyy-MM-dd HH:mm:ss")}
++ *
++ * @author ${config.author}
++ */
++@Service
++@RequiredArgsConstructor
++public class ${config.className}ServiceImpl extends BaseServiceImpl<${config.className}Mapper, ${config.className}>
++        implements ${config.className}Service {
++
++    private final ${config.className}Dao ${config.entityVar}Dao;
++
++    @Override
++    public Pg<${config.className}VO> pageVo(Map<String, Object> map) {
++        return ${config.entityVar}Dao.pageVO(map);
++    }
++
++    @Override
++    public ${config.className}VO getDetail(${config.pkJavaType} id) {
++        ${config.className} entity = ${config.entityVar}Dao.getById(id);
++        return entity == null ? null : BeanUtil.copyProperties(entity, ${config.className}VO.class);
++    }
++
++    @Override
++    public ${config.pkJavaType} create${config.className}(${config.className}${config.inputSuffix} bo) {
++<#if config.uniqueCheck>
++        ItxinfeiAssert.geZero(${config.entityVar}Dao.count(Wrappers.getQueryWrapper()
++                .eq(${config.className}::get${config.uniqueField.javaField?cap_first}, bo.get${config.uniqueField.javaField?cap_first}())),
++                ItxinfeiError.Arg, CODE_EXIST);
++</#if>
++        ${config.className} entity = BeanUtil.copyProperties(bo, ${config.className}.class);
++        ${config.entityVar}Dao.save(entity);
++        return entity.getId();
++    }
++
++    @Override
++    public ${config.pkJavaType} update${config.className}(${config.className}${config.inputSuffix} bo) {
++<#if config.uniqueCheck>
++        ${config.className} exists = ${config.entityVar}Dao.getOneByField(
++                ${config.className}::get${config.uniqueField.javaField?cap_first}, bo.get${config.uniqueField.javaField?cap_first}());
++        ItxinfeiAssert.notTrue(exists != null && Fc.notEqualsValue(exists.getId(), bo.getId()),
++                ItxinfeiError.Arg, CODE_EXIST);
++</#if>
++        ${config.className} entity = BeanUtil.copyProperties(bo, ${config.className}.class);
++        ${config.entityVar}Dao.updateById(entity);
++        return bo.getId();
++    }
++
++    @Override
++    public boolean deleteInIds(List<${config.pkJavaType}> ids) {
++        return ${config.entityVar}Dao.removeByIds(ids);
++    }
++<#if config.enableSwitch>
++
++    @Override
++    public boolean enable(${config.pkJavaType} id, Boolean status) {
++        return ${config.entityVar}Dao.updateById(UpdateEntity.ofNotNull(new ${config.className}())
++                .setId(id)
++                .set${config.enableField.javaField?cap_first}(status));
++    }
++</#if>
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/vo.java.ftl b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/vo.java.ftl
+new file mode 100644
+index 0000000..8ca0a71
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/main/resources/gen/templates/vo.java.ftl
+@@ -0,0 +1,17 @@
++package ${config.packageName}.pojo;
++
++import lombok.Data;
++import lombok.EqualsAndHashCode;
++import ${config.packageName}.dbs.entity.${config.className};
++
++/**
++ * ${config.tableComment} 出参
++ * <p>
++ * 由 itxinfei-gen 生成于 ${.now?string("yyyy-MM-dd HH:mm:ss")}
++ *
++ * @author ${config.author}
++ */
++@Data
++@EqualsAndHashCode(callSuper = true)
++public class ${config.className}VO extends ${config.className} {
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/metadata/JavaTypeMapperTest.java b/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/metadata/JavaTypeMapperTest.java
+new file mode 100644
+index 0000000..f70826b
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/metadata/JavaTypeMapperTest.java
+@@ -0,0 +1,52 @@
++package com.itxinfei.system.gen.metadata;
++
++import org.junit.jupiter.api.Test;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertNull;
++
++/**
++ * 类型映射单元测试
++ *
++ * @author itxinfei
++ */
++class JavaTypeMapperTest {
++
++    @Test
++    void shouldMapNumericTypes() {
++        assertEquals("Long", JavaTypeMapper.javaType("bigint", "bigint"));
++        assertEquals("Integer", JavaTypeMapper.javaType("int", "int"));
++        assertEquals("Integer", JavaTypeMapper.javaType("tinyint", "tinyint(4)"));
++        assertEquals("Boolean", JavaTypeMapper.javaType("tinyint", "tinyint(1)"));
++        assertEquals("Boolean", JavaTypeMapper.javaType("bit", "bit(1)"));
++    }
++
++    @Test
++    void shouldMapDateAndTextTypes() {
++        assertEquals("LocalDateTime", JavaTypeMapper.javaType("datetime", "datetime"));
++        assertEquals("LocalDate", JavaTypeMapper.javaType("date", "date"));
++        assertEquals("LocalTime", JavaTypeMapper.javaType("time", "time"));
++        assertEquals("String", JavaTypeMapper.javaType("varchar", "varchar(100)"));
++        assertEquals("String", JavaTypeMapper.javaType("json", "json"));
++        assertEquals("byte[]", JavaTypeMapper.javaType("blob", "blob"));
++    }
++
++    @Test
++    void shouldMapFormComponent() {
++        assertEquals("Input", JavaTypeMapper.formComponent("varchar", "String"));
++        assertEquals("Textarea", JavaTypeMapper.formComponent("text", "String"));
++        assertEquals("Switch", JavaTypeMapper.formComponent("tinyint", "Boolean"));
++        assertEquals("InputNumber", JavaTypeMapper.formComponent("bigint", "Long"));
++        assertEquals("DatePicker", JavaTypeMapper.formComponent("datetime", "LocalDateTime"));
++        assertEquals("TimePicker", JavaTypeMapper.formComponent("time", "LocalTime"));
++        assertNull(JavaTypeMapper.formComponent("blob", "byte[]"));
++    }
++
++    @Test
++    void shouldMapTsType() {
++        assertEquals("string", JavaTypeMapper.tsType("Long"));
++        assertEquals("number", JavaTypeMapper.tsType("Integer"));
++        assertEquals("boolean", JavaTypeMapper.tsType("Boolean"));
++        assertEquals("string", JavaTypeMapper.tsType("LocalDateTime"));
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/template/TemplateEngineTest.java b/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/template/TemplateEngineTest.java
+new file mode 100644
+index 0000000..cea38d3
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/template/TemplateEngineTest.java
+@@ -0,0 +1,231 @@
++package com.itxinfei.system.gen.template;
++
++import com.itxinfei.system.gen.config.GenConfiguration;
++import com.itxinfei.system.gen.config.GenProperties;
++import com.itxinfei.system.gen.metadata.JavaTypeMapper;
++import com.itxinfei.system.gen.model.GenColumn;
++import com.itxinfei.system.gen.model.GenConfig;
++import com.itxinfei.system.gen.model.GenFile;
++import com.itxinfei.system.gen.model.GenOptions;
++import com.itxinfei.system.gen.model.GenTable;
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.io.TempDir;
++
++import javax.tools.DiagnosticCollector;
++import javax.tools.JavaCompiler;
++import javax.tools.JavaFileObject;
++import javax.tools.StandardJavaFileManager;
++import javax.tools.ToolProvider;
++import java.io.ByteArrayInputStream;
++import java.io.File;
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.HashSet;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.Set;
++import java.util.stream.Collectors;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipInputStream;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++/**
++ * 模板渲染单元测试
++ *
++ * @author itxinfei
++ */
++class TemplateEngineTest {
++
++    private TemplateEngine engine;
++
++    @BeforeEach
++    void setUp() {
++        GenProperties properties = new GenProperties();
++        engine = new TemplateEngine(new GenConfiguration().genFreeMarkerConfiguration(), properties);
++    }
++
++    @Test
++    void shouldRenderAllTemplates() {
++        List<GenFile> files = engine.renderAll(config());
++        assertEquals(16, files.size());
++
++        Map<String, String> content = files.stream()
++                .collect(Collectors.toMap(GenFile::getPath, GenFile::getContent, (a, b) -> b));
++
++        String entity = content.get("itxinfei-upms/itxinfei-user/src/main/java/com/itxinfei/user/dbs/entity/DemoItem.java");
++        assertNotNull(entity);
++        assertTrue(entity.contains("extends TenantEntity"));
++        assertTrue(entity.contains("@Dict(name = \"DEMO_ITEM_TYPE\")"));
++        assertTrue(entity.contains("private String itemName;"));
++        assertFalse(entity.contains("${"));
++
++        String controller = content.get("itxinfei-upms/itxinfei-user/src/main/java/com/itxinfei/user/controller/DemoItemController.java");
++        assertNotNull(controller);
++        assertTrue(controller.contains("@RequestMapping(\"/core/demoItem\")"));
++        assertTrue(controller.contains("DEMO_ITEM_ADD"));
++        assertTrue(controller.contains("Menu.TYPE.BTN"));
++
++        String serviceImpl = content.get("itxinfei-upms/itxinfei-user/src/main/java/com/itxinfei/user/service/impl/DemoItemServiceImpl.java");
++        assertNotNull(serviceImpl);
++        assertTrue(serviceImpl.contains("CODE_EXIST"));
++        assertTrue(serviceImpl.contains("setStatus(status)"));
++
++        String menuSql = content.get("sql/tb_demo_item_menu.sql");
++        assertNotNull(menuSql);
++        assertTrue(menuSql.contains("NOT EXISTS (SELECT 1 FROM tb_core_function WHERE code = 'DEMO_ITEM')"));
++        assertTrue(menuSql.contains("INSERT IGNORE INTO tb_core_role_function"));
++        assertTrue(menuSql.contains("tb_core_data_scope"));
++        assertTrue(menuSql.contains("@menu_id"));
++        assertFalse(menuSql.contains("${"));
++
++        String locale = content.get("itxinfei-ui/apps/web-admin/src/locales/langs/zh-CN/gen_demo_item.json");
++        assertNotNull(locale);
++        assertTrue(locale.contains("\"itemName\""));
++        assertFalse(locale.contains("${"));
++
++        String readme = content.get("README.txt");
++        assertNotNull(readme);
++        assertTrue(readme.contains("功能点同步"));
++        assertTrue(readme.contains("DataScopeDTO"));
++    }
++
++    @Test
++    void shouldPackageZipWithSafePaths() throws IOException {
++        List<GenFile> files = engine.renderAll(config());
++        byte[] zip = engine.zip(files);
++
++        Set<String> entries = new HashSet<>();
++        try (ZipInputStream input = new ZipInputStream(new ByteArrayInputStream(zip), StandardCharsets.UTF_8)) {
++            ZipEntry entry;
++            while ((entry = input.getNextEntry()) != null) {
++                entries.add(entry.getName());
++                assertFalse(entry.getName().startsWith("/"));
++                assertFalse(entry.getName().contains(".."));
++            }
++        }
++        assertEquals(16, entries.size());
++        assertTrue(entries.contains("README.txt"));
++        assertTrue(entries.contains("sql/tb_demo_item_menu.sql"));
++    }
++
++    @Test
++    void shouldCompileGeneratedJava(@TempDir Path outputDir) throws IOException {
++        List<GenFile> javaFiles = engine.renderAll(config()).stream()
++                .filter(file -> "java".equals(file.getLanguage()))
++                .toList();
++        assertEquals(8, javaFiles.size());
++
++        // 写入临时目录，并在临时目录根放置 lombok.config，保证与仓库一致的链式 setter 配置
++        Files.writeString(outputDir.resolve("lombok.config"),
++                "config.stopBubbling = true\nlombok.accessors.chain=true\n", StandardCharsets.UTF_8);
++        List<File> sources = new ArrayList<>();
++        for (GenFile file : javaFiles) {
++            String relative = file.getPath().substring(file.getPath().indexOf("/src/main/java/") + "/src/main/java/".length());
++            Path source = outputDir.resolve("src").resolve(relative);
++            Files.createDirectories(source.getParent());
++            Files.writeString(source, file.getContent(), StandardCharsets.UTF_8);
++            sources.add(source.toFile());
++        }
++
++        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
++        assertNotNull(compiler);
++        DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
++        try (StandardJavaFileManager fileManager = compiler.getStandardFileManager(diagnostics, Locale.CHINA, StandardCharsets.UTF_8)) {
++            List<String> options = List.of(
++                    "-proc:full",
++                    "-classpath", System.getProperty("java.class.path"),
++                    "-d", outputDir.resolve("classes").toString());
++            Boolean success = compiler.getTask(null, fileManager, diagnostics, options, null,
++                    fileManager.getJavaFileObjectsFromFiles(sources)).call();
++            assertTrue(Boolean.TRUE.equals(success), () -> diagnostics.getDiagnostics().toString());
++        }
++    }
++
++    private GenConfig config() {
++        GenProperties properties = new GenProperties();
++        GenTable table = new GenTable();
++        table.setTableName("tb_demo_item");
++        table.setTableComment("演示项");
++        table.setClassName("DemoItem");
++        table.setEntityVar("demoItem");
++        table.setMenuName("演示项");
++        table.setMenuCode("DEMO_ITEM");
++        table.setTenant(true);
++        table.setEnableColumn("status");
++        table.setUniqueColumn("item_name");
++        table.setPkField("id");
++        table.setPkJavaType("Long");
++
++        List<GenColumn> columns = new ArrayList<>();
++        columns.add(column("id", "主键", "bigint", "bigint", "Long", "id", null, true, true, null));
++        columns.add(column("item_name", "名称", "varchar", "varchar(100)", "String", "itemName", "Input", false, false, "DEMO_ITEM_TYPE"));
++        columns.add(column("status", "状态", "tinyint", "tinyint(1)", "Boolean", "status", "Switch", false, false, null));
++        columns.add(column("remark", "备注", "text", "text", "String", "remark", "Textarea", false, false, null));
++        columns.add(column("create_time", "创建时间", "datetime", "datetime", "LocalDateTime", "createTime", "DatePicker", false, true, null));
++        columns.add(column("tenant_code", "租户编码", "varchar", "varchar(6)", "String", "tenantCode", null, false, true, null));
++        table.setColumns(columns);
++
++        GenOptions options = new GenOptions();
++        options.setTenant(true);
++        options.setLogicDelete(true);
++        options.setEnableSwitch(true);
++        options.setMenuSqlMode("FULL");
++        options.setDataScope(true);
++        options.setGrantRoles(List.of("ADMIN"));
++        options.setGrantTenantCode("000000");
++
++        GenConfig config = new GenConfig();
++        config.setModule(properties.getAllowedModules().get(1));
++        config.setPackageName("com.itxinfei.user");
++        config.setTableName(table.getTableName());
++        config.setTableComment(table.getTableComment());
++        config.setClassName(table.getClassName());
++        config.setEntityVar(table.getEntityVar());
++        config.setMenuName(table.getMenuName());
++        config.setMenuCode(table.getMenuCode());
++        config.setParentMenuCode("SYSTEM");
++        config.setClientCode("admin");
++        config.setIcon("carbon:data-table");
++        config.setSort(10);
++        config.setAuthor("itxinfei");
++        config.setOptions(options);
++        config.setTable(table);
++        return config;
++    }
++
++    private GenColumn column(String columnName, String label, String dataType, String columnType,
++                             String javaType, String javaField, String formComponent,
++                             boolean primaryKey, boolean audit, String dictTypeCode) {
++        GenColumn column = new GenColumn();
++        column.setColumnName(columnName);
++        column.setColumnComment(label);
++        column.setLabel(label);
++        column.setDataType(dataType);
++        column.setColumnType(columnType);
++        column.setJavaType(javaType);
++        column.setJavaField(javaField);
++        column.setTsType(JavaTypeMapper.tsType(javaType));
++        column.setFormComponent(formComponent);
++        column.setPrimaryKey(primaryKey);
++        column.setAuditColumn(audit);
++        column.setTenantColumn("tenant_code".equals(columnName));
++        column.setDictTypeCode(dictTypeCode);
++        column.setNullable(false);
++        column.setRequired(false);
++        column.setListFlag(!audit && !"Textarea".equals(formComponent));
++        column.setFormFlag(!audit && formComponent != null);
++        column.setQueryFlag(!audit && ("String".equals(javaType) || "Boolean".equals(javaType) || "LocalDateTime".equals(javaType)));
++        column.setQueryType("String".equals(javaType) ? "LIKE" : "EQ");
++        column.setUnique("item_name".equals(columnName));
++        return column;
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/util/NameUtilsTest.java b/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/util/NameUtilsTest.java
+new file mode 100644
+index 0000000..6d35ffe
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/util/NameUtilsTest.java
+@@ -0,0 +1,56 @@
++package com.itxinfei.system.gen.util;
++
++import org.junit.jupiter.api.Test;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++/**
++ * 命名工具单元测试
++ *
++ * @author itxinfei
++ */
++class NameUtilsTest {
++
++    @Test
++    void shouldConvertTableNameToClassName() {
++        assertEquals("DemoItem", NameUtils.toClassName("tb_demo_item"));
++        assertEquals("DemoItem", NameUtils.toClassName("demo_item"));
++        assertEquals("GenEntity", NameUtils.toClassName("tb_"));
++    }
++
++    @Test
++    void shouldConvertClassNameToEntityVar() {
++        assertEquals("demoItem", NameUtils.toEntityVar("DemoItem"));
++    }
++
++    @Test
++    void shouldConvertColumnNameToFieldName() {
++        assertEquals("itemName", NameUtils.toFieldName("item_name"));
++        assertEquals("status", NameUtils.toFieldName("status"));
++    }
++
++    @Test
++    void shouldAppendSuffixForJavaKeyword() {
++        assertEquals("classField", NameUtils.toFieldName("class"));
++        assertEquals("defaultField", NameUtils.toFieldName("default"));
++    }
++
++    @Test
++    void shouldBuildUpperSnakeMenuCode() {
++        assertEquals("DEMO_ITEM", NameUtils.toUpperSnake("tb_demo_item"));
++        assertEquals("DEMO_ITEM", NameUtils.toUpperSnakeFromCamel("demoItem"));
++    }
++
++    @Test
++    void shouldValidateClassNameAndCode() {
++        assertTrue(NameUtils.isValidClassName("DemoItem"));
++        assertFalse(NameUtils.isValidClassName("demoItem"));
++        assertFalse(NameUtils.isValidClassName("1Demo"));
++        assertTrue(NameUtils.isValidCode("DEMO_ITEM_ADD"));
++        assertFalse(NameUtils.isValidCode("demo_item"));
++        assertTrue(NameUtils.isValidVarName("demoItem"));
++        assertFalse(NameUtils.isValidVarName("class"));
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/util/SqlBuilderTest.java b/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/util/SqlBuilderTest.java
+new file mode 100644
+index 0000000..9d54d46
+--- /dev/null
++++ b/itxinfei-upms/itxinfei-gen/src/test/java/com/itxinfei/system/gen/util/SqlBuilderTest.java
+@@ -0,0 +1,97 @@
++package com.itxinfei.system.gen.util;
++
++import com.itxinfei.system.gen.config.GenProperties;
++import com.itxinfei.system.gen.model.GenConfig;
++import com.itxinfei.system.gen.model.GenColumn;
++import com.itxinfei.system.gen.model.GenFunctionRow;
++import com.itxinfei.system.gen.model.GenOptions;
++import com.itxinfei.system.gen.model.GenTable;
++import org.junit.jupiter.api.Test;
++
++import java.util.List;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++/**
++ * 菜单 SQL 上下文单元测试
++ *
++ * @author itxinfei
++ */
++class SqlBuilderTest {
++
++    @Test
++    void shouldBuildFullFunctions() {
++        List<GenFunctionRow> rows = SqlBuilder.buildFunctions(config("FULL"));
++
++        assertEquals(7, rows.size());
++        assertEquals("DEMO_ITEM", rows.get(0).getCode());
++        assertEquals(1, rows.get(0).getFunctionType());
++        assertEquals("/core/demoItem", rows.get(0).getUrl());
++        assertEquals("DEMO_ITEM_LIST", rows.get(1).getCode());
++        assertEquals(2, rows.get(1).getFunctionType());
++        assertEquals("DEMO_ITEM_ENABLE", rows.get(6).getCode());
++        assertEquals(0, rows.get(6).getFunctionType());
++        assertEquals("/core/demoItem/enable/{id}", rows.get(6).getUrl());
++        assertEquals(rows.size(), rows.stream().map(GenFunctionRow::getId).distinct().count());
++    }
++
++    @Test
++    void shouldBuildMenuOnlyFunctions() {
++        List<GenFunctionRow> rows = SqlBuilder.buildFunctions(config("MENU_ONLY"));
++
++        assertEquals(1, rows.size());
++        assertEquals("DEMO_ITEM", rows.get(0).getCode());
++    }
++
++    @Test
++    void shouldQuoteSqlLiteral() {
++        assertEquals("'a''b'", SqlBuilder.quote("a'b"));
++        assertEquals("NULL", SqlBuilder.quote(null));
++    }
++
++    @Test
++    void shouldBuildDataScopeNames() {
++        GenConfig config = config("FULL");
++        assertEquals("DEMO_ITEM_ORG", SqlBuilder.dataScopeCode(config));
++        assertTrue(SqlBuilder.dataScopeClass(config).contains("DemoItemMapper.selectPage"));
++    }
++
++    private GenConfig config(String menuSqlMode) {
++        GenProperties properties = new GenProperties();
++        GenTable table = new GenTable();
++        table.setTableName("tb_demo_item");
++        table.setTableComment("演示项");
++        table.setClassName("DemoItem");
++        table.setEntityVar("demoItem");
++        table.setMenuName("演示项");
++        table.setMenuCode("DEMO_ITEM");
++        table.setEnableColumn("status");
++        GenColumn status = new GenColumn();
++        status.setColumnName("status");
++        status.setJavaField("status");
++        status.setJavaType("Boolean");
++        table.setColumns(List.of(status));
++
++        GenOptions options = new GenOptions();
++        options.setMenuSqlMode(menuSqlMode);
++
++        GenConfig config = new GenConfig();
++        config.setModule(properties.getAllowedModules().get(1));
++        config.setPackageName("com.itxinfei.user");
++        config.setTableName(table.getTableName());
++        config.setTableComment(table.getTableComment());
++        config.setClassName(table.getClassName());
++        config.setEntityVar(table.getEntityVar());
++        config.setMenuName(table.getMenuName());
++        config.setMenuCode(table.getMenuCode());
++        config.setParentMenuCode("SYSTEM");
++        config.setClientCode("admin");
++        config.setIcon("carbon:data-table");
++        config.setSort(10);
++        config.setAuthor("itxinfei");
++        config.setOptions(options);
++        config.setTable(table);
++        return config;
++    }
++}
+diff --git a/itxinfei-upms/itxinfei-system/pom.xml b/itxinfei-upms/itxinfei-system/pom.xml
+index 496048f..428ac22 100644
+--- a/itxinfei-upms/itxinfei-system/pom.xml
++++ b/itxinfei-upms/itxinfei-system/pom.xml
+@@ -13,6 +13,12 @@
+     <packaging>jar</packaging>
+ 
+     <dependencies>
++        <dependency>
++            <groupId>com.itxinfei</groupId>
++            <artifactId>itxinfei-gen</artifactId>
++            <version>${project.version}</version>
++        </dependency>
++
+         <dependency>
+             <groupId>com.itxinfei</groupId>
+             <artifactId>itxinfei-user-api</artifactId>
+diff --git a/itxinfei-upms/itxinfei-system/src/main/resources/application.yml b/itxinfei-upms/itxinfei-system/src/main/resources/application.yml
+index 6f89379..987b493 100644
+--- a/itxinfei-upms/itxinfei-system/src/main/resources/application.yml
++++ b/itxinfei-upms/itxinfei-system/src/main/resources/application.yml
+@@ -15,4 +15,40 @@ spring:
+       password: nacos
+       config:
+         import-check:
+-          enabled: false   # 默认为 false，设为 true 后，缺失的配置会导致启动失败
+\ No newline at end of file
++          enabled: false   # 默认为 false，设为 true 后，缺失的配置会导致启动失败
++  # 仅使用 FreeMarker 库渲染代码模板，关闭 MVC 视图自动配置，避免注册视图解析器
++  freemarker:
++    enabled: false
++
++# 代码生成器（itxinfei-gen），生产环境建议在 Nacos 中把 enabled 设为 false 或移除依赖
++itxinfei:
++  gen:
++    enabled: true
++    author: itxinfei
++    input-suffix: BO
++    default-client-code: admin
++    default-parent-menu-code: SYSTEM
++    max-preview-files: 40
++    excluded-table-prefixes:
++      - tb_core_
++      - tb_log_
++      - tb_resource_
++      - tb_ai_
++    excluded-tables:
++      - undo_log
++    allowed-modules:
++      - name: system
++        package-name: com.itxinfei.system
++        api-prefix-env: VITE_SYSTEM_PREFIX_URL
++        api-base: /core
++        view-dir: system
++      - name: user
++        package-name: com.itxinfei.user
++        api-prefix-env: VITE_USER_PREFIX_URL
++        api-base: /core
++        view-dir: system
++      - name: resource
++        package-name: com.itxinfei.resource
++        api-prefix-env: VITE_RESOURCE_PREFIX_URL
++        api-base: /resource
++        view-dir: resource
+\ No newline at end of file
+diff --git a/itxinfei-upms/pom.xml b/itxinfei-upms/pom.xml
+index 6adf84a..5373b72 100644
+--- a/itxinfei-upms/pom.xml
++++ b/itxinfei-upms/pom.xml
+@@ -13,6 +13,7 @@
+     <packaging>pom</packaging>
+ 
+     <modules>
++        <module>itxinfei-gen</module>
+         <module>itxinfei-system</module>
+         <module>itxinfei-user</module>
+         <module>itxinfei-resource</module>
+diff --git a/sql/gen_menu.sql b/sql/gen_menu.sql
+new file mode 100644
+index 0000000..7d8c1e8
+--- /dev/null
++++ b/sql/gen_menu.sql
+@@ -0,0 +1,106 @@
++-- =====================================================================
++-- 代码生成器（itxinfei-gen）菜单与权限初始化
++-- 说明：脚本幂等，重复执行不会产生重复数据
++-- 执行顺序：执行本文件 -> 菜单管理「功能点同步」-> 重新登录
++-- =====================================================================
++
++SET @client_id = (SELECT id FROM tb_core_client WHERE client_code = 'admin' AND delete_time = 0 LIMIT 1);
++SET @parent_id = (SELECT id FROM tb_core_function WHERE code = 'SYSTEM' AND delete_time = 0 LIMIT 1);
++
++-- 1. 菜单：系统设置 -> 代码生成
++INSERT INTO tb_core_function
++  (id, client_id, function_name, alias, code, parent_id, url, route, function_type,
++   is_hide, icon, target, sort, remark, create_user, create_time, update_user, update_time,
++   delete_time, create_org, ancestor_id)
++SELECT 1840000000000000101, @client_id, '代码生成', '代码生成', 'SYSTEM_GEN', @parent_id,
++       '/core/gen', '/system/gen/index', 1, 0, 'carbon:code', '_self', 90,
++       '直读 information_schema 生成后端 CRUD、菜单 SQL 与前端页面', 1, NOW(), 1, NOW(), 0, NULL,
++       CONCAT(@parent_id, ',', IFNULL((SELECT ancestor_id FROM tb_core_function WHERE id = @parent_id), '-1'))
++FROM DUAL
++WHERE @client_id IS NOT NULL AND @parent_id IS NOT NULL
++  AND NOT EXISTS (SELECT 1 FROM tb_core_function WHERE code = 'SYSTEM_GEN');
++
++SET @menu_id = (SELECT id FROM tb_core_function WHERE code = 'SYSTEM_GEN' AND delete_time = 0 LIMIT 1);
++
++-- 2. 接口
++INSERT INTO tb_core_function
++  (id, client_id, function_name, alias, code, parent_id, url, route, function_type,
++   is_hide, icon, target, sort, remark, create_user, create_time, update_user, update_time,
++   delete_time, create_org, ancestor_id)
++SELECT 1840000000000000102, @client_id, '生成器配置', '生成器配置', 'SYSTEM_GEN_CONFIG', @menu_id,
++       '/core/gen/config', NULL, 2, 0, NULL, '_self', 0, NULL, 1, NOW(), 1, NOW(), 0, NULL,
++       CONCAT(@menu_id, ',', IFNULL((SELECT ancestor_id FROM tb_core_function WHERE id = @menu_id), '-1'))
++FROM DUAL
++WHERE @menu_id IS NOT NULL
++  AND NOT EXISTS (SELECT 1 FROM tb_core_function WHERE code = 'SYSTEM_GEN_CONFIG');
++
++INSERT INTO tb_core_function
++  (id, client_id, function_name, alias, code, parent_id, url, route, function_type,
++   is_hide, icon, target, sort, remark, create_user, create_time, update_user, update_time,
++   delete_time, create_org, ancestor_id)
++SELECT 1840000000000000103, @client_id, '表清单', '表清单', 'SYSTEM_GEN_TABLE', @menu_id,
++       '/core/gen/table/list', NULL, 2, 0, NULL, '_self', 0, NULL, 1, NOW(), 1, NOW(), 0, NULL,
++       CONCAT(@menu_id, ',', IFNULL((SELECT ancestor_id FROM tb_core_function WHERE id = @menu_id), '-1'))
++FROM DUAL
++WHERE @menu_id IS NOT NULL
++  AND NOT EXISTS (SELECT 1 FROM tb_core_function WHERE code = 'SYSTEM_GEN_TABLE');
++
++INSERT INTO tb_core_function
++  (id, client_id, function_name, alias, code, parent_id, url, route, function_type,
++   is_hide, icon, target, sort, remark, create_user, create_time, update_user, update_time,
++   delete_time, create_org, ancestor_id)
++SELECT 1840000000000000104, @client_id, '表详情', '表详情', 'SYSTEM_GEN_TABLE_DETAIL', @menu_id,
++       '/core/gen/table/*', NULL, 2, 0, NULL, '_self', 0, NULL, 1, NOW(), 1, NOW(), 0, NULL,
++       CONCAT(@menu_id, ',', IFNULL((SELECT ancestor_id FROM tb_core_function WHERE id = @menu_id), '-1'))
++FROM DUAL
++WHERE @menu_id IS NOT NULL
++  AND NOT EXISTS (SELECT 1 FROM tb_core_function WHERE code = 'SYSTEM_GEN_TABLE_DETAIL');
++
++-- 3. 按钮
++INSERT INTO tb_core_function
++  (id, client_id, function_name, alias, code, parent_id, url, route, function_type,
++   is_hide, icon, target, sort, remark, create_user, create_time, update_user, update_time,
++   delete_time, create_org, ancestor_id)
++SELECT 1840000000000000105, @client_id, '预览', '预览', 'SYSTEM_GEN_PREVIEW', @menu_id,
++       '/core/gen/preview', NULL, 0, 0, NULL, '_self', 0, NULL, 1, NOW(), 1, NOW(), 0, NULL,
++       CONCAT(@menu_id, ',', IFNULL((SELECT ancestor_id FROM tb_core_function WHERE id = @menu_id), '-1'))
++FROM DUAL
++WHERE @menu_id IS NOT NULL
++  AND NOT EXISTS (SELECT 1 FROM tb_core_function WHERE code = 'SYSTEM_GEN_PREVIEW');
++
++INSERT INTO tb_core_function
++  (id, client_id, function_name, alias, code, parent_id, url, route, function_type,
++   is_hide, icon, target, sort, remark, create_user, create_time, update_user, update_time,
++   delete_time, create_org, ancestor_id)
++SELECT 1840000000000000106, @client_id, '下载', '下载', 'SYSTEM_GEN_DOWNLOAD', @menu_id,
++       '/core/gen/download', NULL, 0, 0, NULL, '_self', 0, NULL, 1, NOW(), 1, NOW(), 0, NULL,
++       CONCAT(@menu_id, ',', IFNULL((SELECT ancestor_id FROM tb_core_function WHERE id = @menu_id), '-1'))
++FROM DUAL
++WHERE @menu_id IS NOT NULL
++  AND NOT EXISTS (SELECT 1 FROM tb_core_function WHERE code = 'SYSTEM_GEN_DOWNLOAD');
++
++-- 4. 顶级菜单映射：复制父菜单（SYSTEM）的映射
++INSERT INTO tb_core_function_menu
++  (id, function_id, menu_id, create_user, create_time, update_user, update_time, delete_time, create_org)
++SELECT UUID_SHORT(), @menu_id, fm.menu_id, 1, NOW(), 1, NOW(), 0, NULL
++FROM tb_core_function_menu fm
++WHERE @menu_id IS NOT NULL AND fm.function_id = @parent_id AND fm.delete_time = 0
++  AND NOT EXISTS (SELECT 1 FROM tb_core_function_menu x
++                  WHERE x.function_id = @menu_id AND x.menu_id = fm.menu_id);
++
++-- 5. 角色授权（默认 ADMIN / 租户 000000）
++INSERT IGNORE INTO tb_core_role_function
++  (id, role_id, function_id, create_user, create_time, update_user, update_time, delete_time, create_org)
++SELECT UUID_SHORT(), r.id, f.id, 1, NOW(), 1, NOW(), 0, NULL
++FROM tb_core_role r
++JOIN tb_core_function f ON f.code IN ('SYSTEM_GEN', 'SYSTEM_GEN_CONFIG', 'SYSTEM_GEN_TABLE',
++                                      'SYSTEM_GEN_TABLE_DETAIL', 'SYSTEM_GEN_PREVIEW', 'SYSTEM_GEN_DOWNLOAD')
++WHERE r.alias = 'ADMIN' AND r.tenant_code = '000000' AND r.delete_time = 0;
++
++INSERT INTO tb_core_role_menu
++  (id, role_id, menu_id, create_user, create_time, update_user, update_time, delete_time, create_org)
++SELECT UUID_SHORT(), r.id, fm.menu_id, 1, NOW(), 1, NOW(), 0, NULL
++FROM tb_core_role r
++JOIN tb_core_function_menu fm ON fm.function_id = @menu_id AND fm.delete_time = 0
++WHERE r.alias = 'ADMIN' AND r.tenant_code = '000000' AND r.delete_time = 0
++  AND NOT EXISTS (SELECT 1 FROM tb_core_role_menu rm WHERE rm.role_id = r.id AND rm.menu_id = fm.menu_id);

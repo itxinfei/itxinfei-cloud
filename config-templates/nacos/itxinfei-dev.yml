@@ -1,0 +1,23 @@
+# ============================================================
+# Nacos Data ID: itxinfei-dev.yml
+# Group: DEFAULT_GROUP      配置格式: YAML
+# 作用：dev 环境对 itxinfei.yml 的覆盖项。生产环境请另建 itxinfei-prod.yml，
+#       不要把调试开关带上去。
+# ============================================================
+logging:
+  level:
+    com.itxinfei: debug
+    org.springframework.cloud.openfeign: info
+
+itxinfei:
+  swagger:
+    # 本地开发时接口文档、knife4j 聚合使用的地址
+    host: ${SWAGGER_HOST:127.0.0.1}
+
+spring:
+  cloud:
+    nacos:
+      discovery:
+        # 本地多实例调试时可打开，便于在控制台区分实例
+        metadata:
+          version: dev

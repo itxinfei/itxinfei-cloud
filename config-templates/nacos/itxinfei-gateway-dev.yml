@@ -1,0 +1,18 @@
+# ============================================================
+# Nacos Data ID: itxinfei-gateway-dev.yml
+# Group: DEFAULT_GROUP      配置格式: YAML
+# 作用：网关的 dev 环境覆盖项。
+#
+# 路由数据单独放在 Data ID `itxinfei-gateway-dev.json`（配置格式 JSON），
+# 由 DynamicRouteListener 监听：dataId = itxinfei-gateway-{env}.json。
+# 网关能启动但所有业务接口 404，先检查这份 JSON 是否导入。
+# ============================================================
+logging:
+  level:
+    com.itxinfei.gateway: debug
+    org.springframework.cloud.gateway: info
+
+itxinfei:
+  auth:
+    # 白名单会跳过 token 校验，仅限受控内网调试使用，模板默认留空
+    while-ip: []

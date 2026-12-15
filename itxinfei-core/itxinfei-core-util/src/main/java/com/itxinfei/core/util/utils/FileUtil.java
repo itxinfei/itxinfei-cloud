@@ -197,6 +197,28 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     }
 
     /**
+     * 清洗客户端提交的文件名
+     * <p>
+     * 只保留路径中的最后一段名称，并去掉上级目录标记与非法字符，避免 {@code ../} 造成目录穿越。
+     * </p>
+     *
+     * @author mr.g
+     * @param name 原始文件名称
+     * @return 清洗后的文件名称，非法时返回空字符串
+     **/
+    static String safeFileName(String name) {
+        if (Fc.isBlank(name)) {
+            return StringPool.EMPTY;
+        }
+        String safeName = FileNameUtil.getName(name).replace("..", StringPool.EMPTY);
+        safeName = FileNameUtil.cleanInvalid(safeName);
+        if (Fc.isBlank(safeName) || StringPool.DOT.equals(safeName)) {
+            return StringPool.EMPTY;
+        }
+        return safeName;
+    }
+
+    /**
      * 保存上传文件
      *
      * @author mr.g
@@ -208,11 +230,18 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
      **/
     public static File saveFile(MultipartFile multipartFile,String fileSuffixName,String savePath,String fileName) throws IOException {
 
+        // 客户端原始文件名不可信：只取最后一段并清洗非法字符，防止 ../ 造成目录穿越
+        String originalFilename = safeFileName(multipartFile.getOriginalFilename());
         if (Fc.isBlank(fileName)){
-            fileName = FileNameUtil.getPrefix(multipartFile.getOriginalFilename());
+            fileName = FileNameUtil.getPrefix(originalFilename);
+        }
+        fileName = safeFileName(fileName);
+        if (Fc.isBlank(fileName)){
+            // 文件名清洗后为空时使用随机名称，避免写入非法路径
+            fileName = Fc.randomUUID();
         }
         //获得文件后缀名
-        String suffixName=FileNameUtil.getSuffix(multipartFile.getOriginalFilename());
+        String suffixName=safeFileName(FileNameUtil.getSuffix(originalFilename));
         if (Fc.isNotBlank(fileSuffixName) && !StrUtil.containsIgnoreCase(fileSuffixName,suffixName) && !StrUtil.containsIgnoreCase(fileSuffixName, FileType.getFileType(multipartFile.getInputStream()))){
             throw new IllegalArgumentException("不支持的后缀类型");
         }

@@ -3,7 +3,9 @@ import type { Recordable } from '@vben/types';
 import { downloadFileFromBlob } from '@vben/utils';
 
 import { requestClient } from '#/api/request';
+import { useMessage } from '#/composables/use-message';
 
+const { message } = useMessage();
 const userPrefixUrl = import.meta.env.VITE_USER_PREFIX_URL;
 
 export namespace SystemUserApi {
@@ -159,6 +161,11 @@ async function enableUser(id: string, status: boolean) {
  * @param params 查询参数
  */
 async function exportUser(params?: Recordable<any>) {
+  // 演示模式没有真实文件流，避免下载到 0 字节的 xlsx
+  if (import.meta.env.VITE_DEMO_MODE === 'true') {
+    message.info('演示环境不提供 Excel 导出，请下载源码后本地体验');
+    return;
+  }
   const blob = await requestClient.download(`${userPrefixUrl}/core/user/exportUser`, {
     method: 'GET',
     params,
@@ -182,6 +189,11 @@ async function importUser(file: File, isCover: number) {
  * 下载导入用户模板
  */
 async function downloadTemplate() {
+  // 演示模式没有真实文件流，避免下载到 0 字节的 xlsx
+  if (import.meta.env.VITE_DEMO_MODE === 'true') {
+    message.info('演示环境不提供导入模板下载，请下载源码后本地体验');
+    return;
+  }
   const blob = await requestClient.download(`${userPrefixUrl}/core/user/downloadTemplate`);
   downloadFileFromBlob({ source: blob as Blob, fileName: '用户导入模板.xlsx' });
 }

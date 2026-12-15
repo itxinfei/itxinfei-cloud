@@ -241,7 +241,7 @@ const handleRoleGrant = () => {
 
 // 导出用户
 const handleExport = async () => {
-  if (gridApi.grid.getData().length <= 0) {
+  if (gridApi.grid.getData().length === 0) {
     message.warning($t('common.noDataExport'));
     return;
   }

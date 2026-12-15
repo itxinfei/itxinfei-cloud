@@ -219,9 +219,7 @@ function navTo(nav: WorkbenchProjectItem | WorkbenchQuickNavItem) {
         你好，
         {{ userStore.userInfo?.username ?? userStore.userInfo?.nickName }}
       </template>
-      <template #description>
-        Itxinfei Cloud 演示环境 · 全部数据由本地 mock 生成，可随时重置
-      </template>
+      <template #description>Itxinfei Cloud 演示环境 · 全部数据由本地 mock 生成，可随时重置</template>
     </WorkbenchHeader>
 
     <div class="mt-5 flex flex-col lg:flex-row">

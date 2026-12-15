@@ -21,25 +21,33 @@
 
 ## 环境
 
-- Node.js 24.16.0（见 `.node-version`）
-- pnpm 11.16.0（见 `packageManager`）
+- Node.js 24.16.0（见 `.node-version` 与仓库根 `.nvmrc`）
+- pnpm 11.16.0（见 `packageManager`）；仓库 `preinstall` 会拒绝 npm / yarn
+- 首次安装可用 `corepack enable && corepack prepare pnpm@11.16.0 --activate`
 
 ## 本地开发
 
-```bash
-npx pnpm@11.16.0 install
-cd apps/web-admin
-npm run dev
-```
-
-## 构建演示
+所有命令都在 `itxinfei-ui` 目录下执行，统一走根 `package.json` 的脚本入口（不要在子应用里用 `npm run dev`）：
 
 ```bash
-cd apps/web-admin
-npm run build:demo
+pnpm install
+pnpm dev:admin       # 管理端，http://localhost:5777
+pnpm dev:custom      # 定制端
+pnpm dev:play        # playground
 ```
 
-产物在 `apps/web-admin/dist`，复制到后端仓库 `docs/demo/admin` 后与后端一起发布。
+接口地址改 `apps/web-admin/.env.development` 的 `VITE_GLOB_API_URL`：接单体填 `http://127.0.0.1:9999`，接网关填 `http://127.0.0.1:9000`。
+
+## 构建与检查
+
+```bash
+pnpm build:admin     # 管理端生产构建，产物 apps/web-admin/dist
+pnpm build:custom    # 定制端构建
+pnpm build:demo      # 演示构建（mock 数据）
+pnpm check           # 类型、依赖、循环引用、拼写检查
+```
+
+演示构建产物复制到后端仓库 `docs/demo/admin` 后随站点一起发布；`docs/` 是站点产物目录，不要在里面放配置或部署文档。
 
 ## 演示账号
 

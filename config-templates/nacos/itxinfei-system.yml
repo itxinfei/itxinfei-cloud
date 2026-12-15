@@ -1,0 +1,21 @@
+# ============================================================
+# Nacos Data ID: itxinfei-system.yml
+# Group: DEFAULT_GROUP      配置格式: YAML
+# 作用：单个服务自己的配置样例（以 system 为例）。
+#
+# 需要哪个服务就复制一份，Data ID 改成：
+#   itxinfei-auth.yml / itxinfei-gateway.yml / itxinfei-user.yml /
+#   itxinfei-resource.yml / itxinfei-admin.yml / itxinfei-doc.yml / itxinfei-log.yml
+# 环境覆盖同理加 -dev 后缀，例如 itxinfei-system-dev.yml。
+# 共享项不要重复写在这里，改 itxinfei.yml 即可。
+# ============================================================
+itxinfei:
+  swagger:
+    groups:
+      system:
+        packages-to-scan:
+          - com.itxinfei.system
+
+logging:
+  level:
+    com.itxinfei.system: info

@@ -84,6 +84,7 @@ public class TenantServiceImpl extends BaseServiceImpl<CoreTenantMapper, CoreTen
     }
 
 	@Override
+	@Transactional(rollbackFor = Exception.class)
 	public boolean removeByIds(List<Long> ids) {
 		CacheUtil.clear(CacheNames.TENANT_KEY);
 

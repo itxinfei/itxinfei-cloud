@@ -32,6 +32,7 @@
     "build:docker": "./scripts/deploy/build-local-docker-image.sh",
     "build:custom": "pnpm run build --filter=@itxinfei/web-custom",
     "build:admin": "pnpm run build --filter=@itxinfei/web-admin",
+    "build:demo": "pnpm -F @itxinfei/web-admin run build:demo",
     "build:play": "pnpm run build --filter=@vben/playground",
     "changeset": "pnpm exec changeset",
     "check": "pnpm run check:circular && pnpm run check:dep && pnpm run check:type && pnpm check:cspell",

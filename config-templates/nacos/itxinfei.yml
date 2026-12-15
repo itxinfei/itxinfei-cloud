@@ -1,0 +1,107 @@
+# ============================================================
+# Nacos Data ID: itxinfei.yml
+# Group: DEFAULT_GROUP      配置格式: YAML
+# 作用：所有微服务都会 import 的共享配置（Redis / 数据源 / 文档 / 日志）
+#
+# 占位符写法 ${NAME:default} 由各服务启动时的 Spring 环境解析：
+#   优先读同名环境变量或 -DNAME=...，没有配置时使用冒号后的默认值。
+# 默认值只是本地跑通用的演示值，上线前必须逐项替换（见 README「上线前检查」）。
+# ============================================================
+itxinfei:
+  # 微服务形态固定 CLOUD；单体 itxinfei-boot 在自身 application.yml 里写 BOOT，不要改这里
+  server: CLOUD
+  log:
+    # file / skywalking / elk，可逗号组合；不接链路与 ELK 时保持 file
+    mode: file
+    file:
+      base: logs
+      history-day: 30
+  redis:
+    log: true
+  swagger:
+    host: ${SWAGGER_HOST:127.0.0.1}
+    title: Itxinfei 接口文档系统
+    description: Itxinfei 接口文档系统
+    version: 3.0.7
+    license: Powered By Itxinfei
+    license-url: https://gitee.com/itxinfei/itxinfei-cloud
+    terms-of-service-url: https://gitee.com/itxinfei/itxinfei-cloud
+    contact:
+      name: 心飞为你飞
+      email: itxinfei@gmail.com
+      url: https://gitee.com/itxinfei
+
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      # 与 script/app/docker-compose.yml 的 REDIS_PASSWORD 保持一致
+      password: ${REDIS_PASSWORD:change-me}
+      # 项目固定使用 db 10，排障时用 redis-cli -n 10，不要在 db 0 里找 key
+      database: 10
+      timeout: 5s
+  cloud:
+    openfeign:
+      okhttp:
+        enabled: true
+    sentinel:
+      # 需要限流熔断时改成 true，并启动 Sentinel Dashboard（默认 8858）
+      enabled: false
+      eager: true
+      transport:
+        dashboard: ${SENTINEL_DASHBOARD:127.0.0.1:8858}
+
+# MyBatis-Flex 数据源：库名固定 itxinfei
+mybatis-flex:
+  datasource:
+    master:
+      type: com.alibaba.druid.pool.DruidDataSource
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:itxinfei}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+      username: ${MYSQL_USER:xf}
+      password: ${MYSQL_PASSWORD:change-me}
+      druid:
+        initialSize: 10
+        minIdle: 10
+        maxActive: 100
+        maxWait: 60000
+        timeBetweenEvictionRunsMillis: 60000
+        minEvictableIdleTimeMillis: 30000
+        validationQuery: select 'x'
+        testWhileIdle: true
+        testOnBorrow: true
+        testOnReturn: false
+        poolPreparedStatements: false
+        maxPoolPreparedStatementPerConnectionSize: -1
+        filters: stat,wall,slf4j
+        connectionProperties: druid.stat.mergeSql=true;druid.stat.slowSqlMillis=5000
+        useGlobalDataSourceStat: true
+    # 无读写分离时与 master 保持一致；有从库再改 url
+    slave:
+      type: com.alibaba.druid.pool.DruidDataSource
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:itxinfei}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
+      username: ${MYSQL_USER:xf}
+      password: ${MYSQL_PASSWORD:change-me}
+  type-aliases-super-type: com.itxinfei.core.dbs.dbs.entity.base.BaseEntity
+  mapper-locations: classpath*:com/itxinfei/**/dbs/dao/mapper/**/*Mapper.xml
+
+knife4j:
+  enable: true
+  basic:
+    enable: false
+    username: change-me
+    password: change-me
+  setting:
+    language: zh-CN
+    enableSwaggerModels: true
+    enableDocumentManage: true
+    enableVersion: true
+    enableFooter: false
+    enableFooterCustom: true
+    footerCustomContent: Copyright © 2026 Itxinfei All Rights Reserved
+
+logging:
+  level:
+    com.itxinfei: info

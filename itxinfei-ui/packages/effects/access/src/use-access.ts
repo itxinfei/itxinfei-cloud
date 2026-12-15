@@ -28,6 +28,10 @@ function useAccess() {
    */
   function hasAccessByCodes(codes: string[]) {
     const userCodesSet = new Set(accessStore.accessCodes);
+    // 后端超级管理员使用通配符授予全部权限，避免逐条下发
+    if (userCodesSet.has('*') || userCodesSet.has('*:*:*')) {
+      return true;
+    }
 
     const intersection = codes.filter((item) => userCodesSet.has(item));
     return intersection.length > 0;

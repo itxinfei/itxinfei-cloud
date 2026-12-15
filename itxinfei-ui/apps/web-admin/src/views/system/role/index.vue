@@ -89,6 +89,11 @@ function onAppend(row: SystemRoleApi.SystemRole) {
 }
 
 async function onDelete(row: SystemRoleApi.SystemRole) {
+  // 删除入口在下拉菜单中，CellOperation 不会弹出二次确认，这里显式确认
+  await confirm({
+    content: $t('ui.actionMessage.deleteConfirm', [row.name]),
+    icon: 'warning',
+  });
   await deleteRole(row.id);
   message.success($t('ui.actionMessage.deleteSuccess', [row.name]));
   onRefresh();

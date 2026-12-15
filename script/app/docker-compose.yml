@@ -1,4 +1,126 @@
+# Itxinfei 服务编排
+#
+# 启动顺序（前面的没就绪，后面的会一直重试）：
+#   1. 中间件：docker compose up -d mysql redis nacos
+#   2. 可选监控：docker compose up -d sentinel seata skywalking-oap skywalking-ui nginx
+#   3. 应用：按 system -> user -> resource -> auth -> log -> doc -> admin -> gateway 启动
+#      也可以直接 docker compose up -d（应用容器会连不上就重试，日志里能看到重试过程）
+#
+# 常用命令（在 script/app 目录执行；也可在仓库根目录加 -f script/app/docker-compose.yml）：
+#   docker compose config                 # 校验本文件与 .env
+#   docker compose up -d mysql redis nacos
+#   docker compose ps                     # 看 STATUS，healthy 才算就绪
+#   docker compose logs -f mysql          # 首次启动会执行 sql/mysql_create_core.sql
+#   docker compose down                   # 停止并删除容器（数据卷保留）
+#   docker compose down -v                # 连数据卷一起删除（会清空数据库）
+#
+# 可覆盖的环境变量（建议写在 script/app/.env，模板见 .env.example）：
+#   MYSQL_ROOT_PASSWORD / MYSQL_USER / MYSQL_PASSWORD / MYSQL_PORT
+#   REDIS_PASSWORD / REDIS_PORT
+#   NACOS_AUTH_TOKEN / NACOS_AUTH_IDENTITY_KEY / NACOS_AUTH_IDENTITY_VALUE / NACOS_AUTH_ENABLE
+#
+# 说明：Nacos 默认用内置存储（standalone Derby），数据落在 nacos_data 卷，
+# 开箱即用、不依赖额外建库；需要 MySQL 持久化时见 nacos 服务里的注释。
+
 services:
+  # ============================ 中间件 ============================
+
+  mysql:
+    image: mysql:8.4
+    hostname: "itxinfei-mysql"
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root}
+      # 首次启动时由官方镜像创建该库与应用账号，随后执行 /docker-entrypoint-initdb.d 下的脚本
+      MYSQL_DATABASE: itxinfei
+      MYSQL_USER: ${MYSQL_USER:-xf}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change-me}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+    ports:
+      - ${MYSQL_PORT:-3306}:3306
+    volumes:
+      # 数据持久化，容器重建不丢库
+      - mysql_data:/var/lib/mysql
+      # 仅数据卷为空（首次启动）时执行；脚本自带 CREATE DATABASE IF NOT EXISTS itxinfei
+      - ../../sql/mysql_create_core.sql:/docker-entrypoint-initdb.d/01-mysql_create_core.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    restart: always
+    networks:
+      itxinfei_net:
+        ipv4_address: 172.16.238.10
+
+  redis:
+    image: redis:8-alpine
+    hostname: "itxinfei-redis"
+    environment:
+      TZ: Asia/Shanghai
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD}\""]
+    ports:
+      - ${REDIS_PORT:-6379}:6379
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      # 项目固定用 db 10（客户端选择），这里连 db 10 探活；Redis 默认 16 个库，无需额外配置
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning -n 10 ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: always
+    networks:
+      itxinfei_net:
+        ipv4_address: 172.16.238.11
+
+  nacos:
+    image: "nacos/nacos-server:v3.3.1"
+    hostname: "nacos-standalone"
+    privileged: true
+    environment:
+      - MODE=standalone
+      - TZ=Asia/Shanghai
+      - NACOS_AUTH_ENABLE=${NACOS_AUTH_ENABLE:-true}
+      - NACOS_AUTH_TOKEN=${NACOS_AUTH_TOKEN:-aXR4aW5mZWktZGV2LXRva2VuLWNoYW5nZS1tZS0zMmJ5dGVz}
+      - NACOS_AUTH_IDENTITY_KEY=${NACOS_AUTH_IDENTITY_KEY:-nacos}
+      - NACOS_AUTH_IDENTITY_VALUE=${NACOS_AUTH_IDENTITY_VALUE:-nacos}
+      # ---- 需要把配置存到 MySQL 时，放开下面几行（默认是内置存储） ----
+      # 前置条件：先在 MySQL 里创建 nacos 库并导入 Nacos 发行包 conf/mysql-schema.sql，
+      # 否则 Nacos 会因缺表启动失败（仓库不内置这份 schema）。
+      # - SPRING_DATASOURCE_PLATFORM=mysql
+      # - MYSQL_SERVICE_HOST=mysql
+      # - MYSQL_SERVICE_PORT=3306
+      # - MYSQL_SERVICE_DB_NAME=nacos
+      # - MYSQL_SERVICE_USER=root
+      # - MYSQL_SERVICE_PASSWORD=${MYSQL_ROOT_PASSWORD:-change-me-root}
+    volumes:
+      - nacos_data:/home/nacos/data
+      - nacos_logs:/home/nacos/logs
+      - ../docker/nacos/init.d/custom.properties:/home/nacos/init.d/custom.properties
+    ports:
+      - 8080:8080     # Nacos 3.x 独立控制台
+      - 8848:8848     # 服务端 OpenAPI / 客户端连接端口
+      - 9848:9848     # gRPC
+    healthcheck:
+      # Nacos 3.x 就绪探针（2.x 的 /nacos/v1/console/health/readiness 在 3.x 已废弃）
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8848/nacos/v3/admin/core/state/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: always
+    networks:
+      itxinfei_net:
+        ipv4_address: 172.16.238.50
+
+  # ============================ 可选基础设施 ============================
+
   nginx:
     image: nginx:1.30.8-alpine-perl
     hostname: "itxinfei-nginx"
@@ -18,6 +140,8 @@ services:
     image: apache/skywalking-oap-server:10.4.0
     privileged: true
     restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - 11800:11800
       - 12800:12800
@@ -54,35 +178,6 @@ services:
     networks:
       - itxinfei_net
 
-  nacos:
-    image: "nacos/nacos-server:v3.3.1"
-    hostname: "nacos-standalone"
-    privileged: true
-    environment:
-      - MODE=standalone
-      - TZ=Asia/Shanghai
-      #      如不需要数据库做数据持久化配置删掉下面得环境变量即可
-      - SPRING_DATASOURCE_PLATFORM=mysql
-      - MYSQL_SERVICE_HOST=host.docker.internal
-      - MYSQL_SERVICE_PORT=3306
-      - MYSQL_SERVICE_DB_NAME=nacos
-      - MYSQL_SERVICE_USER=root
-      - MYSQL_SERVICE_PASSWORD=12345678
-      - NACOS_AUTH_TOKEN=M2Q1YzM3NjYtNTE2OS00ODBlLTg2MWItMWNlNGE2ZWQyMTQ4
-      - NACOS_AUTH_IDENTITY_KEY=nacos
-      - NACOS_AUTH_IDENTITY_VALUE=nacos
-    volumes:
-      - ../docker/config/nacos/standalone-logs/:/home/nacos/logs
-      - ../docker/config/nacos/init.d/custom.properties:/home/nacos/init.d/custom.properties
-    ports:
-      - 8080:8080
-      - 8848:8848
-      - 9848:9848
-    restart: always
-    networks:
-      itxinfei_net:
-        ipv4_address: 172.16.238.50
-
   sentinel:
     image: "itxinfei/sentinel-dashboard:1.8.9"
     hostname: "sentinel-standalone"
@@ -118,6 +213,8 @@ services:
     networks:
       itxinfei_net:
         ipv4_address: 172.16.238.54
+
+  # ============================ 应用服务 ============================
 
   itxinfei-admin:
     image: "itxinfei/itxinfei-admin:3.0.7"
@@ -226,3 +323,9 @@ networks:
     ipam:
       config:
         - subnet: 172.16.238.0/24
+
+volumes:
+  mysql_data:
+  redis_data:
+  nacos_data:
+  nacos_logs:

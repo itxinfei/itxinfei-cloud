@@ -1,7 +1,9 @@
 package com.itxinfei.gateway.gateway.config;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.http.converter.autoconfigure.HttpMessageConverters;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,18 +16,24 @@ import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.web.cors.reactive.CorsUtils;
 import org.springframework.web.server.WebFilter;
 import reactor.core.publisher.Mono;
+import com.itxinfei.core.util.cors.CorsProperties;
+import com.itxinfei.core.util.cors.OriginMatcher;
 
+import java.util.List;
 import java.util.stream.Collectors;
 
 /**
  * 跨域
+ * <br> 只对白名单来源返回跨域头，配置项为 itxinfei.cors.allowed-origins </br>
  *
  * @author mr.g
  */
 @Configuration
+@RequiredArgsConstructor
+@EnableConfigurationProperties(CorsProperties.class)
 public class CorsConfig {
-    private static final String ALL = "*";
-    private static final String MAX_AGE = "18000L";
+
+    private final CorsProperties corsProperties;
 
     /**
      * @Author 郭丁志
@@ -40,18 +48,37 @@ public class CorsConfig {
             if (!CorsUtils.isCorsRequest(request)) {
                 return chain.filter(ctx);
             }
-            HttpHeaders requestHeaders = request.getHeaders();
+
             ServerHttpResponse response = ctx.getResponse();
-            HttpMethod requestMethod = requestHeaders.getAccessControlRequestMethod();
-            HttpHeaders headers = response.getHeaders();
-            headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, requestHeaders.getOrigin());
-            headers.addAll(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, requestHeaders.getAccessControlRequestHeaders());
-            if (requestMethod != null) {
-                headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, requestMethod.name());
+            String origin = request.getHeaders().getOrigin();
+            // 只允许白名单内的来源跨域：预检直接拒绝，普通请求不返回跨域头由浏览器拦截响应
+            if (!OriginMatcher.matches(corsProperties.getAllowedOrigins(), origin)) {
+                if (request.getMethod() == HttpMethod.OPTIONS) {
+                    response.setStatusCode(HttpStatus.FORBIDDEN);
+                    return Mono.empty();
+                }
+                return chain.filter(ctx);
             }
-            headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
-            headers.add(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, ALL);
-            headers.add(HttpHeaders.ACCESS_CONTROL_MAX_AGE, MAX_AGE);
+
+            HttpHeaders headers = response.getHeaders();
+            headers.set(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+            headers.set(HttpHeaders.VARY, HttpHeaders.ORIGIN);
+            headers.set(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, String.join(",", corsProperties.getAllowedMethods()));
+
+            List<String> requestHeaders = request.getHeaders().getAccessControlRequestHeaders();
+            if (requestHeaders != null && !requestHeaders.isEmpty()) {
+                headers.setAccessControlAllowHeaders(requestHeaders);
+            }
+            List<String> exposedHeaders = corsProperties.getExposedHeaders();
+            if (exposedHeaders != null && !exposedHeaders.isEmpty()) {
+                headers.setAccessControlExposeHeaders(exposedHeaders);
+            }
+            // 配置了 * 时浏览器会忽略 Allow-Credentials，这里显式不再返回，避免任意来源携带凭证
+            if (Boolean.TRUE.equals(corsProperties.getAllowCredentials()) && !OriginMatcher.isAllowAll(corsProperties.getAllowedOrigins())) {
+                headers.set(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
+            }
+            headers.set(HttpHeaders.ACCESS_CONTROL_MAX_AGE, String.valueOf(corsProperties.getMaxAge()));
+
             if (request.getMethod() == HttpMethod.OPTIONS) {
                 response.setStatusCode(HttpStatus.OK);
                 return Mono.empty();

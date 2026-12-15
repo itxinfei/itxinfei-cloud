@@ -66,6 +66,7 @@ public class DigestUtil extends cn.hutool.crypto.digest.DigestUtil {
      * @return java.lang.String
      **/
     public static String bcrypt(String passwordMd5) {
-        return BCrypt.hashpw(passwordMd5,BCrypt.gensalt(5));
+        // cost 从 5 提升到 10（BCrypt 默认强度）：5 轮成本过低，口令摘要容易被离线爆破
+        return BCrypt.hashpw(passwordMd5,BCrypt.gensalt(10));
     }
 }

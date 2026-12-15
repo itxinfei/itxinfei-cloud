@@ -82,15 +82,15 @@ feign:
 management:
   endpoint:
     shutdown:
-      #开启端点
-      access: unrestricted
+      # 关闭关机端点：单体形态默认未启用 Spring Security，暴露该端点等于允许匿名停服
+      access: none
     health:
       show-details: always
   endpoints:
     web:
       exposure:
-        #开启所有接口
-        include: "*"
+        #默认只暴露健康检查与构建信息，需要更多端点请按需追加
+        include: health,info
 
 springdoc:
   api-docs:
@@ -100,9 +100,9 @@ springdoc:
 knife4j:
   #启用
   enable: true
-  #基础认证
+  #基础认证（默认开启，避免接口文档匿名可读；用户名密码为演示值，上线必须替换）
   basic:
-    enable: false
+    enable: true
     username: itxinfei
     password: itxinfei
   #增强配置

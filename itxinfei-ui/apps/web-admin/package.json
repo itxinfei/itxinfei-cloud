@@ -20,8 +20,11 @@
     "build:analyze": "vite build --mode analyze",
     "build:demo": "vite build --mode demo",
     "dev": "vite --mode development",
+    "dev:demo": "vite --mode demo --port 5788",
     "generate:icons": "node scripts/generate-icon-bundle.mjs",
     "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "test:e2e:demo": "playwright test --project=demo",
     "typecheck": "vue-tsc --noEmit --skipLibCheck"
   },
   "imports": {
@@ -44,6 +47,7 @@
     "@vben/types": "workspace:*",
     "@vben/utils": "workspace:*",
     "@vueuse/core": "catalog:",
+    "axios": "catalog:",
     "dayjs": "catalog:",
     "element-plus": "catalog:",
     "pinia": "catalog:",
@@ -52,6 +56,7 @@
   },
   "devDependencies": {
     "@iconify/json": "catalog:",
+    "@playwright/test": "catalog:",
     "unplugin-element-plus": "catalog:"
   }
 }

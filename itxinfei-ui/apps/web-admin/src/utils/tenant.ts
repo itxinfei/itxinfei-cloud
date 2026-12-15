@@ -84,7 +84,7 @@ export async function getTenantConfig(domain: string): Promise<any> {
       const response = await getTenantConfigApi(domain);
       if (response.status !== 200 || response.data.status !== true) {
         console.error('Tenant config data is error', response);
-        return tenantConfigPromise;
+        return null;
       }
 
       // 防御性提取 config 对象，若不存在则给空对象

@@ -11,12 +11,7 @@ function clearDemoStorage() {
   const keys: string[] = [];
   for (let i = 0; i < localStorage.length; i += 1) {
     const key = localStorage.key(i);
-    if (
-      key &&
-      (key.includes('itxinfei') ||
-        key.includes('xinfei') ||
-        key.toUpperCase().startsWith('VBEN'))
-    ) {
+    if (key && (key.includes('itxinfei') || key.includes('xinfei') || key.toUpperCase().startsWith('VBEN'))) {
       keys.push(key);
     }
   }
@@ -28,7 +23,7 @@ function clearDemoStorage() {
 }
 
 function mount() {
-  if (document.getElementById(BADGE_ID)) return;
+  if (document.querySelector(`#${BADGE_ID}`)) return;
 
   const badge = document.createElement('div');
   badge.id = BADGE_ID;
@@ -52,7 +47,7 @@ function mount() {
     'pointer-events:none',
     'user-select:none',
   ].join(';');
-  document.body.appendChild(badge);
+  document.body.append(badge);
 
   const reset = document.createElement('button');
   reset.id = RESET_ID;
@@ -84,7 +79,7 @@ function mount() {
     reset.style.background = 'rgba(255,255,255,.72)';
   });
   reset.addEventListener('click', clearDemoStorage);
-  document.body.appendChild(reset);
+  document.body.append(reset);
 }
 
 export function mountDemoChrome() {

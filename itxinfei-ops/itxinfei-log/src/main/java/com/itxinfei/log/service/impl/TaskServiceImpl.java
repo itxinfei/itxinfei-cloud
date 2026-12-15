@@ -52,7 +52,7 @@ public class TaskServiceImpl implements TaskService {
     private final LogMonitorResultDao logMonitorResultDao;
     private final MonitorSettingService monitorSettingService;
     private final RollbackInterceptor rollbackInterceptor;
-    private AuthInterceptor authInterceptor;
+    private final AuthInterceptor authInterceptor;
     private final LogInterceptor logInterceptor;
 
     private AuthInterceptor getAuthInterceptor(MonitorRestfulProperties.Route route){
@@ -103,8 +103,9 @@ public class TaskServiceImpl implements TaskService {
 
         log.debug("---> START TEST SERVER {} {}",route.getName(),route.getLocation()+route.getUrl());
 
-        authInterceptor = getAuthInterceptor(route);
-        LogMonitorResult result = saveResult(route.getName(), route.getUrl(), OkHttp.get(route.getLocation()+route.getUrl()).execute(authInterceptor),new LogMonitorSetting());
+        // 每次执行使用局部变量，避免多个路由并发监控时共享成员变量互相覆盖
+        AuthInterceptor routeAuthInterceptor = getAuthInterceptor(route);
+        LogMonitorResult result = saveResult(route.getName(), route.getUrl(), OkHttp.get(route.getLocation()+route.getUrl()).execute(routeAuthInterceptor),new LogMonitorSetting());
 
         if (Fc.equals(HttpStatus.SC_OK,result.getResposeCode())){
             JSONObject restFulInfo = JSON.parseObject(result.getRestfulResponse());
@@ -132,7 +133,7 @@ public class TaskServiceImpl implements TaskService {
                             try{
                                 log.info("--> START TEST REST {} {}",method,url);
 
-                                okHttp = requestRestFul(method,httpUrl);
+                                okHttp = requestRestFul(method,httpUrl,routeAuthInterceptor);
                                 saveResult(route.getName(),url,okHttp,setting);
                             }catch (Exception e){
                                 log.error("  接口测试异常，error={}",e.getMessage());
@@ -223,7 +224,7 @@ public class TaskServiceImpl implements TaskService {
      * @param url
      * @return void
      */
-    private OkHttp requestRestFul(String method, String url) {
+    private OkHttp requestRestFul(String method, String url, AuthInterceptor routeAuthInterceptor) {
         Map<String,String> paths = HttpInfoBuilder.getHandler(url).getPathParam(method);
         Map<String,String> headers = HttpInfoBuilder.getHandler(url).getHeaderParam(method, true);
         Map<String,String> forms = HttpInfoBuilder.getHandler(url).getFormParam(method,true);
@@ -273,7 +274,7 @@ public class TaskServiceImpl implements TaskService {
         }
 
 
-        okHttp = okHttp.execute(authInterceptor,rollbackInterceptor,logInterceptor);
+        okHttp = okHttp.execute(routeAuthInterceptor,rollbackInterceptor,logInterceptor);
         return okHttp;
     }
 

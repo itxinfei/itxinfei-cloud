@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import com.itxinfei.common.constants.CacheNames;
 import com.itxinfei.common.constants.DefaultValConstants;
@@ -431,14 +432,13 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
                 tenantCode = Fc.isBlank(coreUser.getTenantCode()) ? DEFAULT_TENANT_CODE : coreUser.getTenantCode();
             }
             TenantDTO tenant = SystemCache.getTenantByCode(tenantCode);
-            if (Fc.isNull(tenant)) {
-                ItxinfeiAssert.createException(ItxinfeiError.NotFind, TENANT_NOT_EXIST);
-                long accountNumber = getAccountNumber(tenant.getLicenseKey());
-                if (!Fc.equalsValue(accountNumber, TENANT_ACCOUNT_NUMBER)) {
-                    long count = coreUserDao.countByTenant(tenantCode);
-                    if (count >= accountNumber) {
-                        ItxinfeiAssert.createException(ItxinfeiError.NotFind, ACCOUNT_LIMIT);
-                    }
+            ItxinfeiAssert.notNull(tenant, ItxinfeiError.NotFind, TENANT_NOT_EXIST);
+            // 授权额度小于等于 0 表示不限制账号数
+            long accountNumber = Fc.isBlank(tenant.getLicenseKey()) ? TENANT_ACCOUNT_NUMBER : getAccountNumber(tenant.getLicenseKey());
+            if (accountNumber > 0) {
+                long count = coreUserDao.countByTenant(tenantCode);
+                if (count >= accountNumber) {
+                    ItxinfeiAssert.createException(ItxinfeiError.NotFind, ACCOUNT_LIMIT);
                 }
             }
 
@@ -447,12 +447,15 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
             }
             ItxinfeiAssert.isNull(this.selectUserLoginId(coreUser.getLoginId(), tenantCode), ItxinfeiError.Business, LOGIN_ID_EXISTS);
 
-            coreUser.setPassword(DigestUtil.pwdEncrypt(ParamCache.getString(ParamsConstants.USER_DEFAULT_PASSWORD, DefaultValConstants.DEFAULT_USER_PASSWORD)));
-            if (Fc.isNull(coreUser.getUserType())) {
-                coreUser.setUserType(UserTypeEnum.USER_TYPE_SYSTEM.getValue());
-            }
             CacheUtil.clear(CacheNames.USER_KEY);
         }
+
+        // 无论是否开启多租户，初始密码都必须用系统默认密码加密存储，否则单租户模式下新用户无法登录
+        coreUser.setPassword(DigestUtil.pwdEncrypt(ParamCache.getString(ParamsConstants.USER_DEFAULT_PASSWORD, DefaultValConstants.DEFAULT_USER_PASSWORD)));
+        if (Fc.isNull(coreUser.getUserType())) {
+            coreUser.setUserType(UserTypeEnum.USER_TYPE_SYSTEM.getValue());
+        }
+
         return super.save(coreUser);
     }
 
@@ -507,6 +510,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 	}
 
 	@Override
+	@Transactional(rollbackFor = Exception.class)
 	public boolean removeTenantAll(List<String> tenantCodes) {
 		corePostDao.remove(Wrappers.getQueryWrapper().in(CorePost::getTenantCode, tenantCodes));
 		return coreUserDao.remove(Wrappers.getQueryWrapper().in(CoreUser::getTenantCode, tenantCodes));

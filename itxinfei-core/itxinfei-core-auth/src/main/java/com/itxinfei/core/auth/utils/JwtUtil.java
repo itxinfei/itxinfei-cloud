@@ -4,6 +4,7 @@ import cn.hutool.core.util.URLUtil;
 import io.jsonwebtoken.*;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.NonNull;
+import lombok.extern.slf4j.Slf4j;
 import com.itxinfei.core.auth.properties.AuthProperties;
 import com.itxinfei.core.util.constants.ItxinfeiConstants;
 import com.itxinfei.core.util.constants.StringPool;
@@ -23,6 +24,7 @@ import java.util.Map;
  *
  * @author mr.g
  */
+@Slf4j
 public class JwtUtil {
 
     /**
@@ -50,6 +52,11 @@ public class JwtUtil {
 					.parseSignedClaims(token)
 					.getPayload();
         } catch (ExpiredJwtException e) {
+            log.debug("令牌已过期：{}", e.getMessage());
+            return null;
+        } catch (JwtException | IllegalArgumentException e) {
+            // 签名不合法、格式错误、算法不符等非法令牌统一按“解析失败”处理，避免上层抛 500
+            log.warn("非法令牌：{}", e.getMessage());
             return null;
         }
     }

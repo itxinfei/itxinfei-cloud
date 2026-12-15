@@ -43,6 +43,8 @@ public class CaptchaTokenGranter implements TokenGranter {
 		if (code == null || !StringUtil.equalsIgnoreCase(redisCode, code)) {
 			throw new BusinessException(TokenUtil.CAPTCHA_NOT_CORRECT);
 		}
+		// 验证码一次性使用，校验通过后立即失效，避免被重复使用
+		redisService.delete(CacheNames.CAPTCHA_KEY + key);
 
 		if (Fc.notNull(authUserInfo)){
 			if (Fc.isNoneBlank(tokenParameter.getLoginId(), tokenParameter.getPassWord())) {

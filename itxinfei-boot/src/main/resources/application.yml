@@ -82,8 +82,8 @@ feign:
 management:
   endpoint:
     shutdown:
-      #开启端点
-      access: unrestricted
+      # 关闭关机端点：单体形态默认未启用 Spring Security，暴露该端点等于允许匿名停服
+      access: none
     health:
       show-details: always
   endpoints:

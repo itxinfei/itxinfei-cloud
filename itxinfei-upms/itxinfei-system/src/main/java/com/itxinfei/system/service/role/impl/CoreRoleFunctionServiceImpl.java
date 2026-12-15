@@ -46,7 +46,7 @@ public class CoreRoleFunctionServiceImpl extends BaseServiceImpl<CoreRoleFunctio
     @Override
     public boolean addRoleFunctions(RoleFunctionSaveVO roleFunctionSaveVO) {
 
-		ItxinfeiAssert.notNull(coreRoleService.existsByField(CoreRole::getId, roleFunctionSaveVO.getRoleId()), ItxinfeiError.NotFind, NOT_FOUND_DATA);
+		ItxinfeiAssert.isTrue(coreRoleService.existsByField(CoreRole::getId, roleFunctionSaveVO.getRoleId()), ItxinfeiError.NotFind, NOT_FOUND_DATA);
 
 		//先删除角色原有权限
         coreRoleFunctionDao.removeRealByRoleId(roleFunctionSaveVO.getRoleId());

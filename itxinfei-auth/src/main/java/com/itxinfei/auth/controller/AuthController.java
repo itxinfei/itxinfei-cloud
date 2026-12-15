@@ -114,6 +114,7 @@ public class AuthController extends BaseController {
 
         //判断单端登录
 		ClientDTO client = SystemCache.getClientByClientCode(ShieldUtil.getClientCodeFromHeader());
+		ItxinfeiAssert.notNull(client, ItxinfeiError.Auth, "客户端不存在");
         if (StringUtil.equalsIgnoreCase(client.getLoginLimit(), LoginLimitEnum.ONE.getValue())){
             Set<String> keys = redisService.keys(TOKEN_USER_KEY+user.getId()+ StringPool.COLON + StringPool.ASTERISK);
             keys.forEach(key->{

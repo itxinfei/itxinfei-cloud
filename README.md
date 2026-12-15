@@ -32,8 +32,8 @@
 
 <p align="center">
   <b>Cloudflare</b>　
-  <a href="https://itxinfei-cloud.pages.dev/itxinfei-cloud/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei-cloud.pages.dev/itxinfei-cloud/demo/admin/"><b>🖥 后台管理端</b></a>
+  <a href="https://itxinfei-cloud.pages.dev/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-cloud.pages.dev/demo/admin/"><b>🖥 后台管理端</b></a>
 </p>
 
 <p align="center">两个平台各部署一份，内容一致：同一套构建产物，两个镜像。国内访问优先走 Cloudflare。</p>

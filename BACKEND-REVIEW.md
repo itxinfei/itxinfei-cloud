@@ -257,15 +257,15 @@ itxinfei:
 | 文件 | 说明 |
 |---|---|
 | `BACKEND-REVIEW.md` | 本报告（审查发现 + 已实施优化 + P0 落地 + 后续建议） |
-| `backend-p0-security.patch` | 全部改动的统一补丁（第一阶段低风险修复 + 第二阶段 P0 安全项，共 25 个文件），基于 `master` 工作区 `git diff` 生成，未提交、未推送 |
+| `backend-p0-security.patch` | 相对 `origin/master` 的全部审查改动（第一阶段低风险修复 + 第二阶段 P0 安全项，共 35 个文件，其中新增 12 个），不包含仓库原有 `docs/`、`README.md` 站点内容的变化 |
 
 补丁使用：
 
 ```bash
-git apply --check backend-p0-security.patch   # 干净工作区下校验
+git apply --check backend-p0-security.patch   # 基于 origin/master 的工作区校验
 git apply backend-p0-security.patch           # 应用
 ```
 
-> 校验方式：当前工作区已包含全部改动，`git apply --check --reverse backend-p0-security.patch` 通过，说明补丁与工作区改动完全一致（含新增文件）。
+> 校验方式：在 `origin/master` 的干净检出上 `git apply --check` 通过；补丁只覆盖本次审查涉及的 35 个文件，不含 `docs/`、`README.md` 等与本轮无关的站点内容，也不含补丁文件自身。
 
 

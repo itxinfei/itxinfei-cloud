@@ -3,11 +3,26 @@
 </p>
 
 <h1 align="center">微服务快速开发平台</h1>
+<p align="center">
+  <a href="https://gitee.com/itxinfei/itxinfei-cloud/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-cloud/badge/star.svg?theme=gvp" alt="star" /></a>
+  <a href="https://gitee.com/itxinfei/itxinfei-cloud/members"><img src="https://gitee.com/itxinfei/itxinfei-cloud/badge/fork.svg?theme=gvp" alt="fork" /></a>
+</p>
 
 <p align="center">
   Spring Cloud 2025.1.5 + Spring Boot 4.0.10 + JDK 25<br>
   网关统一鉴权、XSS 防护、Seata 分布式事务，支持多业务系统并行开发，代码简洁、注释齐全，可作为后端服务的开发脚手架。
 </p>
+
+定位：一套开箱即跑的微服务开发底座，把网关鉴权、分布式事务、系统监测这些重复造轮子的部分先做好，让你直接挂自己的业务系统。
+
+### 痛点与解法
+
+| 你关心的 | 这套怎么解 |
+|---|---|
+| 每个新项目都要重搭网关、鉴权、日志 | 公共模块 + 统一依赖，直接二次开发 |
+| 多业务系统并行，登录态各管各的 | 网关统一鉴权 + XSS 防护，一套底座挂多个系统 |
+| 跨服务数据一致性难保证 | Seata 分布式事务，Spring Boot Admin / SkyWalking / ELK 覆盖链路 |
+| 脚手架版本老旧、注释不全 | Spring Boot 4.0.10 / JDK 25，代码简洁注释齐全 |
 
 <p align="center">
   <b>GitHub Pages</b>　
@@ -93,6 +108,15 @@ Itxinfei
 
 asterisk / ai / deploy 模块在本项目保留，前端源码在 `itxinfei-ui` 子目录，按心飞系列统一规范维护。
 
+## 启动命令
+
+```bash
+mvn clean install                          # Maven 3.9 构建
+# 单体调试：启动 itxinfei-boot（9999）
+# 微服务：按 upms → auth → ops → gateway 顺序启动
+cd itxinfei-ui && pnpm dev:admin           # 前端开发服务（5777）
+```
+
 ## 三步把工程跑起来
 
 技术栈：MySQL 8.4（库名 `itxinfei`）、Redis、Nacos、Sentinel、Seata、SkyWalking、MyBatis-Flex、Maven 3.9。
@@ -153,6 +177,23 @@ Spring Boot 4.0.10、Spring Cloud 2025.1.5、JDK 25、Spring AI 2.1、Redisson 4
 | 数据库 | MySQL 8.4 LTS，库名 `itxinfei` |
 | 前端 | Vue 3 + Element Plus（`itxinfei-ui`） |
 | 构建 | Maven 3.9 |
+
+## 关键数字
+
+以下来自技术栈表与工程配置，是工程结构与版本统计，不是性能压测数据：
+
+- **Spring Cloud 2025.1.5 / Spring Boot 4.0.10 / JDK 25**，Spring AI 2.1、Redisson 4.8
+- 数据库初始化：**29 张表 + 638 条**初始化数据（见 `sql/mysql_create_core.sql`）
+- **2 种启动形态**：单体 `itxinfei-boot`（9999）与微服务（upms → auth → ops → gateway）
+- **12 项**管理能力（见上文清单），Maven 3.9 构建，前端端口 5777
+
+## 边界
+
+这是开发脚手架与演示工程，不是生产系统：
+
+- 连接串、账号、密钥都是开箱即跑的演示默认值，**上线前必须逐项替换**（见上文「演示默认值」表）。
+- 演示站数据由前端 mock 应答，不连真实后端。
+- 未做生产级压测与安全审计，接入真实业务前请自行补齐。
 
 ## 许可
 

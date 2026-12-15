@@ -40,6 +40,7 @@ describe('viteCssLayerPlugin', () => {
       undefined as never,
       '.el-button { color: red; }',
       '/node_modules/element-plus/es/components/button/style/css/index.css?used',
+      {} as never,
     );
 
     expect(result).toEqual({
@@ -61,6 +62,7 @@ describe('viteCssLayerPlugin', () => {
       undefined as never,
       '.local { color: red; }',
       '/src/views/home/index.css',
+      {} as never,
     );
 
     expect(result).toBeUndefined();

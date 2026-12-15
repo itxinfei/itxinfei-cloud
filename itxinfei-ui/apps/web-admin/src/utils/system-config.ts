@@ -38,6 +38,21 @@ export function clearSystemConfigCache(): void {
 }
 
 /**
+ * 接口不可用时的兜底配置：保持登录页与基础请求可渲染，不写入缓存，下次调用会重试
+ */
+const DEFAULT_SYSTEM_CONFIG: SystemConfig = {
+  anonymousRoleId: 0,
+  enableDemo: false,
+  enableForgetPassword: true,
+  enableRegister: false,
+  enableTenant: false,
+  languageCodeHeader: 'Accept-Language',
+  menuCodeHeader: 'itxinfei-menu-code',
+  rootRoleId: 1,
+  tenantCodeHeader: 'itxinfei-tenant-code',
+};
+
+/**
  * 获取系统配置（带缓存）
  * 优先从缓存读取，缓存不存在则请求接口并缓存
  */
@@ -62,11 +77,14 @@ export async function getSystemConfig(): Promise<SystemConfig> {
 
       if (response.status !== 200 || response.data.status !== true) {
         console.error('System config data is error', response);
-        return systemConfigPromise;
+        return DEFAULT_SYSTEM_CONFIG;
       }
 
       cacheSystemConfig(response.data.data);
-      return response.data.data;
+      return response.data.data as SystemConfig;
+    } catch (error) {
+      console.error('Failed to fetch system config:', error);
+      return DEFAULT_SYSTEM_CONFIG;
     } finally {
       systemConfigPromise = null;
     }

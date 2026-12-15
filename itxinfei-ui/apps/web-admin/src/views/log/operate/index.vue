@@ -74,11 +74,11 @@ const [Grid, _gridApi] = useVbenVxeGrid({
     <Grid :table-title="$t('log.operate.name')">
       <template #businessType="{ row }">
         <ElTag v-if="row.businessType">
-          {{ row.params.businessType || row.businessType }}
+          {{ row.params?.businessType || row.businessType }}
         </ElTag>
       </template>
       <template #status="{ row }">
-        <ElTag>{{ row.params.status || '--' }}</ElTag>
+        <ElTag>{{ row.params?.status || '--' }}</ElTag>
       </template>
     </Grid>
   </Page>

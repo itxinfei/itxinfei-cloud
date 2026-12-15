@@ -17,12 +17,12 @@ import { useAccessStore } from '@vben/stores';
 import { generatorBase64 } from '@vben/utils';
 
 import { useMessage } from '#/composables/use-message';
+import { installDemoAdapter } from '#/demo/adapter';
 import { router } from '#/router';
 import { useAuthStore } from '#/store';
 import { getSystemConfig } from '#/utils/system-config';
 
 import { refreshTokenApi } from './core';
-import { installDemoAdapter } from '#/demo/adapter';
 const { message } = useMessage();
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 
@@ -150,9 +150,9 @@ function createRequestClient(baseURL: string, options?: RequestClientOptions) {
 
       if (err?.includes('Network Error')) {
         navigateToErrorPage('/offline');
-      } else if (error?.response.status === 502) {
+      } else if (error?.response?.status === 502) {
         navigateToErrorPage('/internalError');
-      } else if (error?.response.status === 403 || error?.response.data.code === 403) {
+      } else if (error?.response?.status === 403 || error?.response?.data?.code === 403) {
         router.push('/forbidden');
       } else {
         message.error(errorMessage || msg);

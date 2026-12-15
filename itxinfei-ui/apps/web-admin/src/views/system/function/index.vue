@@ -294,7 +294,7 @@ const batchSetting = async () => {
     <Modal @success="onRefresh" />
     <Grid>
       <template #toolbar-tools>
-        <ElSelect v-model="clientId" placeholder="请选择客户端" class="w-40!">
+        <ElSelect v-model="clientId" placeholder="请选择客户端" class="w-40!" @change="onRefresh">
           <ElOption v-for="item in clients" :key="item.id" :label="item.name" :value="item.id" />
         </ElSelect>
       </template>
@@ -307,8 +307,8 @@ const batchSetting = async () => {
           <IconifyIcon icon="ep:delete" class="size-5" />
           {{ $t('common.batchDelete') }}
         </ElButton>
-        <ElButton type="success" @click="sync">
-          <IconifyIcon icon="ep:refresh" class="size-5" v-access:code="'SYSTEM_FUNCTION_GENERATE'" />
+        <ElButton type="success" @click="sync" v-access:code="'SYSTEM_FUNCTION_GENERATE'">
+          <IconifyIcon icon="ep:refresh" class="size-5" />
           {{ $t('system.menu.sync') }}
         </ElButton>
         <ElButton type="warning" @click="batchSetting" v-access:code="'SYSTEM_FUNCTION_HIERARCHY'">
@@ -330,15 +330,3 @@ const batchSetting = async () => {
     </Grid>
   </Page>
 </template>
-<style lang="scss" scoped>
-.menu-badge {
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-
-  & > :deep(div) {
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-}
-</style>

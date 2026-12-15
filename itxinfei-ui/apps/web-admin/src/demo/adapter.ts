@@ -3,8 +3,11 @@
  * 主页：https://gitee.com/itxinfei
  * 描述：Itxinfei 演示站 mock 适配层，拦截全部 axios 请求并由本地假数据应答。
  */
-import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
+import type { AxiosAdapter, InternalAxiosRequestConfig } from '@vben/request';
 
+import type { SystemGenApi } from '#/api/system/gen';
+
+import { createDemoGenPreview, createDemoGenZip, demoGenConfig, getDemoGenTableDetail, getDemoGenTables } from './gen';
 import { demoMenus } from './menus';
 
 const ok = (data: any) => ({ code: 200, data, message: 'ok' });
@@ -271,6 +274,23 @@ function resolve(config: InternalAxiosRequestConfig): any {
   const method = String(config.method ?? 'get').toLowerCase();
   const params = readParams(config);
   const body = readBody(config);
+
+  if (url.includes('/core/gen/download')) {
+    return reply(config, createDemoGenZip(body as SystemGenApi.GenConfigBO));
+  }
+  if (url.includes('/core/gen/config')) {
+    return reply(config, ok(demoGenConfig));
+  }
+  if (url.includes('/core/gen/table/list')) {
+    return reply(config, ok(getDemoGenTables(params)));
+  }
+  const genTableMatch = url.match(/\/core\/gen\/table\/([^/?]+)/);
+  if (genTableMatch?.[1]) {
+    return reply(config, ok(getDemoGenTableDetail(decodeURIComponent(genTableMatch[1]))));
+  }
+  if (url.includes('/core/gen/preview')) {
+    return reply(config, ok(createDemoGenPreview(body as SystemGenApi.GenConfigBO)));
+  }
 
   if (config.responseType === 'arraybuffer' || config.responseType === 'blob') {
     return reply(config, new ArrayBuffer(0));

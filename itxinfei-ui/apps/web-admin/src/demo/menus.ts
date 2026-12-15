@@ -144,6 +144,16 @@ export const demoMenus = [
         "target": "_self",
         "url": "/core/dict",
         "route": "/system/dict/index"
+      },
+      {
+        "code": "SYSTEM_GEN",
+        "functionName": "代码生成",
+        "icon": "lucide:file-code-2",
+        "isHide": false,
+        "sort": 9,
+        "target": "_self",
+        "url": "/core/gen",
+        "route": "/system/gen/index"
       }
     ]
   },

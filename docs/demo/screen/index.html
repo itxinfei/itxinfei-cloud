@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>心飞云 · 监控大屏 演示</title>
+<meta name="description" content="心飞云 监控大屏 演示环境，数据为本地虚构。">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="../assets/demo.css">
+<script src="../assets/gate/demo-gate.js" data-demo-project="itxinfei-cloud" data-demo-title="心飞云 · 监控大屏" data-demo-code="itxinfei" data-demo-qrcode="../assets/gate/qrcode.jpg" data-demo-mp-name="心飞为你飞" data-demo-login="login.html"></script>
+</head>
+<body>
+<div id="app"></div>
+<script id="demo-data" type="application/json">{"brand":"#8A5E0B","subtitle":"服务监控大屏 · 演示","name":"心飞云","views":[{"lines":{"title":"实时告警","note":"按时间倒序","items":[{"meta":"超过阈值 800ms · 已告警","title":"report 服务 P99 1.8s","time":"11:20"},{"meta":"健康检查连续失败 3 次","title":"order 服务 2 实例摘除","time":"10:52"},{"meta":"0.3% → 0.8%","title":"网关 4xx 上升","time":"10:20"},{"meta":"1.2s · 阈值 3s","title":"注册中心心跳延迟","time":"09:52"},{"meta":"24,860 QPS","title":"调用量创今日新高","time":"09:30"}]},"title":"实时调用","sub":"近 5 分钟","kpis":[{"unit":"","label":"QPS","value":"24,860"},{"unit":"%","label":"成功率","value":"99.86"},{"unit":"ms","label":"P99 耗时","value":"320"},{"tone":"warn","unit":"个","label":"异常服务","value":"2","delta":"report / order"}],"chart":{"title":"近 7 小时 QPS","note":"单位：千","bars":[{"v":6,"l":"05"},{"v":9,"l":"06"},{"v":16,"l":"07"},{"v":22,"l":"08"},{"v":24,"l":"09"},{"v":25,"l":"10"},{"v":24,"l":"11"}]}},{"table":{"title":"异常明细","rows":[["report","P99","1,820ms","800ms",{"t":"超阈值","tone":"warn"}],["order","实例数","2","4",{"t":"已摘除 2","tone":"warn"}],["gateway","4xx 比例","0.8%","2%",{"t":"正常","tone":"ok"}],["pay","错误率","0.02%","0.5%",{"t":"正常","tone":"ok"}],["user","P99","124ms","800ms",{"t":"正常","tone":"ok"}],["notify","队列积压","0","1,000",{"t":"正常","tone":"ok"}],["config","推送延迟","1.2s","3s",{"t":"正常","tone":"ok"}],["auth","P99","68ms","800ms",{"t":"正常","tone":"ok"}]],"note":"按影响面","cols":["服务","指标","当前","阈值","状态"]},"title":"错误与延迟","sub":"异常服务优先","kpis":[{"unit":"%","label":"错误率","value":"0.14"},{"unit":"次","label":"超时调用","value":"186"},{"unit":"个","label":"慢服务","value":"1"}]}],"module":"监控大屏","updated":"数据截至 12-15 12:20","mode":"admin","glyph":"MON","project":"itxinfei-cloud","menu":["实时调用","错误与延迟"]}</script>
+<script>(function(){if(document.getElementById('demo-data')&&!document.getElementById('demo-app-js')){var s=document.createElement('script');s.id='demo-app-js';s.src="../assets/demo.js";document.body.appendChild(s);}})();</script>
+</body></html>

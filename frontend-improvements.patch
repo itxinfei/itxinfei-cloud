@@ -1,0 +1,973 @@
+diff --git a/itxinfei-ui/apps/web-admin/.env.development b/itxinfei-ui/apps/web-admin/.env.development
+index e0771e0..0b19196 100644
+--- a/itxinfei-ui/apps/web-admin/.env.development
++++ b/itxinfei-ui/apps/web-admin/.env.development
+@@ -31,7 +31,8 @@ VITE_PORT=5777
+ VITE_BASE=/
+ 
+ # 接口地址
+-VITE_GLOB_API_URL=http://127.0.0.1:9999
++# 接口地址（走 vite 代理，见 vite.config.ts 的 /api 代理规则）
++VITE_GLOB_API_URL=/api
+ 
+ # 默认登录账号
+ VITE_APP_LOGIN_USER=root
+diff --git a/itxinfei-ui/apps/web-admin/__tests__/e2e/common/login.ts b/itxinfei-ui/apps/web-admin/__tests__/e2e/common/login.ts
+new file mode 100644
+index 0000000..3fbdc0f
+--- /dev/null
++++ b/itxinfei-ui/apps/web-admin/__tests__/e2e/common/login.ts
+@@ -0,0 +1,19 @@
++import type { Page } from '@playwright/test';
++
++import { expect } from '@playwright/test';
++
++/**
++ * 演示模式登录（账号密码由 .env.demo 预填，租户/验证码已关闭）
++ */
++export async function demoLogin(page: Page) {
++  await page.goto('./', { waitUntil: 'domcontentloaded' });
++
++  const loginId = page.locator(`input[name='loginId']`);
++  // 首次冷启动可能触发 Vite 依赖预构建后的自动刷新
++  await expect(loginId).toBeVisible({ timeout: 20_000 });
++  await expect(loginId).toHaveValue('admin');
++  await expect(page.locator(`input[name='passWord']`)).toBeVisible();
++
++  await page.getByRole('button', { name: 'login' }).click();
++  await expect(page).toHaveURL(/dashboard\/analytics/, { timeout: 20_000 });
++}
+diff --git a/itxinfei-ui/apps/web-admin/__tests__/e2e/demo-login.spec.ts b/itxinfei-ui/apps/web-admin/__tests__/e2e/demo-login.spec.ts
+new file mode 100644
+index 0000000..21531ab
+--- /dev/null
++++ b/itxinfei-ui/apps/web-admin/__tests__/e2e/demo-login.spec.ts
+@@ -0,0 +1,26 @@
++import { expect, test } from '@playwright/test';
++
++/**
++ * 演示模式登录：账号密码登录（演示环境已关闭租户与验证码）
++ * 对应 .env.demo：VITE_APP_LOGIN_USER=admin / VITE_APP_LOGIN_PASSWORD=123456
++ */
++test.describe('演示模式 - 账号密码登录', () => {
++  test('默认演示账号登录后进入分析页', async ({ page }) => {
++    await page.goto('./', { waitUntil: 'domcontentloaded' });
++
++    const loginId = page.locator(`input[name='loginId']`);
++    // 首次冷启动可能触发 Vite 依赖预构建后的自动刷新
++    await expect(loginId).toBeVisible({ timeout: 20_000 });
++    await expect(loginId).toHaveValue('admin');
++    await expect(page.locator(`input[name='passWord']`)).toBeVisible();
++
++    // 演示环境的系统配置未启用租户、验证码为 none
++    await expect(page.locator(`input[name='tenantCode']`)).toHaveCount(0);
++    await expect(page.locator(`input[name='captchaCode']`)).toHaveCount(0);
++
++    await page.getByRole('button', { name: 'login' }).click();
++
++    await expect(page).toHaveURL(/dashboard\/analytics/, { timeout: 20_000 });
++    await expect(page).toHaveTitle(/心飞云平台/);
++  });
++});
+diff --git a/itxinfei-ui/apps/web-admin/__tests__/e2e/demo-menu.spec.ts b/itxinfei-ui/apps/web-admin/__tests__/e2e/demo-menu.spec.ts
+new file mode 100644
+index 0000000..adfb899
+--- /dev/null
++++ b/itxinfei-ui/apps/web-admin/__tests__/e2e/demo-menu.spec.ts
+@@ -0,0 +1,31 @@
++import { expect, test } from '@playwright/test';
++
++import { demoLogin } from './common/login';
++
++/**
++ * 动态菜单：菜单树来自 mock 的 /core/function/listMenuTree，
++ * 验证菜单渲染，以及由菜单树动态注册的路由可正常访问。
++ */
++test.describe('演示模式 - 动态菜单', () => {
++  test('渲染后端菜单树并可进入用户管理', async ({ page }) => {
++    await demoLogin(page);
++
++    // 顶层菜单来自 mock 菜单树
++    for (const menuName of ['工作台', '组织权限', '系统设置', '资源管理', '日志管理']) {
++      await expect(page.getByText(menuName, { exact: true }).first()).toBeVisible();
++    }
++
++    // 展开「组织权限」，二级菜单随之渲染
++    // 等待登录后的路由跳转与进度条结束，避免点击被加载态吞掉
++    await expect(page.locator('html')).not.toHaveClass(/nprogress-busy/, { timeout: 20_000 });
++    await page.getByText('组织权限', { exact: true }).first().click();
++    const userMenu = page.getByRole('menuitem', { name: '用户管理' });
++    await expect(userMenu).toBeVisible();
++    await userMenu.click();
++
++    // 用户列表来自 mock 数据（admin 为演示账号）
++    await expect(page.getByRole('cell', { name: 'admin', exact: true }).first()).toBeVisible({ timeout: 20_000 });
++    await expect(page).toHaveURL(/core\/user/);
++    await expect(page.getByText('演示管理员').first()).toBeVisible();
++  });
++});
+diff --git a/itxinfei-ui/apps/web-admin/__tests__/e2e/demo-smoke.spec.ts b/itxinfei-ui/apps/web-admin/__tests__/e2e/demo-smoke.spec.ts
+new file mode 100644
+index 0000000..c78fd94
+--- /dev/null
++++ b/itxinfei-ui/apps/web-admin/__tests__/e2e/demo-smoke.spec.ts
+@@ -0,0 +1,31 @@
++import { expect, test } from '@playwright/test';
++
++import { demoLogin } from './common/login';
++
++/**
++ * 演示模式冒烟：登录后核心页面可用，且所有请求都走本地 mock（不发真实网络请求）
++ */
++test.describe('演示模式 - 冒烟', () => {
++  test('分析页渲染演示数据且不产生外部接口请求', async ({ page }) => {
++    const externalRequests: string[] = [];
++    page.on('request', (request) => {
++      const url = request.url();
++      // 演示模式所有接口应由 mock 适配层拦截，不应出现 demo.local 的真实请求
++      if (url.includes('demo.local')) {
++        externalRequests.push(url);
++      }
++    });
++
++    await demoLogin(page);
++
++    // 分析页卡片由页面静态配置渲染
++    await expect(page.getByText('用户量', { exact: true }).first()).toBeVisible();
++    await expect(page.getByText('访问量', { exact: true }).first()).toBeVisible();
++    await expect(page.getByText('流量趋势').first()).toBeVisible();
++
++    // 未跳到错误页
++    await expect(page.locator('body')).not.toContainText('页面不存在');
++
++    expect(externalRequests).toEqual([]);
++  });
++});
+diff --git a/itxinfei-ui/apps/web-admin/__tests__/e2e/login-options.spec.ts b/itxinfei-ui/apps/web-admin/__tests__/e2e/login-options.spec.ts
+new file mode 100644
+index 0000000..15b3f5b
+--- /dev/null
++++ b/itxinfei-ui/apps/web-admin/__tests__/e2e/login-options.spec.ts
+@@ -0,0 +1,57 @@
++import type { Route } from '@playwright/test';
++
++import { expect, test } from '@playwright/test';
++
++/** 1x1 透明 PNG，用于模拟后端验证码图片 */
++const CAPTCHA_IMAGE =
++  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
++
++const systemConfig = {
++  anonymousRoleId: '0',
++  enableDemo: false,
++  enableForgetPassword: true,
++  enableRegister: false,
++  // 开启租户后登录页应出现租户输入框
++  enableTenant: true,
++  languageCodeHeader: 'Accept-Language',
++  menuCodeHeader: 'itxinfei-menu-code',
++  rootRoleId: '1',
++  tenantCodeHeader: 'itxinfei-tenant-code',
++};
++
++function fulfillJson(route: Route, json: unknown) {
++  return route.fulfill({ contentType: 'application/json', json });
++}
++
++/**
++ * 联调模式（.env.development：VITE_APP_CAPTCHA=backend）下，
++ * 通过路由拦截模拟后端配置，验证「租户 + 后端验证码」登录字段的渲染分支。
++ * 全程不依赖真实后端。
++ */
++test.describe('联调模式 - 登录字段分支', () => {
++  test.beforeEach(async ({ page }) => {
++    await page.route('**/api/itxinfei-system/core/system/configure', (route) =>
++      // 该接口使用不解包的 request 客户端，需返回后端原始响应体
++      fulfillJson(route, { status: true, data: systemConfig, message: 'ok' }),
++    );
++    await page.route('**/api/itxinfei-system/core/tenant/configure*', (route) =>
++      fulfillJson(route, { status: true, data: { config: {}, tenantCode: null }, message: 'ok' }),
++    );
++    await page.route('**/api/itxinfei-auth/auth/captcha', (route) =>
++      fulfillJson(route, { code: 200, data: { key: 'e2e', image: CAPTCHA_IMAGE }, message: 'ok' }),
++    );
++  });
++
++  test('启用租户与后端验证码时渲染租户、验证码输入项', async ({ page }) => {
++    await page.goto('/');
++
++    await expect(page.locator(`input[name='loginId']`)).toBeVisible();
++    await expect(page.locator(`input[name='passWord']`)).toBeVisible();
++    // 租户字段仅在系统配置启用租户、且域名未绑定租户时出现
++    await expect(page.locator(`input[name='tenantCode']`)).toBeVisible();
++    // 后端验证码字段 + 接口返回的验证码图片
++    await expect(page.locator(`input[name='captchaCode']`)).toBeVisible();
++    await expect(page.locator(`img[src^='data:image/png;base64']`)).toBeVisible();
++    await expect(page.getByRole('button', { name: 'login' })).toBeVisible();
++  });
++});
+diff --git a/itxinfei-ui/apps/web-admin/package.json b/itxinfei-ui/apps/web-admin/package.json
+index b9637ab..0712359 100644
+--- a/itxinfei-ui/apps/web-admin/package.json
++++ b/itxinfei-ui/apps/web-admin/package.json
+@@ -20,8 +20,11 @@
+     "build:analyze": "vite build --mode analyze",
+     "build:demo": "vite build --mode demo",
+     "dev": "vite --mode development",
++    "dev:demo": "vite --mode demo --port 5788",
+     "generate:icons": "node scripts/generate-icon-bundle.mjs",
+     "preview": "vite preview",
++    "test:e2e": "playwright test",
++    "test:e2e:demo": "playwright test --project=demo",
+     "typecheck": "vue-tsc --noEmit --skipLibCheck"
+   },
+   "imports": {
+@@ -53,6 +56,7 @@
+   },
+   "devDependencies": {
+     "@iconify/json": "catalog:",
++    "@playwright/test": "catalog:",
+     "unplugin-element-plus": "catalog:"
+   }
+ }
+diff --git a/itxinfei-ui/apps/web-admin/playwright.config.ts b/itxinfei-ui/apps/web-admin/playwright.config.ts
+new file mode 100644
+index 0000000..5f9f932
+--- /dev/null
++++ b/itxinfei-ui/apps/web-admin/playwright.config.ts
+@@ -0,0 +1,85 @@
++import type { PlaywrightTestConfig } from '@playwright/test';
++
++import { devices } from '@playwright/test';
++
++/** 演示模式（VITE_DEMO_MODE=true，全部接口走 mock 适配层）开发端口 */
++const DEMO_PORT = 5788;
++/** 联调模式（.env.development，/api 走 vite 代理）开发端口 */
++const DEV_PORT = 5777;
++
++/**
++ * web-admin E2E 配置
++ *
++ * 两个被测服务：
++ *  - demo：演示模式，覆盖登录、动态菜单、演示数据冒烟（无需后端）
++ *  - dev：联调模式，仅用于通过路由拦截验证租户/验证码字段的渲染分支（无需后端）
++ *
++ * 本机 Chrome 可直接复用：PLAYWRIGHT_CHANNEL=chrome pnpm test:e2e
++ * 默认使用 Playwright 自带 chromium（先执行 pnpm exec playwright install chromium）。
++ */
++const config: PlaywrightTestConfig = {
++  expect: {
++    /* 首次冷启动 Vite 会做依赖预构建并自动刷新，留出足够等待时间 */
++    timeout: 10_000,
++  },
++  /* Fail the build on CI if you accidentally left test.only in the source code. */
++  forbidOnly: !!process.env.CI,
++  /* Folder for test artifacts such as screenshots, videos, traces, etc. */
++  outputDir: 'node_modules/.e2e/test-results/',
++  projects: [
++    {
++      name: 'demo',
++      testMatch: /demo-.*\.spec\.ts/,
++      use: {
++        ...devices['Desktop Chrome'],
++        baseURL: `http://127.0.0.1:${DEMO_PORT}/itxinfei-cloud/demo/admin/`,
++      },
++    },
++    {
++      name: 'login-options',
++      testMatch: /login-options\.spec\.ts/,
++      use: {
++        ...devices['Desktop Chrome'],
++        baseURL: `http://127.0.0.1:${DEV_PORT}/`,
++      },
++    },
++  ],
++  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
++  reporter: [['list']],
++  /* Retry on CI only */
++  retries: process.env.CI ? 2 : 0,
++  testDir: './__tests__/e2e',
++  /* Maximum time one test can run for. */
++  timeout: 30 * 1000,
++  use: {
++    /* Maximum time each action such as `click()` can take. Defaults to 0 (no limit). */
++    actionTimeout: 0,
++    /* 仅在有显式浏览器渠道（如本机 Chrome）时覆盖，默认用 Playwright chromium */
++    ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
++    /* CI 与无显示环境下必须 headless */
++    headless: true,
++    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
++    trace: 'retain-on-failure',
++  },
++
++  /* 演示用例跑构建产物：dev server 首次访问动态路由会触发 Vite 依赖预构建重跑（504），产物更稳定 */
++  webServer: [
++    {
++      command: `pnpm build:demo && pnpm preview --mode demo --port ${DEMO_PORT}`,
++      port: DEMO_PORT,
++      reuseExistingServer: false,
++      timeout: 180_000,
++    },
++    {
++      command: `pnpm dev --port ${DEV_PORT}`,
++      port: DEV_PORT,
++      reuseExistingServer: !process.env.CI,
++      timeout: 120_000,
++    },
++  ],
++
++  /* Opt out of parallel tests on CI. */
++  workers: process.env.CI ? 1 : undefined,
++};
++
++export default config;
+diff --git a/itxinfei-ui/apps/web-admin/scripts/generate-icon-bundle.mjs b/itxinfei-ui/apps/web-admin/scripts/generate-icon-bundle.mjs
+index f33e280..4d18dff 100644
+--- a/itxinfei-ui/apps/web-admin/scripts/generate-icon-bundle.mjs
++++ b/itxinfei-ui/apps/web-admin/scripts/generate-icon-bundle.mjs
+@@ -2,9 +2,13 @@
+  * 图标离线包生成脚本
+  *
+  * 自动扫描 apps/ 下所有项目的源码中使用的 Iconify 图标，
++ * 以及后端菜单种子数据（sql/mysql_create_core.sql）中配置的菜单图标，
+  * 从 @iconify/json 中提取对应的图标数据，
+  * 生成一个最小化的离线图标包文件 (src/icon-bundle.ts)。
+  *
++ * 注意：不再把 lucide / carbon 全集打进首屏，全集由 src/icon-bundle-lazy.ts
++ * 在浏览器空闲时按需补载，用于兜底后台自定义菜单图标。
++ *
+  * 使用方式：
+  *   cd apps/web-admin && node scripts/generate-icon-bundle.mjs
+  *
+@@ -55,11 +59,8 @@ function discoverAppSrcDirs() {
+ // Scan directories: all apps/*/src (auto-discovered) + all shared packages
+ const SCAN_DIRS = [...discoverAppSrcDirs(), resolve(PROJECT_ROOT, 'packages')];
+ 
+-// Icon sets to preload ENTIRELY (for dynamic/backend-driven icons and icon picker)
+-// These are needed for:
+-//   - Menu icons (come from backend, use lucide/mdi/ep etc.)
+-//   - Icon picker (needs full carbon set for selection)
+-const FULL_PRELOAD_SETS = ['lucide', 'carbon'];
++// 后端菜单种子数据：菜单图标不在源码里，需要额外扫描，否则首屏菜单会缺图标
++const MENU_SEED_FILES = [resolve(PROJECT_ROOT, '../sql/mysql_create_core.sql'), resolve(SRC_DIR, 'demo/menus.ts')];
+ 
+ // @iconify/json location
+ const ICONIFY_JSON_DIR = findIconifyJsonDir();
+@@ -229,25 +230,29 @@ function loadIconsFromCollection(prefix, iconNames) {
+ }
+ 
+ /**
+- * Load entire icon set from @iconify/json for dynamic/offline use.
+- * Used for: menu icons (from backend), icon picker, etc.
++ * 提取后端菜单种子数据中配置的图标（形如 'carbon:error'）
+  */
+-function loadFullIconSet(prefix) {
+-  const jsonPath = resolve(ICONIFY_JSON_DIR, `${prefix}.json`);
+-  try {
+-    const data = JSON.parse(readFileSync(jsonPath, 'utf8'));
+-    const iconCount = Object.keys(data.icons).length + (data.aliases ? Object.keys(data.aliases).length : 0);
+-    return { data, iconCount };
+-  } catch (error) {
+-    console.warn(`  ⚠️  Cannot load full icon set "${prefix}": ${error.message}`);
+-    return null;
++function extractMenuSeedIcons(files) {
++  const iconNames = new Set();
++  for (const file of files) {
++    let content;
++    try {
++      content = readFileSync(file, 'utf8');
++    } catch {
++      console.warn(`  ⚠️  Cannot read menu seed file: ${file}`);
++      continue;
++    }
++    for (const match of content.matchAll(/['"`]([a-z][a-z0-9-]*:[a-z][a-z0-9-]*)['"`]/gi)) {
++      iconNames.add(match[1].toLowerCase());
++    }
+   }
++  return iconNames;
+ }
+ 
+ /**
+  * Generate the TypeScript bundle file
+  */
+-function generateBundle(specificCollections, fullPreloadSets) {
++function generateBundle(specificCollections) {
+   const totalSpecific = specificCollections.reduce(
+     (sum, c) => sum + Object.keys(c.icons).length + (c.aliases ? Object.keys(c.aliases).length : 0),
+     0,
+@@ -257,13 +262,14 @@ function generateBundle(specificCollections, fullPreloadSets) {
+     '/**',
+     ' * 图标离线包 - 自动生成文件，请勿手动编辑',
+     ' *',
+-    ' * 此文件包含 web-admin 和 web-smart 项目中所有使用的 Iconify 图标数据，',
+-    ' * 在应用启动时注册到 @iconify/vue 的内存存储中，',
++    ' * 此文件包含 web-admin 和 web-smart 项目中所有使用的 Iconify 图标数据',
++    ' * （源码 + 后端菜单种子数据），在应用启动时注册到 @iconify/vue 的内存存储中，',
+     ' * 确保内网环境下无需网络请求即可显示图标。',
+     ' *',
++    ' * 首屏只注册这些图标，lucide / carbon 全集由 src/icon-bundle-lazy.ts 空闲补载。',
++    ' *',
+     ` * 生成时间: ${new Date().toISOString()}`,
+     ` * 提取图标集: ${specificCollections.length} (共 ${totalSpecific} 个图标)`,
+-    ` * 完整预加载集: ${fullPreloadSets.join(', ') || '(无)'}`,
+     ' *',
+     ' * 重新生成: cd apps/web-admin && node scripts/generate-icon-bundle.mjs',
+     ' */',
+@@ -272,9 +278,6 @@ function generateBundle(specificCollections, fullPreloadSets) {
+ 
+   // ============ 所有 import 语句（排序后放在文件顶部，满足 import/first 和 perfectionist 规则）============
+   const importLines = ["import { addCollection } from '@iconify/vue';"];
+-  for (const prefix of fullPreloadSets) {
+-    importLines.push(`import ${prefix.replaceAll('-', '_')}_data from '@iconify/json/json/${prefix}.json';`);
+-  }
+   importLines.sort();
+ 
+   lines.push(...importLines, '');
+@@ -286,26 +289,6 @@ function generateBundle(specificCollections, fullPreloadSets) {
+   //   3. 网络不可用时（如内网）静默失败，显示占位符
+   // 因此不需要手动调用 _api.setFetch() 来禁用网络请求
+ 
+-  // Full preload addCollection calls
+-  if (fullPreloadSets.length > 0) {
+-    lines.push('// ============ 完整预加载图标集 (用于菜单动态图标 / 图标选择器) ============');
+-    for (const prefix of fullPreloadSets) {
+-      const varName = `${prefix.replaceAll('-', '_')}_data`;
+-      if (prefix === 'carbon') {
+-        // 演示构建的菜单图标已全部统一为 lucide，carbon 全集只在真实后台注册，
+-        // 这样演示首屏不会多带 1.2MB 的 carbon 图标数据；
+-        // 非演示构建条件恒真，登记行为与原来一致。
+-        lines.push(
+-          '// carbon 全集仅非演示构建注册（演示菜单已统一 lucide）',
+-          `if (!import.meta.env.VITE_DEMO_MODE) addCollection(${varName} as any);`,
+-        );
+-      } else {
+-        lines.push(`addCollection(${varName} as any);`);
+-      }
+-    }
+-    lines.push('');
+-  }
+-
+   // Specific icon extractions
+   if (specificCollections.length > 0) {
+     lines.push('// ============ 源码中提取的特定图标 ============');
+@@ -333,46 +316,39 @@ console.log(`   Found ${allFiles.length} source files to scan`);
+ 
+ // Extract all icon names
+ const iconNames = extractIconNames(allFiles);
+-console.log(`   Found ${iconNames.size} unique icon references\n`);
++
++// 合并后端菜单种子数据中的图标（菜单图标不在前端源码里）
++const menuSeedIcons = extractMenuSeedIcons(MENU_SEED_FILES);
++for (const iconName of menuSeedIcons) {
++  iconNames.add(iconName);
++}
++console.log(`   Found ${iconNames.size} unique icon references (menu seed: ${menuSeedIcons.size})\n`);
+ 
+ // Group by prefix
+ const groups = Object.entries(groupByPrefix(iconNames)).toSorted(([a], [b]) => a.localeCompare(b, 'en'));
+-console.log('📦 Icon sets found in source:');
++console.log('📦 Icon sets found:');
+ for (const [prefix, names] of groups) {
+-  const isFullPreload = FULL_PRELOAD_SETS.includes(prefix);
+-  console.log(`   ${prefix}: ${names.length} icons ${isFullPreload ? '(FULL PRELOAD)' : `(${names.join(', ')})`}`);
++  console.log(`   ${prefix}: ${names.length} icons (${names.join(', ')})`);
+ }
+ console.log('');
+ 
+-// Load specific icons from @iconify/json (excluding full-preload sets)
++// Load specific icons from @iconify/json
+ console.log('📥 Loading icon data from @iconify/json...');
+ const specificCollections = [];
+ for (const [prefix, names] of groups) {
+-  if (FULL_PRELOAD_SETS.includes(prefix)) continue; // Skip - will be fully preloaded
+   const collection = loadIconsFromCollection(prefix, names);
+   if (collection) {
+     const count =
+       Object.keys(collection.icons).length + (collection.aliases ? Object.keys(collection.aliases).length : 0);
+-    console.log(`   ✅ ${prefix}: ${count} icons loaded (specific)`);
++    console.log(`   ✅ ${prefix}: ${count} icons loaded`);
+     specificCollections.push(collection);
+   }
+ }
+-
+-// Load full icon sets for preloading
+-console.log('\n📦 Preloading full icon sets (for menus/icon picker)...');
+-const fullPreloadSets = [];
+-for (const prefix of FULL_PRELOAD_SETS) {
+-  const result = loadFullIconSet(prefix);
+-  if (result) {
+-    console.log(`   ✅ ${prefix}: ${result.iconCount} icons loaded (FULL)`);
+-    fullPreloadSets.push(prefix);
+-  }
+-}
+ console.log('');
+ 
+ // Generate the bundle file
+ const outputPath = resolve(SRC_DIR, 'icon-bundle.ts');
+-const bundleContent = generateBundle(specificCollections, fullPreloadSets);
++const bundleContent = generateBundle(specificCollections);
+ writeFileSync(outputPath, bundleContent, 'utf8');
+ 
+ const bundleSize = (new TextEncoder().encode(bundleContent).length / 1024).toFixed(1);
+@@ -384,6 +360,5 @@ console.log(`✅ Icon bundle generated successfully!`);
+ console.log(`   Output: ${relative(APP_ROOT, outputPath)}`);
+ console.log(`   Size: ${bundleSize} KB`);
+ console.log(`   Specific icon sets: ${specificCollections.length} (${totalSpecificIcons} icons)`);
+-console.log(`   Full preload sets: ${fullPreloadSets.join(', ')}`);
+ console.log('');
+ console.log('💡 Remember to re-run this script when adding new icons to either project.');
+diff --git a/itxinfei-ui/apps/web-admin/src/api/system/user.ts b/itxinfei-ui/apps/web-admin/src/api/system/user.ts
+index d556b3e..f767a95 100644
+--- a/itxinfei-ui/apps/web-admin/src/api/system/user.ts
++++ b/itxinfei-ui/apps/web-admin/src/api/system/user.ts
+@@ -3,7 +3,9 @@ import type { Recordable } from '@vben/types';
+ import { downloadFileFromBlob } from '@vben/utils';
+ 
+ import { requestClient } from '#/api/request';
++import { useMessage } from '#/composables/use-message';
+ 
++const { message } = useMessage();
+ const userPrefixUrl = import.meta.env.VITE_USER_PREFIX_URL;
+ 
+ export namespace SystemUserApi {
+@@ -159,6 +161,11 @@ async function enableUser(id: string, status: boolean) {
+  * @param params 查询参数
+  */
+ async function exportUser(params?: Recordable<any>) {
++  // 演示模式没有真实文件流，避免下载到 0 字节的 xlsx
++  if (import.meta.env.VITE_DEMO_MODE === 'true') {
++    message.info('演示环境不提供 Excel 导出，请下载源码后本地体验');
++    return;
++  }
+   const blob = await requestClient.download(`${userPrefixUrl}/core/user/exportUser`, {
+     method: 'GET',
+     params,
+@@ -182,6 +189,11 @@ async function importUser(file: File, isCover: number) {
+  * 下载导入用户模板
+  */
+ async function downloadTemplate() {
++  // 演示模式没有真实文件流，避免下载到 0 字节的 xlsx
++  if (import.meta.env.VITE_DEMO_MODE === 'true') {
++    message.info('演示环境不提供导入模板下载，请下载源码后本地体验');
++    return;
++  }
+   const blob = await requestClient.download(`${userPrefixUrl}/core/user/downloadTemplate`);
+   downloadFileFromBlob({ source: blob as Blob, fileName: '用户导入模板.xlsx' });
+ }
+diff --git a/itxinfei-ui/apps/web-admin/src/bootstrap.ts b/itxinfei-ui/apps/web-admin/src/bootstrap.ts
+index 6206785..995c299 100644
+--- a/itxinfei-ui/apps/web-admin/src/bootstrap.ts
++++ b/itxinfei-ui/apps/web-admin/src/bootstrap.ts
+@@ -15,9 +15,11 @@ import { $t, setupI18n } from '#/locales';
+ import { initComponentAdapter } from './adapter/component';
+ import { initSetupVbenForm } from './adapter/form';
+ import App from './app.vue';
++import { scheduleFullIconSets } from './icon-bundle-lazy';
+ import { router } from './router';
+ 
+ // 图标离线包 - 必须在组件渲染前导入，确保内网环境图标正常显示
++// 仅同步注册源码与菜单种子用到的图标，lucide/carbon 全集由 icon-bundle-lazy 空闲补载
+ import '#/icon-bundle';
+ 
+ import '#/styles/apple.css';
+@@ -79,6 +81,9 @@ async function bootstrap(namespace: string) {
+   });
+ 
+   app.mount('#app');
++
++  // 首屏渲染完成后，空闲时补载图标全集，兜底后台自定义菜单图标
++  scheduleFullIconSets();
+ }
+ 
+ export { bootstrap };
+diff --git a/itxinfei-ui/apps/web-admin/src/demo/__tests__/adapter.test.ts b/itxinfei-ui/apps/web-admin/src/demo/__tests__/adapter.test.ts
+index 7f5bf75..10adbcf 100644
+--- a/itxinfei-ui/apps/web-admin/src/demo/__tests__/adapter.test.ts
++++ b/itxinfei-ui/apps/web-admin/src/demo/__tests__/adapter.test.ts
+@@ -61,4 +61,12 @@ describe('演示模式 mock 适配层', () => {
+     expect(body.code).toBe(500);
+     expect(body.message).toContain('admin / 123456');
+   });
++
++  it('文件上传返回明确的失败提示，避免误以为上传成功', async () => {
++    for (const url of ['/itxinfei-resource/file/upload', '/itxinfei-user/core/user/importUser']) {
++      const body = await call(url, {}, { fileName: 'demo.xlsx' });
++      expect(body.code).toBe(500);
++      expect(body.message).toContain('演示环境未接入文件存储');
++    }
++  });
+ });
+diff --git a/itxinfei-ui/apps/web-admin/src/demo/adapter.ts b/itxinfei-ui/apps/web-admin/src/demo/adapter.ts
+index 59b45f9..8344c05 100644
+--- a/itxinfei-ui/apps/web-admin/src/demo/adapter.ts
++++ b/itxinfei-ui/apps/web-admin/src/demo/adapter.ts
+@@ -1146,6 +1146,11 @@ function resolve(config: InternalAxiosRequestConfig): any {
+     return reply(config, ok(paginate(operateLogs, params)));
+   }
+ 
++  // 文件上传在演示环境没有真实存储：明确返回失败提示，避免“上传成功但内容丢失”
++  if (url.includes('/file/upload') || url.includes('/core/user/importUser')) {
++    return reply(config, fail('演示环境未接入文件存储，上传功能请下载源码后本地体验'));
++  }
++
+   // 其余写操作与查询统一返回成功空值，避免演示过程报错
+   if (method === 'get') {
+     return reply(config, ok(paginate([], params)));
+diff --git a/itxinfei-ui/apps/web-admin/src/demo/menus.json b/itxinfei-ui/apps/web-admin/src/demo/menus.json
+deleted file mode 100644
+index 6a122f9..0000000
+--- a/itxinfei-ui/apps/web-admin/src/demo/menus.json
++++ /dev/null
+@@ -1,192 +0,0 @@
+-[
+-  {
+-    "code": "TENANT",
+-    "functionName": "租户管理",
+-    "icon": "lucide:cloud",
+-    "isHide": false,
+-    "sort": 0,
+-    "target": "_self",
+-    "url": "/tenant",
+-    "route": null,
+-    "children": [
+-      {
+-        "code": "SYSTEM_TENANT",
+-        "functionName": "租户管理",
+-        "icon": "lucide:building-2",
+-        "isHide": false,
+-        "sort": 0,
+-        "target": "_self",
+-        "url": "/core/tenant",
+-        "route": "/system/tenant/index"
+-      }
+-    ]
+-  },
+-  {
+-    "code": "ORG",
+-    "functionName": "组织权限",
+-    "icon": "lucide:users",
+-    "isHide": false,
+-    "sort": 1,
+-    "target": "_self",
+-    "url": "/org",
+-    "route": null,
+-    "children": [
+-      {
+-        "code": "SYSTEM_ORG",
+-        "functionName": "部门管理",
+-        "icon": "lucide:network",
+-        "isHide": false,
+-        "sort": 2,
+-        "target": "_self",
+-        "url": "/core/org",
+-        "route": "/system/org/index"
+-      },
+-      {
+-        "code": "POST",
+-        "functionName": "岗位管理",
+-        "icon": "lucide:badge-check",
+-        "isHide": false,
+-        "sort": 3,
+-        "target": "_self",
+-        "url": "/core/post",
+-        "route": "/system/post/index"
+-      },
+-      {
+-        "code": "SYSTEM_USER",
+-        "functionName": "用户管理",
+-        "icon": "lucide:user",
+-        "isHide": false,
+-        "sort": 3,
+-        "target": "_self",
+-        "url": "/core/user",
+-        "route": "/system/user/index"
+-      },
+-      {
+-        "code": "SYSTEM_ROLE",
+-        "functionName": "角色管理",
+-        "icon": "lucide:shield-check",
+-        "isHide": false,
+-        "sort": 4,
+-        "target": "_self",
+-        "url": "/core/role",
+-        "route": "/system/role/index"
+-      }
+-    ]
+-  },
+-  {
+-    "code": "SYSTEM",
+-    "functionName": "系统设置",
+-    "icon": "lucide:settings",
+-    "isHide": false,
+-    "sort": 3,
+-    "target": "_self",
+-    "url": "/system",
+-    "route": null,
+-    "children": [
+-      {
+-        "code": "SYSTEM_CLIENT",
+-        "functionName": "客户端管理",
+-        "icon": "lucide:smartphone",
+-        "isHide": false,
+-        "sort": 1,
+-        "target": "_self",
+-        "url": "/core/client",
+-        "route": "/system/client/index"
+-      },
+-      {
+-        "code": "SYSTEM_PARAMS",
+-        "functionName": "参数管理",
+-        "icon": "lucide:sliders-horizontal",
+-        "isHide": false,
+-        "sort": 6,
+-        "target": "_self",
+-        "url": "/core/param",
+-        "route": "/system/param/index"
+-      },
+-      {
+-        "code": "SYSTEM_DICT",
+-        "functionName": "数据字典",
+-        "icon": "lucide:book-open-text",
+-        "isHide": false,
+-        "sort": 8,
+-        "target": "_self",
+-        "url": "/core/dict",
+-        "route": "/system/dict/index"
+-      }
+-    ]
+-  },
+-  {
+-    "code": "RESOURCE",
+-    "functionName": "资源管理",
+-    "icon": "lucide:layers",
+-    "isHide": false,
+-    "sort": 4,
+-    "target": "_self",
+-    "url": "/resource",
+-    "route": null,
+-    "children": [
+-      {
+-        "code": "SYSTEM_FILE",
+-        "functionName": "文件管理",
+-        "icon": "lucide:folder-open",
+-        "isHide": false,
+-        "sort": 1,
+-        "target": "_self",
+-        "url": "/resource/file",
+-        "route": "/resource/file/index"
+-      },
+-      {
+-        "code": "SYSTEM_OSS",
+-        "functionName": "存储配置",
+-        "icon": "lucide:database",
+-        "isHide": false,
+-        "sort": 2,
+-        "target": "_self",
+-        "url": "/resource/oss",
+-        "route": "/resource/oss/index"
+-      },
+-      {
+-        "code": "SYSTEM_SMS",
+-        "functionName": "短信管理",
+-        "icon": "lucide:message-square-text",
+-        "isHide": false,
+-        "sort": 3,
+-        "target": "_self",
+-        "url": "/resource/sms",
+-        "route": "/resource/sms/index"
+-      }
+-    ]
+-  },
+-  {
+-    "code": "LOG",
+-    "functionName": "日志管理",
+-    "icon": "lucide:scroll-text",
+-    "isHide": false,
+-    "sort": 5,
+-    "target": "_self",
+-    "url": "/log",
+-    "route": null,
+-    "children": [
+-      {
+-        "code": "ERROR_LOG",
+-        "functionName": "错误日志",
+-        "icon": "lucide:circle-alert",
+-        "isHide": false,
+-        "sort": 5,
+-        "target": "_self",
+-        "url": "/log/error",
+-        "route": "/log/error/index"
+-      },
+-      {
+-        "code": "OPERATE_LOG",
+-        "functionName": "操作日志",
+-        "icon": "lucide:history",
+-        "isHide": false,
+-        "sort": 5,
+-        "target": "_self",
+-        "url": "/log/operate",
+-        "route": "/log/operate/index"
+-      }
+-    ]
+-  }
+-]
+diff --git a/itxinfei-ui/apps/web-admin/src/demo/menus.ts b/itxinfei-ui/apps/web-admin/src/demo/menus.ts
+index bf3583f..eda66da 100644
+--- a/itxinfei-ui/apps/web-admin/src/demo/menus.ts
++++ b/itxinfei-ui/apps/web-admin/src/demo/menus.ts
+@@ -157,17 +157,6 @@ export const demoMenus = [
+     url: '/resource',
+     route: null,
+     children: [
+-      {
+-        code: 'SYSTEM_FILE',
+-        functionName: '文件管理',
+-        icon: 'lucide:folder-open',
+-        // 前端暂未实现该页面，演示站隐藏入口，避免进入空白页
+-        isHide: true,
+-        sort: 1,
+-        target: '_self',
+-        url: '/resource/file',
+-        route: '/resource/file/index',
+-      },
+       {
+         code: 'SYSTEM_OSS',
+         functionName: '存储配置',
+diff --git a/itxinfei-ui/apps/web-admin/src/icon-bundle-lazy.ts b/itxinfei-ui/apps/web-admin/src/icon-bundle-lazy.ts
+new file mode 100644
+index 0000000..d6e4285
+--- /dev/null
++++ b/itxinfei-ui/apps/web-admin/src/icon-bundle-lazy.ts
+@@ -0,0 +1,53 @@
++/**
++ * 图标全集懒加载（兜底）
++ *
++ * 首屏只同步注册「源码 + 后端菜单种子」用到的图标（见 icon-bundle.ts），
++ * 官方图标集全集（lucide / carbon，合计约 2MB）不再阻塞首屏。
++ *
++ * 兜底场景：
++ *  - 运营在「菜单管理」中把图标改成种子数据之外的图标；
++ *  - 后端菜单配置与仓库种子数据不一致。
++ * 这些图标会在浏览器空闲时通过本模块补载，内网离线环境同样可用。
++ *
++ * 演示构建不加载 carbon 全集（演示菜单已统一使用 lucide）。
++ */
++import { addCollection } from '@iconify/vue';
++
++let loadingPromise: null | Promise<void> = null;
++
++/**
++ * 加载 lucide / carbon 全集并注册到 Iconify 内存存储。
++ * 重复调用只会加载一次。
++ */
++export function loadFullIconSets(): Promise<void> {
++  loadingPromise ??= (async () => {
++    const [lucide, carbon] = await Promise.all([
++      import('@iconify/json/json/lucide.json'),
++      import.meta.env.VITE_DEMO_MODE ? Promise.resolve(null) : import('@iconify/json/json/carbon.json'),
++    ]);
++    // 注册是响应式的，晚于组件渲染也不会闪失
++    addCollection(lucide.default as any);
++    if (carbon) {
++      addCollection(carbon.default as any);
++    }
++  })();
++
++  return loadingPromise;
++}
++
++/**
++ * 在浏览器空闲时补载全集，避免与首屏渲染抢占主线程。
++ */
++export function scheduleFullIconSets(): void {
++  const run = () => {
++    loadFullIconSets().catch((error) => {
++      console.warn('Failed to load full icon sets:', error);
++    });
++  };
++
++  if (typeof window.requestIdleCallback === 'function') {
++    window.requestIdleCallback(run, { timeout: 3000 });
++  } else {
++    setTimeout(run, 1500);
++  }
++}
+diff --git a/itxinfei-ui/apps/web-admin/src/icon-bundle.ts b/itxinfei-ui/apps/web-admin/src/icon-bundle.ts
+index 42b8e9c..9680aa1 100644
+--- a/itxinfei-ui/apps/web-admin/src/icon-bundle.ts
++++ b/itxinfei-ui/apps/web-admin/src/icon-bundle.ts
+@@ -1,41 +1,32 @@
+ /**
+  * 图标离线包 - 自动生成文件，请勿手动编辑
+  *
+- * 此文件包含 web-admin 和 web-smart 项目中所有使用的 Iconify 图标数据，
+- * 在应用启动时注册到 @iconify/vue 的内存存储中，
++ * 此文件包含 web-admin 和 web-smart 项目中所有使用的 Iconify 图标数据
++ * （源码 + 后端菜单种子数据），在应用启动时注册到 @iconify/vue 的内存存储中，
+  * 确保内网环境下无需网络请求即可显示图标。
+  *
+- * 生成时间: 2026-12-04T03:32:47.989Z
+- * 提取图标集: 9 (共 57 个图标)
+- * 完整预加载集: lucide, carbon
++ * 首屏只注册这些图标，lucide / carbon 全集由 src/icon-bundle-lazy.ts 空闲补载。
++ *
++ * 生成时间: 2026-12-15T10:44:08.491Z
++ * 提取图标集: 7 (共 95 个图标)
+  *
+  * 重新生成: cd apps/web-admin && node scripts/generate-icon-bundle.mjs
+  */
+ 
+-import carbon_data from '@iconify/json/json/carbon.json';
+-import lucide_data from '@iconify/json/json/lucide.json';
+ import { addCollection } from '@iconify/vue';
+ 
+-// ============ 完整预加载图标集 (用于菜单动态图标 / 图标选择器) ============
+-addCollection(lucide_data as any);
+-// carbon 全集仅非演示构建注册（演示菜单已统一 lucide）
+-if (!import.meta.env.VITE_DEMO_MODE) addCollection(carbon_data as any);
+-
+ // ============ 源码中提取的特定图标 ============
+-// bx (1 icons)
+-addCollection({"prefix":"bx","icons":{"bxl-react":{"body":"<circle cx=\"12\" cy=\"11.245\" r=\"1.785\" fill=\"currentColor\"/><path d=\"M7.002 14.794l-.395-.101c-2.934-.741-4.617-2.001-4.617-3.452c0-1.452 1.684-2.711 4.617-3.452l.395-.1l.111.391a19.507 19.507 0 0 0 1.136 2.983l.085.178l-.085.178c-.46.963-.841 1.961-1.136 2.985l-.111.39zm-.577-6.095c-2.229.628-3.598 1.586-3.598 2.542c0 .954 1.368 1.913 3.598 2.54c.273-.868.603-1.717.985-2.54a20.356 20.356 0 0 1-.985-2.542zm10.572 6.095l-.11-.392a19.628 19.628 0 0 0-1.137-2.984l-.085-.177l.085-.179c.46-.961.839-1.96 1.137-2.984l.11-.39l.395.1c2.935.741 4.617 2 4.617 3.453c0 1.452-1.683 2.711-4.617 3.452l-.395.101zm-.41-3.553c.4.866.733 1.718.987 2.54c2.23-.627 3.599-1.586 3.599-2.54c0-.956-1.368-1.913-3.599-2.542a20.683 20.683 0 0 1-.987 2.542z\" fill=\"currentColor\"/><path d=\"M6.419 8.695l-.11-.39c-.826-2.908-.576-4.991.687-5.717c1.235-.715 3.222.13 5.303 2.265l.284.292l-.284.291a19.718 19.718 0 0 0-2.02 2.474l-.113.162l-.196.016a19.646 19.646 0 0 0-3.157.509l-.394.098zm1.582-5.529c-.224 0-.422.049-.589.145c-.828.477-.974 2.138-.404 4.38c.891-.197 1.79-.338 2.696-.417a21.058 21.058 0 0 1 1.713-2.123c-1.303-1.267-2.533-1.985-3.416-1.985zm7.997 16.984c-1.188 0-2.714-.896-4.298-2.522l-.283-.291l.283-.29a19.827 19.827 0 0 0 2.021-2.477l.112-.16l.194-.019a19.473 19.473 0 0 0 3.158-.507l.395-.1l.111.391c.822 2.906.573 4.992-.688 5.718a1.978 1.978 0 0 1-1.005.257zm-3.415-2.82c1.302 1.267 2.533 1.986 3.415 1.986c.225 0 .423-.05.589-.145c.829-.478.976-2.142.404-4.384c-.89.198-1.79.34-2.698.419a20.526 20.526 0 0 1-1.71 2.124z\" fill=\"currentColor\"/><path d=\"M17.58 8.695l-.395-.099a19.477 19.477 0 0 0-3.158-.509l-.194-.017l-.112-.162A19.551 19.551 0 0 0 11.7 5.434l-.283-.291l.283-.29c2.08-2.134 4.066-2.979 5.303-2.265c1.262.727 1.513 2.81.688 5.717l-.111.39zm-3.287-1.421c.954.085 1.858.228 2.698.417c.571-2.242.425-3.903-.404-4.381c-.824-.477-2.375.253-4.004 1.841c.616.67 1.188 1.378 1.71 2.123zM8.001 20.15a1.983 1.983 0 0 1-1.005-.257c-1.263-.726-1.513-2.811-.688-5.718l.108-.391l.395.1c.964.243 2.026.414 3.158.507l.194.019l.113.16c.604.878 1.28 1.707 2.02 2.477l.284.29l-.284.291c-1.583 1.627-3.109 2.522-4.295 2.522zm-.993-5.362c-.57 2.242-.424 3.906.404 4.384c.825.47 2.371-.255 4.005-1.842a21.17 21.17 0 0 1-1.713-2.123a20.692 20.692 0 0 1-2.696-.419z\" fill=\"currentColor\"/><path d=\"M12 15.313c-.687 0-1.392-.029-2.1-.088l-.196-.017l-.113-.162a25.697 25.697 0 0 1-1.126-1.769a26.028 26.028 0 0 1-.971-1.859l-.084-.177l.084-.179c.299-.632.622-1.252.971-1.858c.347-.596.726-1.192 1.126-1.77l.113-.16l.196-.018a25.148 25.148 0 0 1 4.198 0l.194.019l.113.16a25.136 25.136 0 0 1 2.1 3.628l.083.179l-.083.177a24.742 24.742 0 0 1-2.1 3.628l-.113.162l-.194.017c-.706.057-1.412.087-2.098.087zm-1.834-.904c1.235.093 2.433.093 3.667 0a24.469 24.469 0 0 0 1.832-3.168a23.916 23.916 0 0 0-1.832-3.168a23.877 23.877 0 0 0-3.667 0a23.743 23.743 0 0 0-1.832 3.168a24.82 24.82 0 0 0 1.832 3.168z\" fill=\"currentColor\"/>","hidden":true}},"width":24,"height":24,"lastModified":1722793014} as any);
++// carbon (34 icons)
++addCollection({"prefix":"carbon","icons":{"workspace":{"body":"<path fill=\"currentColor\" d=\"M16 17v8H6v-8zm0-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2m11-9v5H17V6zm0-2H17a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 13v5h-5v-5zm0-2h-5a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h5a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2M11 6v5H6V6zm0-2H6a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h5a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2\"/>"},"button-centered":{"body":"<path fill=\"currentColor\" d=\"M9 15h14v2H9z\"/><path fill=\"currentColor\" d=\"M28 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h24a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2M4 12v8h24v-8Z\"/>"},"api-1":{"body":"<path fill=\"currentColor\" d=\"M8 9H4a2 2 0 0 0-2 2v12h2v-5h4v5h2V11a2 2 0 0 0-2-2m-4 7v-5h4v5Zm18-5h3v10h-3v2h8v-2h-3V11h3V9h-8zm-8 12h-2V9h6a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-4Zm0-7h4v-5h-4Z\"/>"},"circle-dash":{"body":"<path fill=\"currentColor\" d=\"M7.7 4.7a14.7 14.7 0 0 0-3 3.1L6.3 9a13.3 13.3 0 0 1 2.6-2.7Zm-3.1 7.6l-1.9-.6A12.5 12.5 0 0 0 2 16h2a11.5 11.5 0 0 1 .6-3.7m-1.9 8.1a14.4 14.4 0 0 0 2 3.9l1.6-1.2a12.9 12.9 0 0 1-1.7-3.3Zm5.1 6.9a14.4 14.4 0 0 0 3.9 2l.6-1.9A12.9 12.9 0 0 1 9 25.7Zm3.9-24.6l.6 1.9A11.5 11.5 0 0 1 16 4V2a12.5 12.5 0 0 0-4.3.7m12.5 24.6a15.2 15.2 0 0 0 3.1-3.1L25.7 23a11.5 11.5 0 0 1-2.7 2.7Zm3.2-7.6l1.9.6A15.5 15.5 0 0 0 30 16h-2a11.5 11.5 0 0 1-.6 3.7m1.8-8.1a14.4 14.4 0 0 0-2-3.9l-1.6 1.2a12.9 12.9 0 0 1 1.7 3.3Zm-5.1-7a14.4 14.4 0 0 0-3.9-2l-.6 1.9a12.9 12.9 0 0 1 3.3 1.7Zm-3.8 24.7l-.6-1.9a11.5 11.5 0 0 1-3.7.6v2a21.4 21.4 0 0 0 4.3-.7\"/>"},"user-role":{"body":"<path fill=\"currentColor\" d=\"M28.07 21L22 15l6.07-6l1.43 1.41L24.86 15l4.64 4.59zM22 30h-2v-5a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v5H2v-5a7 7 0 0 1 7-7h6a7 7 0 0 1 7 7ZM12 4a5 5 0 1 1-5 5a5 5 0 0 1 5-5m0-2a7 7 0 1 0 7 7a7 7 0 0 0-7-7\"/>"},"home":{"body":"<path fill=\"currentColor\" d=\"M16.612 2.214a1.01 1.01 0 0 0-1.242 0L1 13.419l1.243 1.572L4 13.621V26a2.004 2.004 0 0 0 2 2h20a2.004 2.004 0 0 0 2-2V13.63L29.757 15L31 13.428ZM18 26h-4v-8h4Zm2 0v-8a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v8H6V12.062l10-7.79l10 7.8V26Z\"/>"},"search":{"body":"<path fill=\"currentColor\" d=\"m29 27.586l-7.552-7.552a11.018 11.018 0 1 0-1.414 1.414L27.586 29ZM4 13a9 9 0 1 1 9 9a9.01 9.01 0 0 1-9-9\"/>"},"settings":{"body":"<path fill=\"currentColor\" d=\"M27 16.76v-1.53l1.92-1.68A2 2 0 0 0 29.3 11l-2.36-4a2 2 0 0 0-1.73-1a2 2 0 0 0-.64.1l-2.43.82a11 11 0 0 0-1.31-.75l-.51-2.52a2 2 0 0 0-2-1.61h-4.68a2 2 0 0 0-2 1.61l-.51 2.52a11.5 11.5 0 0 0-1.32.75l-2.38-.86A2 2 0 0 0 6.79 6a2 2 0 0 0-1.73 1L2.7 11a2 2 0 0 0 .41 2.51L5 15.24v1.53l-1.89 1.68A2 2 0 0 0 2.7 21l2.36 4a2 2 0 0 0 1.73 1a2 2 0 0 0 .64-.1l2.43-.82a11 11 0 0 0 1.31.75l.51 2.52a2 2 0 0 0 2 1.61h4.72a2 2 0 0 0 2-1.61l.51-2.52a11.5 11.5 0 0 0 1.32-.75l2.42.82a2 2 0 0 0 .64.1a2 2 0 0 0 1.73-1l2.28-4a2 2 0 0 0-.41-2.51ZM25.21 24l-3.43-1.16a8.9 8.9 0 0 1-2.71 1.57L18.36 28h-4.72l-.71-3.55a9.4 9.4 0 0 1-2.7-1.57L6.79 24l-2.36-4l2.72-2.4a8.9 8.9 0 0 1 0-3.13L4.43 12l2.36-4l3.43 1.16a8.9 8.9 0 0 1 2.71-1.57L13.64 4h4.72l.71 3.55a9.4 9.4 0 0 1 2.7 1.57L25.21 8l2.36 4l-2.72 2.4a8.9 8.9 0 0 1 0 3.13L27.57 20Z\"/><path fill=\"currentColor\" d=\"M16 22a6 6 0 1 1 6-6a5.94 5.94 0 0 1-6 6m0-10a3.91 3.91 0 0 0-4 4a3.91 3.91 0 0 0 4 4a3.91 3.91 0 0 0 4-4a3.91 3.91 0 0 0-4-4\"/>"},"user-profile":{"body":"<path fill=\"currentColor\" d=\"M12 4a5 5 0 1 1-5 5a5 5 0 0 1 5-5m0-2a7 7 0 1 0 7 7a7 7 0 0 0-7-7m10 28h-2v-5a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v5H2v-5a7 7 0 0 1 7-7h6a7 7 0 0 1 7 7Zm0-26h10v2H22zm0 5h10v2H22zm0 5h7v2h-7z\"/>"},"ibm-security":{"body":"<path fill=\"currentColor\" d=\"M16 0L4 5.978v14.066a12 12 0 0 0 24 0V5.978Zm6.83 27.314L16 23.912v2.228l5.036 2.509A10.003 10.003 0 0 1 6 20.044V7.21l10-4.982L26 7.21v3.75L16 5.978v2.228l10 4.982v3.75l-10-4.982v2.228l10 4.982v.878a10 10 0 0 1-.37 2.687L16 17.934v2.228l8.895 4.431a10 10 0 0 1-2.065 2.721\"/>"},"error":{"body":"<path fill=\"currentColor\" d=\"M2 16A14 14 0 1 0 16 2A14 14 0 0 0 2 16m23.15 7.75L8.25 6.85a12 12 0 0 1 16.9 16.9M8.24 25.16a12 12 0 0 1-1.4-16.89l16.89 16.89a12 12 0 0 1-15.49 0\"/>"},"gateway-api":{"body":"<path fill=\"currentColor\" d=\"M17 18.184v-4.368a3 3 0 1 0-2 0v4.369a3 3 0 1 0 2 0ZM16 10a1 1 0 1 1-1 1a1 1 0 0 1 1-1m0 12a1 1 0 1 1 1-1a1 1 0 0 1-1 1\"/><path fill=\"currentColor\" d=\"M30.414 17.414a2 2 0 0 0 0-2.828l-5.787-5.787l2.9-2.862a2.002 2.002 0 1 0-1.44-1.388l-2.874 2.836l-5.799-5.8a2 2 0 0 0-2.828 0L8.799 7.374L5.937 4.472A2.002 2.002 0 1 0 4.55 5.914l2.835 2.873l-5.8 5.799a2 2 0 0 0 0 2.828l5.8 5.799l-2.835 2.873a1.998 1.998 0 1 0 1.387 1.442l2.862-2.9l5.787 5.786a2 2 0 0 0 2.828 0l5.8-5.799l2.872 2.836a1.998 1.998 0 1 0 1.442-1.387l-2.9-2.863ZM16 29L3 16L16 3l13 13Z\"/>"},"bookmark-filled":{"body":"<path fill=\"currentColor\" d=\"M24 2H8a2 2 0 0 0-2 2v26l10-5.054L26 30V4a2 2 0 0 0-2-2\"/>"},"flow-logs-vpc":{"body":"<path fill=\"currentColor\" d=\"M18 19h12v2H18zm0 4h12v2H18zm0 4h8v2h-8z\"/><path fill=\"currentColor\" d=\"M24 4a3.996 3.996 0 0 0-3.858 3H12V4H4v8h8V9h8.142a4 4 0 0 0 .425 1.019L10.019 20.567A3.95 3.95 0 0 0 8 20a4 4 0 1 0 3.858 5H16v-2h-4.142a4 4 0 0 0-.425-1.019l10.548-10.548A3.95 3.95 0 0 0 24 12a4 4 0 0 0 0-8m-14 6H6V6h4ZM8 26a2 2 0 1 1 2-2a2 2 0 0 1-2 2m16-16a2 2 0 1 1 2-2a2 2 0 0 1-2 2\"/>"},"cloud-monitoring":{"body":"<path fill=\"currentColor\" d=\"M28 16v6H4V6h7V4H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h8v4H8v2h16v-2h-4v-4h8a2 2 0 0 0 2-2v-6ZM18 28h-4v-4h4Z\"/><path fill=\"currentColor\" d=\"M18 18h-.01a1 1 0 0 1-.951-.725L15.246 11H11V9h5a1 1 0 0 1 .962.725l1.074 3.76l3.009-9.78A1.01 1.01 0 0 1 22 3a.98.98 0 0 1 .949.684L24.72 9H30v2h-6a1 1 0 0 1-.949-.684l-1.013-3.04l-3.082 10.018A1 1 0 0 1 18 18\"/>"},"kubernetes-operator":{"body":"<path fill=\"currentColor\" d=\"M19 21h-6c-1.103 0-2-.897-2-2v-6c0-1.103.897-2 2-2h6c1.103 0 2 .897 2 2v6c0 1.103-.897 2-2 2m-6-8v6h6v-6z\"/><path fill=\"currentColor\" d=\"M30 16c0-7.72-6.28-14-14-14S2 8.28 2 16s6.28 14 14 14c2.777 0 5.417-.796 7.701-2.308c.395.191.832.308 1.299.308c1.654 0 3-1.346 3-3c0-.467-.117-.904-.308-1.299A13.85 13.85 0 0 0 30 16M4 16C4 9.383 9.383 4 16 4s12 5.383 12 12c0 2.248-.615 4.388-1.774 6.268A3 3 0 0 0 25 22c-1.654 0-3 1.346-3 3c0 .438.1.85.268 1.226A11.86 11.86 0 0 1 16 28C9.383 28 4 22.617 4 16m21 10a1.001 1.001 0 0 1 0-2a1.001 1.001 0 0 1 0 2\"/>"},"user-multiple":{"body":"<path fill=\"currentColor\" d=\"M30 30h-2v-5a5.006 5.006 0 0 0-5-5v-2a7.01 7.01 0 0 1 7 7Zm-8 0h-2v-5a5.006 5.006 0 0 0-5-5H9a5.006 5.006 0 0 0-5 5v5H2v-5a7.01 7.01 0 0 1 7-7h6a7.01 7.01 0 0 1 7 7ZM20 2v2a5 5 0 0 1 0 10v2a7 7 0 0 0 0-14m-8 2a5 5 0 1 1-5 5a5 5 0 0 1 5-5m0-2a7 7 0 1 0 7 7a7 7 0 0 0-7-7\"/>"},"user-service":{"body":"<path fill=\"currentColor\" d=\"M23.019 10.433A3.95 3.95 0 0 1 21 11c-2.206 0-4-1.794-4-4c0-.356.062-.694.15-1.023l2.436 2.437A2.002 2.002 0 0 0 23 7c0-.552-.224-1.052-.586-1.414l-2.437-2.437A4 4 0 0 1 21 3c2.206 0 4 1.794 4 4c0 .74-.215 1.424-.567 2.02L30 14.585L28.586 16zM16 30h-2v-5a3.003 3.003 0 0 0-3-3H7a3.003 3.003 0 0 0-3 3v5H2v-5a5.006 5.006 0 0 1 5-5h4a5.006 5.006 0 0 1 5 5zM9 10a3 3 0 1 1 0 6a3 3 0 0 1 0-6m0-2a5 5 0 1 0 0 10A5 5 0 0 0 9 8\"/>"},"settings-services":{"body":"<path fill=\"currentColor\" d=\"M29 25h-2v-2h1v-4h-4v1h-2v-2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1\"/><path fill=\"currentColor\" d=\"M24 30h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1m-5-2h4v-4h-4Zm-4-8.142A3.993 3.993 0 1 1 20 16h2a6 6 0 1 0-7 5.91Z\"/><path fill=\"currentColor\" d=\"m28.89 13.55l-2.31 2.03l-1.42-1.42l2.41-2.12l-2.36-4.08l-3.44 1.16a9.4 9.4 0 0 0-2.7-1.57L18.36 4h-4.72l-.71 3.55a8.9 8.9 0 0 0-2.71 1.57L6.79 7.96l-2.36 4.08l2.72 2.39a8.9 8.9 0 0 0 0 3.13l-2.72 2.4l2.36 4.08l3.44-1.16a9.4 9.4 0 0 0 2.7 1.57l.71 3.55H15v2h-1.36a2 2 0 0 1-1.96-1.61l-.51-2.52a11 11 0 0 1-1.31-.75l-2.43.82a2 2 0 0 1-.64.1a1.97 1.97 0 0 1-1.73-1L2.7 20.96a2 2 0 0 1 .41-2.51l1.92-1.68C5.01 16.51 5 16.26 5 16s.02-.51.04-.76l-1.93-1.69a2 2 0 0 1-.41-2.51l2.36-4.08a1.97 1.97 0 0 1 1.73-1a2 2 0 0 1 .64.1l2.42.82a12 12 0 0 1 1.32-.75l.51-2.52A2 2 0 0 1 13.64 2h4.72a2 2 0 0 1 1.96 1.61l.51 2.52a11 11 0 0 1 1.31.75l2.43-.82a2 2 0 0 1 .64-.1a1.97 1.97 0 0 1 1.73 1l2.36 4.08a2 2 0 0 1-.41 2.51\"/>"},"ibm-cloud-subnets":{"body":"<path fill=\"currentColor\" d=\"M26 22a3.6 3.6 0 0 0-2 .6L19.414 18L18 19.414L22.6 24a4.2 4.2 0 0 0-.4 1H9.858a3.6 3.6 0 0 0-.458-1L24 9.4a3.6 3.6 0 0 0 2 .6a4 4 0 1 0-3.857-5H9.9A4.08 4.08 0 0 0 6 2a4 4 0 0 0 0 8a3.6 3.6 0 0 0 2-.6l4.586 4.6L14 12.586L9.4 8a4.2 4.2 0 0 0 .4-1h12.342a3.6 3.6 0 0 0 .458 1L8 22.6a3.6 3.6 0 0 0-2-.6a4 4 0 1 0 3.857 5H22.1a4.012 4.012 0 1 0 3.9-5m0-18a2 2 0 1 1-2 2a2.006 2.006 0 0 1 2-2M6 8a2 2 0 1 1 2-2a2.006 2.006 0 0 1-2 2m0 20a2 2 0 1 1 2-2a2.006 2.006 0 0 1-2 2m20 0a2 2 0 1 1 2-2a2.006 2.006 0 0 1-2 2\"/>"},"ibm-cloud-vpc-client-vpn":{"body":"<path fill=\"currentColor\" d=\"M16 2C8.3 2 2 8.3 2 16s6.3 14 14 14h1V2zm-1 2v11h-5c.2-4.2 1.9-8.1 4.8-10.9h.2zm0 13v11h-.2c-2.9-2.8-4.6-6.7-4.8-10.9h5zM11.5 4.9C9.4 7.8 8.2 11.3 8 15H4c.4-4.6 3.4-8.5 7.5-10.1M4 17h4c.2 3.7 1.4 7.2 3.5 10.1C7.4 25.4 4.4 21.6 4 17m25 6h-1v-2c0-1.7-1.3-3-3-3s-3 1.3-3 3v2h-1c-.6 0-1 .4-1 1v5c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-5c0-.6-.4-1-1-1m-5-2c0-.6.4-1 1-1s1 .4 1 1v2h-2zm4 7h-6v-3h6zM25 8c1.7 0 3-1.3 3-3s-1.3-3-3-3s-3 1.3-3 3s1.3 3 3 3m0-4c.6 0 1 .4 1 1s-.4 1-1 1s-1-.4-1-1s.4-1 1-1m0 10c.6 0 1 .4 1 1s-.4 1-1 1s-1-.4-1-1s.4-1 1-1m0-4c.6 0 1 .4 1 1s-.4 1-1 1s-1-.4-1-1s.4-1 1-1\"/>"},"data-set-encryption":{"body":"<path fill=\"currentColor\" d=\"M29 21.278V20c0-2.206-1.794-4-4-4s-4 1.794-4 4v1.278c-.595.347-1 .985-1 1.722v5c0 1.103.897 2 2 2h6c1.103 0 2-.897 2-2v-5c0-.737-.405-1.375-1-1.722M25 18c1.103 0 2 .898 2 2v1h-4v-1c0-1.102.897-2 2-2m3 10h-6v-5h6zM16 2.13c-.98-.09-2-.13-3-.13C7.7 2 2 3.25 2 6v18c0 2.75 5.7 4 11 4c1 0 2.02-.04 3-.13v-2.01c-.9.09-1.9.14-3 .14c-5.85 0-8.85-1.46-9-2v-3.57C6.13 21.5 9.64 22 13 22c1 0 2.02-.04 3-.13v-2.01c-.9.09-1.9.14-3 .14c-5.85 0-8.85-1.46-9-2v-3.57C6.13 15.5 9.64 16 13 16c1 0 2.02-.04 3-.13c4.25-.4 8-1.64 8-3.87V6c0-2.23-3.75-3.47-8-3.87m6 9.86c-.13.45-2.13 1.49-6 1.87c-.9.09-1.9.14-3 .14c-5.85 0-8.85-1.46-9-2V8.43C6.13 9.5 9.64 10 13 10c1 0 2.01-.04 3-.14c2.33-.21 4.5-.68 6-1.43zm-6-4.13c-.9.09-1.9.14-3 .14c-5.84 0-8.84-1.46-9-1.98v-.01C4.16 5.46 7.16 4 13 4c1.1 0 2.1.05 3 .14c3.84.37 5.84 1.4 6 1.86c-.16.46-2.16 1.49-6 1.86\"/>"},"data-dictionary":{"body":"<path fill=\"currentColor\" d=\"M22 8h-8v2h8zm-8 8h8v-2h-8zm-4-2H8v-4h2V8H8V4h18v12h2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v4H4v2h2v4H4v2h6zm-6 6H1v10h3c1.654 0 3-1.346 3-3v-4c0-1.654-1.346-3-3-3m1 7a1 1 0 0 1-1 1H3v-6h1a1 1 0 0 1 1 1zm12-5v6c0 1.103.898 2 2 2h4v-2h-4v-6h4v-2h-4c-1.102 0-2 .898-2 2m-8 0h2v6H9v2h6v-2h-2v-6h2v-2H9zm16-2v2h2v8h2v-8h2v-2z\"/>"},"ibm-cloud-vpc-file-storage":{"body":"<path fill=\"currentColor\" d=\"M13 26H4V6h7.2l3.4 3.4l.6.6H28v8h2v-8c0-1.1-.9-2-2-2H16l-3.4-3.4c-.4-.4-.9-.6-1.4-.6H4c-1.1 0-2 .9-2 2v20c0 1.1.9 2 2 2h9zm3-6h14v2H16zm0 4h14v2H16zm0 4h7v2h-7z\"/>"},"menu":{"body":"<path fill=\"currentColor\" d=\"M4 6h24v2H4zm0 18h24v2H4zm0-12h24v2H4zm0 6h24v2H4z\"/>"},"logical-partition":{"body":"<circle cx=\"9\" cy=\"7\" r=\"1\" fill=\"currentColor\"/><path fill=\"currentColor\" d=\"M27 22v-4a2 2 0 0 0-2-2h-8v-4h9a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h9v4H7a2 2 0 0 0-2 2v4H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H7v-4h8v4h-1a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-1v-4h8v4h-1a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2zM8 28H4v-4h4zm10-4v4h-4v-4zM6 10V4h20v6zm22 18h-4v-4h4z\"/>"},"parameter":{"body":"<path fill=\"currentColor\" d=\"M28 13V8a2 2 0 0 0-2-2h-3v2h3v5a3.98 3.98 0 0 0 1.382 3A3.98 3.98 0 0 0 26 19v5h-3v2h3a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2v-2a2 2 0 0 1-2-2\"/><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"m17 9l-.857 3h2L19 9h2l-.857 3H22v2h-2.428l-1.143 4H21v2h-3.143L17 23h-2l.857-3h-2L13 23h-2l.857-3H10v-2h2.429l1.143-4H11v-2h3.143L15 9Zm.572 5h-2l-1.143 4h2Z\"/><path fill=\"currentColor\" d=\"M6 13V8h3V6H6a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2v2a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h3v-2H6v-5a3.98 3.98 0 0 0-1.382-3A3.98 3.98 0 0 0 6 13\"/>"},"word-cloud":{"body":"<path fill=\"currentColor\" d=\"M10 16h12v2H10zm0 4h8v2h-8z\"/><path fill=\"currentColor\" d=\"M16 7a8.02 8.02 0 0 1 7.865 6.494l.259 1.346l1.349.244A5.502 5.502 0 0 1 24.508 26H7.495a5.502 5.502 0 0 1-.97-10.916l1.35-.244l.259-1.346A8.026 8.026 0 0 1 16 7m0-2a10.024 10.024 0 0 0-9.83 8.116A7.502 7.502 0 0 0 7.491 28h17.017a7.502 7.502 0 0 0 1.32-14.884A10.02 10.02 0 0 0 15.989 5Z\"/>"},"overflow-menu-horizontal":{"body":"<circle cx=\"8\" cy=\"16\" r=\"2\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"16\" r=\"2\" fill=\"currentColor\"/><circle cx=\"24\" cy=\"16\" r=\"2\" fill=\"currentColor\"/>"},"user":{"body":"<path fill=\"currentColor\" d=\"M16 4a5 5 0 1 1-5 5a5 5 0 0 1 5-5m0-2a7 7 0 1 0 7 7a7 7 0 0 0-7-7m10 28h-2v-5a5 5 0 0 0-5-5h-6a5 5 0 0 0-5 5v5H6v-5a7 7 0 0 1 7-7h6a7 7 0 0 1 7 7Z\"/>"},"cloud-services":{"body":"<path fill=\"currentColor\" d=\"M25.822 10.124a10 10 0 0 0-19.644 0A7.496 7.496 0 0 0 7.5 25H8v-2h-.5a5.496 5.496 0 0 1-.377-10.98l.836-.057l.09-.833a7.998 7.998 0 0 1 15.902 0l.09.833l.836.058A5.496 5.496 0 0 1 24.5 23H24v2h.5a7.496 7.496 0 0 0 1.322-14.876\"/><path fill=\"currentColor\" d=\"M23 22v-2h-2.101a5 5 0 0 0-.732-1.753l1.49-1.49l-1.414-1.414l-1.49 1.49A5 5 0 0 0 17 16.101V14h-2v2.101a5 5 0 0 0-1.753.732l-1.49-1.49l-1.414 1.414l1.49 1.49A5 5 0 0 0 11.101 20H9v2h2.101a5 5 0 0 0 .732 1.753l-1.49 1.49l1.414 1.414l1.49-1.49a5 5 0 0 0 1.753.732V28h2v-2.101a5 5 0 0 0 1.753-.732l1.49 1.49l1.414-1.414l-1.49-1.49A5 5 0 0 0 20.899 22Zm-7 2a3 3 0 1 1 3-3a3.003 3.003 0 0 1-3 3\"/>"},"layers":{"body":"<path fill=\"currentColor\" d=\"M16 24a1 1 0 0 1-.474-.12l-13-7l.948-1.76L16 21.864l12.526-6.744l.948 1.76l-13 7A1 1 0 0 1 16 24\"/><path fill=\"currentColor\" d=\"M16 30a1 1 0 0 1-.474-.12l-13-7l.948-1.76L16 27.864l12.526-6.744l.948 1.76l-13 7A1 1 0 0 1 16 30m0-12a1 1 0 0 1-.474-.12l-13-7a1 1 0 0 1 0-1.76l13-7a1 1 0 0 1 .948 0l13 7a1 1 0 0 1 0 1.76l-13 7A1 1 0 0 1 16 18M5.11 10L16 15.864L26.89 10L16 4.136Z\"/>"},"send":{"body":"<path fill=\"currentColor\" d=\"m27.45 15.11l-22-11a1 1 0 0 0-1.08.12a1 1 0 0 0-.33 1L7 16L4 26.74A1 1 0 0 0 5 28a1 1 0 0 0 .45-.11l22-11a1 1 0 0 0 0-1.78m-20.9 10L8.76 17H18v-2H8.76L6.55 6.89L24.76 16Z\"/>"},"volume-file-storage":{"body":"<path fill=\"currentColor\" d=\"m25.707 17.293l-5-5A1 1 0 0 0 20 12h-6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V18a1 1 0 0 0-.293-.707M23.586 18H20v-3.586ZM14 28V14h4v4a2 2 0 0 0 2 2h4v8Z\"/><path fill=\"currentColor\" d=\"M8 27H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.586A2 2 0 0 1 13 3.586L16.414 7H28a2 2 0 0 1 2 2v8h-2V9H15.586l-4-4H4v20h4Z\"/>"}},"width":32,"height":32,"lastModified":1794034332} as any);
+ 
+-// ep (14 icons)
+-addCollection({"prefix":"ep","icons":{"arrow-down":{"body":"<path fill=\"currentColor\" d=\"M831.9 340.9L512 652.7L192.1 340.9a30.6 30.6 0 0 0-42.7 0a29 29 0 0 0 0 41.6l340.3 331.7a32 32 0 0 0 44.6 0l340.3-331.7a29 29 0 0 0 0-41.7a30.6 30.6 0 0 0-42.7 0z\"/>"},"edit":{"body":"<path fill=\"currentColor\" d=\"M832 512a32 32 0 1 1 64 0v352a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V160a32 32 0 0 1 32-32h352a32 32 0 0 1 0 64H192v640h640z\"/><path fill=\"currentColor\" d=\"m470 554.2l52.8-7.5L847 222.4a32 32 0 1 0-45.2-45.2L477.4 501.4l-7.5 52.8zm422.4-422.4a96 96 0 0 1 0 135.8L560.5 599.5a32 32 0 0 1-18.1 9l-105.6 15.2a32 32 0 0 1-36.2-36.2l15-105.6a32 32 0 0 1 9.1-18.2l332-331.8a96 96 0 0 1 135.7 0z\"/>"},"delete":{"body":"<path fill=\"currentColor\" d=\"M160 256H96a32 32 0 0 1 0-64h256V96a32 32 0 0 1 32-32h256a32 32 0 0 1 32 32v96h256a32 32 0 1 1 0 64h-64v672a32 32 0 0 1-32 32H192a32 32 0 0 1-32-32zm448-64v-64H416v64zM224 896h576V256H224zm192-128a32 32 0 0 1-32-32V416a32 32 0 0 1 64 0v320a32 32 0 0 1-32 32m192 0a32 32 0 0 1-32-32V416a32 32 0 0 1 64 0v320a32 32 0 0 1-32 32\"/>"},"upload":{"body":"<path fill=\"currentColor\" d=\"M160 832h704a32 32 0 1 1 0 64H160a32 32 0 1 1 0-64m384-578.3V704h-64V247.3L237.2 490L192 444.8L508.8 128l316.8 316.8l-45.3 45.2z\"/>"},"folder":{"body":"<path fill=\"currentColor\" d=\"M128 192v640h768V320H485.8L357.5 192zm-32-64h287.9l128.4 128H928a32 32 0 0 1 32 32v576a32 32 0 0 1-32 32H96a32 32 0 0 1-32-32V160a32 32 0 0 1 32-32\"/>"},"upload-filled":{"body":"<path fill=\"currentColor\" d=\"M544 864V672h128L512 480L352 672h128v192H320v-1.6c-5.4.3-10.5 1.6-16 1.6A240 240 0 0 1 64 624a239 239 0 0 1 212.6-237.2A240 240 0 0 1 512 192a240 240 0 0 1 235.5 194.8A239 239 0 0 1 959.9 624a240 240 0 0 1-240 240c-5.3 0-10.5-1.3-16-1.6v1.6z\"/>"},"refresh":{"body":"<path fill=\"currentColor\" d=\"M771.8 794.9A384 384 0 0 1 128 512h64a320 320 0 0 0 555.7 216.4h-93a32 32 0 1 1 0-64h149a32 32 0 0 1 32 32v149a32 32 0 1 1-64 0zM276.3 295.6h93a32 32 0 0 1 0 64H220.2a32 32 0 0 1-32-32v-149a32 32 0 0 1 64 0V229a384 384 0 0 1 644 282.9h-64a320 320 0 0 0-555.8-216.4z\"/>"},"setting":{"body":"<path fill=\"currentColor\" d=\"M600.7 64a32 32 0 0 1 30.5 22.2l35.2 109.4a348 348 0 0 1 42.4 24.5l112.4-24.2a32 32 0 0 1 34.4 15.4l88.7 153.5a32 32 0 0 1-4 37.5l-77.1 85.1a357 357 0 0 1 0 49l77 85.3a32 32 0 0 1 4.1 37.5l-88.7 153.6a32 32 0 0 1-34.4 15.3l-112.4-24.2q-20.2 13.6-42.4 24.5l-35.2 109.4a32 32 0 0 1-30.5 22.2H423.3a32 32 0 0 1-30.5-22.2l-35.1-109.3a352 352 0 0 1-42.6-24.7l-112.3 24.3a32 32 0 0 1-34.4-15.4L79.7 659.2a32 32 0 0 1 4-37.5l77.1-85.3a357 357 0 0 1 0-48.8l-77-85.3a32 32 0 0 1-4.1-37.5l88.7-153.6a32 32 0 0 1 34.4-15.3l112.3 24.3a355 355 0 0 1 42.6-24.7l35.2-109.3A32 32 0 0 1 423.2 64zm-23.4 64H446.7l-36.3 113l-24.5 12a294 294 0 0 0-34.9 20.2l-22.6 15.3l-116.2-25l-65.3 113l79.7 88.3l-2 27.1a293 293 0 0 0 0 40.2l2 27.1l-79.8 88.2L212 760.6l116.2-25l22.7 15.2a294 294 0 0 0 34.8 20.1l24.5 12L446.7 896h130.7L614 782.8l24.4-11.9a288 288 0 0 0 34.8-20l22.6-15.3l116.3 25l65.2-113.2l-79.7-88.2l2-27.1a293 293 0 0 0 0-40.3l-2-27.1l79.8-88.1L812 263.4l-116.3 25l-22.6-15.2a288 288 0 0 0-34.8-20.1L614 241zM512 320a192 192 0 1 1 0 384a192 192 0 0 1 0-384m0 64a128 128 0 1 0 0 256a128 128 0 0 0 0-256\"/>"},"download":{"body":"<path fill=\"currentColor\" d=\"M160 832h704a32 32 0 1 1 0 64H160a32 32 0 1 1 0-64m384-253.7L780.3 342l45.2 45.2L508.8 704L192 387.2l45.2-45.2L480 584.7V128h64z\"/>"},"plus":{"body":"<path fill=\"currentColor\" d=\"M480 480V128a32 32 0 0 1 64 0v352h352a32 32 0 1 1 0 64H544v352a32 32 0 1 1-64 0V544H128a32 32 0 0 1 0-64z\"/>"},"camera":{"body":"<path fill=\"currentColor\" d=\"M896 256H128v576h768zm-199.4-64l-32-64h-305l-32 64zM96 192h160l46.3-92.6A64 64 0 0 1 359.6 64h305a64 64 0 0 1 57.1 35.3l46.5 92.7H928a32 32 0 0 1 32 32v640a32 32 0 0 1-32 32H96a32 32 0 0 1-32-32V224a32 32 0 0 1 32-32m416 512a160 160 0 1 0 0-320a160 160 0 0 0 0 320m0 64a224 224 0 1 1 0-448a224 224 0 0 1 0 448\"/>"},"close":{"body":"<path fill=\"currentColor\" d=\"M764.3 214.6L512 466.9L259.7 214.6a32 32 0 0 0-45.1 45.1L466.8 512L214.5 764.2a32 32 0 1 0 45.1 45.2L512 557.2l252.3 252.3a32 32 0 0 0 45.1-45.1L557.1 512l252.3-252.4a32 32 0 1 0-45.1-45.2z\"/>"},"fold":{"body":"<path fill=\"currentColor\" d=\"M896 192H128v128h768zm0 256H384v128h512zm0 256H128v128h768zM320 384L128 512l192 128z\"/>"},"expand":{"body":"<path fill=\"currentColor\" d=\"M128 192h768v128H128zm0 256h512v128H128zm0 256h768v128H128zm576-352l192 160l-192 128z\"/>"}},"width":1024,"height":1024,"lastModified":1769408647} as any);
++// ep (13 icons)
++addCollection({"prefix":"ep","icons":{"arrow-down":{"body":"<path fill=\"currentColor\" d=\"M831.9 340.9L512 652.7L192.1 340.9a30.6 30.6 0 0 0-42.7 0a29 29 0 0 0 0 41.6l340.3 331.7a32 32 0 0 0 44.6 0l340.3-331.7a29 29 0 0 0 0-41.7a30.6 30.6 0 0 0-42.7 0z\"/>"},"plus":{"body":"<path fill=\"currentColor\" d=\"M480 480V128a32 32 0 0 1 64 0v352h352a32 32 0 1 1 0 64H544v352a32 32 0 1 1-64 0V544H128a32 32 0 0 1 0-64z\"/>"},"camera":{"body":"<path fill=\"currentColor\" d=\"M896 256H128v576h768zm-199.4-64l-32-64h-305l-32 64zM96 192h160l46.3-92.6A64 64 0 0 1 359.6 64h305a64 64 0 0 1 57.1 35.3l46.5 92.7H928a32 32 0 0 1 32 32v640a32 32 0 0 1-32 32H96a32 32 0 0 1-32-32V224a32 32 0 0 1 32-32m416 512a160 160 0 1 0 0-320a160 160 0 0 0 0 320m0 64a224 224 0 1 1 0-448a224 224 0 0 1 0 448\"/>"},"close":{"body":"<path fill=\"currentColor\" d=\"M764.3 214.6L512 466.9L259.7 214.6a32 32 0 0 0-45.1 45.1L466.8 512L214.5 764.2a32 32 0 1 0 45.1 45.2L512 557.2l252.3 252.3a32 32 0 0 0 45.1-45.1L557.1 512l252.3-252.4a32 32 0 1 0-45.1-45.2z\"/>"},"delete":{"body":"<path fill=\"currentColor\" d=\"M160 256H96a32 32 0 0 1 0-64h256V96a32 32 0 0 1 32-32h256a32 32 0 0 1 32 32v96h256a32 32 0 1 1 0 64h-64v672a32 32 0 0 1-32 32H192a32 32 0 0 1-32-32zm448-64v-64H416v64zM224 896h576V256H224zm192-128a32 32 0 0 1-32-32V416a32 32 0 0 1 64 0v320a32 32 0 0 1-32 32m192 0a32 32 0 0 1-32-32V416a32 32 0 0 1 64 0v320a32 32 0 0 1-32 32\"/>"},"edit":{"body":"<path fill=\"currentColor\" d=\"M832 512a32 32 0 1 1 64 0v352a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V160a32 32 0 0 1 32-32h352a32 32 0 0 1 0 64H192v640h640z\"/><path fill=\"currentColor\" d=\"m470 554.2l52.8-7.5L847 222.4a32 32 0 1 0-45.2-45.2L477.4 501.4l-7.5 52.8zm422.4-422.4a96 96 0 0 1 0 135.8L560.5 599.5a32 32 0 0 1-18.1 9l-105.6 15.2a32 32 0 0 1-36.2-36.2l15-105.6a32 32 0 0 1 9.1-18.2l332-331.8a96 96 0 0 1 135.7 0z\"/>"},"refresh":{"body":"<path fill=\"currentColor\" d=\"M771.8 794.9A384 384 0 0 1 128 512h64a320 320 0 0 0 555.7 216.4h-93a32 32 0 1 1 0-64h149a32 32 0 0 1 32 32v149a32 32 0 1 1-64 0zM276.3 295.6h93a32 32 0 0 1 0 64H220.2a32 32 0 0 1-32-32v-149a32 32 0 0 1 64 0V229a384 384 0 0 1 644 282.9h-64a320 320 0 0 0-555.8-216.4z\"/>"},"setting":{"body":"<path fill=\"currentColor\" d=\"M600.7 64a32 32 0 0 1 30.5 22.2l35.2 109.4a348 348 0 0 1 42.4 24.5l112.4-24.2a32 32 0 0 1 34.4 15.4l88.7 153.5a32 32 0 0 1-4 37.5l-77.1 85.1a357 357 0 0 1 0 49l77 85.3a32 32 0 0 1 4.1 37.5l-88.7 153.6a32 32 0 0 1-34.4 15.3l-112.4-24.2q-20.2 13.6-42.4 24.5l-35.2 109.4a32 32 0 0 1-30.5 22.2H423.3a32 32 0 0 1-30.5-22.2l-35.1-109.3a352 352 0 0 1-42.6-24.7l-112.3 24.3a32 32 0 0 1-34.4-15.4L79.7 659.2a32 32 0 0 1 4-37.5l77.1-85.3a357 357 0 0 1 0-48.8l-77-85.3a32 32 0 0 1-4.1-37.5l88.7-153.6a32 32 0 0 1 34.4-15.3l112.3 24.3a355 355 0 0 1 42.6-24.7l35.2-109.3A32 32 0 0 1 423.2 64zm-23.4 64H446.7l-36.3 113l-24.5 12a294 294 0 0 0-34.9 20.2l-22.6 15.3l-116.2-25l-65.3 113l79.7 88.3l-2 27.1a293 293 0 0 0 0 40.2l2 27.1l-79.8 88.2L212 760.6l116.2-25l22.7 15.2a294 294 0 0 0 34.8 20.1l24.5 12L446.7 896h130.7L614 782.8l24.4-11.9a288 288 0 0 0 34.8-20l22.6-15.3l116.3 25l65.2-113.2l-79.7-88.2l2-27.1a293 293 0 0 0 0-40.3l-2-27.1l79.8-88.1L812 263.4l-116.3 25l-22.6-15.2a288 288 0 0 0-34.8-20.1L614 241zM512 320a192 192 0 1 1 0 384a192 192 0 0 1 0-384m0 64a128 128 0 1 0 0 256a128 128 0 0 0 0-256\"/>"},"upload":{"body":"<path fill=\"currentColor\" d=\"M160 832h704a32 32 0 1 1 0 64H160a32 32 0 1 1 0-64m384-578.3V704h-64V247.3L237.2 490L192 444.8L508.8 128l316.8 316.8l-45.3 45.2z\"/>"},"download":{"body":"<path fill=\"currentColor\" d=\"M160 832h704a32 32 0 1 1 0 64H160a32 32 0 1 1 0-64m384-253.7L780.3 342l45.2 45.2L508.8 704L192 387.2l45.2-45.2L480 584.7V128h64z\"/>"},"upload-filled":{"body":"<path fill=\"currentColor\" d=\"M544 864V672h128L512 480L352 672h128v192H320v-1.6c-5.4.3-10.5 1.6-16 1.6A240 240 0 0 1 64 624a239 239 0 0 1 212.6-237.2A240 240 0 0 1 512 192a240 240 0 0 1 235.5 194.8A239 239 0 0 1 959.9 624a240 240 0 0 1-240 240c-5.3 0-10.5-1.3-16-1.6v1.6z\"/>"},"fold":{"body":"<path fill=\"currentColor\" d=\"M896 192H128v128h768zm0 256H384v128h512zm0 256H128v128h768zM320 384L128 512l192 128z\"/>"},"expand":{"body":"<path fill=\"currentColor\" d=\"M128 192h768v128H128zm0 256h512v128H128zm0 256h768v128H128zm576-352l192 160l-192 128z\"/>"}},"width":1024,"height":1024,"lastModified":1769408647} as any);
+ 
+ // fluent-mdl2 (1 icons)
+ addCollection({"prefix":"fluent-mdl2","icons":{"world-clock":{"body":"<path fill=\"currentColor\" d=\"M896 768H512V256h128v384h256zm1152 640q0 87-22 168t-64 152t-100 130t-128 101t-152 66t-168 23q-134 0-251-49t-205-136t-139-204t-51-251q0-132 50-248t138-204t203-137t249-51q132 0 248 50t204 138t137 203t51 249m-640 512q21 0 37-15t29-40t21-53t15-58t9-53t5-37h-230q1 13 5 37t10 52t15 58t21 54t27 39t36 16m125-384q3-64 3-128q0-63-3-128h-250q-3 65-3 128q0 64 3 128zm-637-128q0 32 4 64t12 64h243q-6-128 0-256H912q-8 32-12 64t-4 64m512-512q-19 0-34 15t-27 40t-21 54t-15 58t-11 53t-5 36h225q-1-11-5-34t-11-52t-16-59t-21-54t-27-41t-32-16m253 384q3 64 3 128t-2 128h242q8-32 12-64t4-64t-4-64t-12-64zm190-128q-43-75-108-131t-145-89q20 53 32 108t20 112zm-637-218q-78 32-142 88t-107 130h200q7-56 18-110t31-108m-249 730q42 73 105 129t142 88q-20-52-30-107t-17-110zm643 215q77-32 139-87t104-128h-198q-5 55-15 109t-30 106M640 0q88 0 170 23t153 64t129 100t100 130t65 153t23 170h-128q0-106-40-199t-110-162t-163-110t-199-41t-199 40t-162 110t-110 163t-41 199t40 199t110 162t163 110t199 41v128q-88 0-170-23t-153-64t-129-100T88 963T23 810T0 640q0-132 50-248t138-204T391 51T640 0\"/>"}},"width":2048,"height":2048,"lastModified":1712503060} as any);
+ 
+-// ion (10 icons)
+-addCollection({"prefix":"ion","icons":{"logo-vue":{"body":"<path fill=\"currentColor\" d=\"m256 144.03l-55.49-96.11h-79.43L256 281.61L390.92 47.92h-79.43z\"/><path fill=\"currentColor\" d=\"M409.4 47.92L256 313.61L102.6 47.92H15.74L256 464.08L496.26 47.92z\"/>"},"logo-html5":{"body":"<path fill=\"currentColor\" d=\"m64 32l34.94 403.21L255.77 480L413 435.15L448 32Zm308 132H188l4 51h176l-13.51 151.39L256 394.48l-98.68-28l-6.78-77.48h48.26l3.42 39.29L256 343.07l53.42-14.92L315 264H148l-12.59-149.59H376.2Z\"/>"},"logo-angular":{"body":"<path fill=\"currentColor\" d=\"M213.57 256h84.85l-42.43-89.36z\"/><path fill=\"currentColor\" d=\"M256 32L32 112l46.12 272L256 480l177.75-96L480 112Zm88 320l-26.59-56H194.58L168 352h-40L256 72l128 280Z\"/>"},"logo-javascript":{"body":"<path fill=\"currentColor\" d=\"M32 32v448h448V32Zm240 348c0 43.61-25.76 64.87-63.05 64.87c-33.68 0-53.23-17.44-63.15-38.49l34.28-20.75c6.61 11.73 11.63 21.65 26.06 21.65c12 0 21.86-5.41 21.86-26.46V240h44Zm99.35 63.87c-39.09 0-64.35-17.64-76.68-42L329 382c9 14.74 20.75 24.56 41.5 24.56c17.44 0 27.57-7.72 27.57-19.75c0-14.43-10.43-19.54-29.68-28l-10.52-4.52c-30.38-12.92-50.52-29.16-50.52-63.45c0-31.57 24.05-54.63 61.64-54.63c26.77 0 46 8.32 59.85 32.68L396 290c-7.22-12.93-15-18-27.06-18c-12.33 0-20.15 7.82-20.15 18c0 12.63 7.82 17.74 25.86 25.56l10.52 4.51c35.79 15.34 55.94 31 55.94 66.16c.01 37.9-29.76 57.64-69.76 57.64\"/>"},"home-outline":{"body":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M80 212v236a16 16 0 0 0 16 16h96V328a24 24 0 0 1 24-24h80a24 24 0 0 1 24 24v136h96a16 16 0 0 0 16-16V212\"/><path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M480 256L266.89 52c-5-5.28-16.69-5.34-21.78 0L32 256m368-77V64h-48v69\"/>"},"grid-outline":{"body":"<rect width=\"176\" height=\"176\" x=\"48\" y=\"48\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" rx=\"20\" ry=\"20\"/><rect width=\"176\" height=\"176\" x=\"288\" y=\"48\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" rx=\"20\" ry=\"20\"/><rect width=\"176\" height=\"176\" x=\"48\" y=\"288\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" rx=\"20\" ry=\"20\"/><rect width=\"176\" height=\"176\" x=\"288\" y=\"288\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" rx=\"20\" ry=\"20\"/>"},"layers-outline":{"body":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"m434.8 137.65l-149.36-68.1c-16.19-7.4-42.69-7.4-58.88 0L77.3 137.65c-17.6 8-17.6 21.09 0 29.09l148 67.5c16.89 7.7 44.69 7.7 61.58 0l148-67.5c17.52-8 17.52-21.1-.08-29.09M160 308.52l-82.7 37.11c-17.6 8-17.6 21.1 0 29.1l148 67.5c16.89 7.69 44.69 7.69 61.58 0l148-67.5c17.6-8 17.6-21.1 0-29.1l-79.94-38.47\"/><path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"m160 204.48l-82.8 37.16c-17.6 8-17.6 21.1 0 29.1l148 67.49c16.89 7.7 44.69 7.7 61.58 0l148-67.49c17.7-8 17.7-21.1.1-29.1L352 204.48\"/>"},"settings-outline":{"body":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M262.29 192.31a64 64 0 1 0 57.4 57.4a64.13 64.13 0 0 0-57.4-57.4M416.39 256a154 154 0 0 1-1.53 20.79l45.21 35.46a10.81 10.81 0 0 1 2.45 13.75l-42.77 74a10.81 10.81 0 0 1-13.14 4.59l-44.9-18.08a16.11 16.11 0 0 0-15.17 1.75A164.5 164.5 0 0 1 325 400.8a15.94 15.94 0 0 0-8.82 12.14l-6.73 47.89a11.08 11.08 0 0 1-10.68 9.17h-85.54a11.11 11.11 0 0 1-10.69-8.87l-6.72-47.82a16.07 16.07 0 0 0-9-12.22a155 155 0 0 1-21.46-12.57a16 16 0 0 0-15.11-1.71l-44.89 18.07a10.81 10.81 0 0 1-13.14-4.58l-42.77-74a10.8 10.8 0 0 1 2.45-13.75l38.21-30a16.05 16.05 0 0 0 6-14.08c-.36-4.17-.58-8.33-.58-12.5s.21-8.27.58-12.35a16 16 0 0 0-6.07-13.94l-38.19-30A10.81 10.81 0 0 1 49.48 186l42.77-74a10.81 10.81 0 0 1 13.14-4.59l44.9 18.08a16.11 16.11 0 0 0 15.17-1.75A164.5 164.5 0 0 1 187 111.2a15.94 15.94 0 0 0 8.82-12.14l6.73-47.89A11.08 11.08 0 0 1 213.23 42h85.54a11.11 11.11 0 0 1 10.69 8.87l6.72 47.82a16.07 16.07 0 0 0 9 12.22a155 155 0 0 1 21.46 12.57a16 16 0 0 0 15.11 1.71l44.89-18.07a10.81 10.81 0 0 1 13.14 4.58l42.77 74a10.8 10.8 0 0 1-2.45 13.75l-38.21 30a16.05 16.05 0 0 0-6.05 14.08c.33 4.14.55 8.3.55 12.47\"/>"},"key-outline":{"body":"<path fill=\"none\" stroke=\"currentColor\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M218.1 167.17c0 13 0 25.6 4.1 37.4c-43.1 50.6-156.9 184.3-167.5 194.5a20.17 20.17 0 0 0-6.7 15c0 8.5 5.2 16.7 9.6 21.3c6.6 6.9 34.8 33 40 28c15.4-15 18.5-19 24.8-25.2c9.5-9.3-1-28.3 2.3-36s6.8-9.2 12.5-10.4s15.8 2.9 23.7 3c8.3.1 12.8-3.4 19-9.2c5-4.6 8.6-8.9 8.7-15.6c.2-9-12.8-20.9-3.1-30.4s23.7 6.2 34 5s22.8-15.5 24.1-21.6s-11.7-21.8-9.7-30.7c.7-3 6.8-10 11.4-11s25 6.9 29.6 5.9c5.6-1.2 12.1-7.1 17.4-10.4c15.5 6.7 29.6 9.4 47.7 9.4c68.5 0 124-53.4 124-119.2S408.5 48 340 48s-121.9 53.37-121.9 119.17ZM400 144a32 32 0 1 1-32-32a32 32 0 0 1 32 32Z\"/>"},"bar-chart-outline":{"body":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" d=\"M32 32v432a16 16 0 0 0 16 16h432\"/><rect width=\"80\" height=\"192\" x=\"96\" y=\"224\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" rx=\"20\" ry=\"20\"/><rect width=\"80\" height=\"240\" x=\"240\" y=\"176\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" rx=\"20\" ry=\"20\"/><rect width=\"80\" height=\"304\" x=\"383.64\" y=\"112\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"32\" rx=\"20\" ry=\"20\"/>"}},"width":512,"height":512,"lastModified":1795283159} as any);
+-
+-// material-icon-theme (8 icons)
+-addCollection({"prefix":"material-icon-theme","icons":{"folder-audio":{"body":"<path fill=\"#ef5350\" d=\"m6.922 3.768l-.644-.536A1 1 0 0 0 5.638 3H2a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H7.562a1 1 0 0 1-.64-.232\"/><path fill=\"#ffcdd2\" d=\"M15.75 6h-2.5a.25.25 0 0 0-.25.25v4.027a1.95 1.95 0 0 0-1.615-.179a2 2 0 0 0 .928 3.877A2.05 2.05 0 0 0 14 11.923V8h1.75a.25.25 0 0 0 .25-.25v-1.5a.25.25 0 0 0-.25-.25\"/>"},"folder-json":{"body":"<path fill=\"#f9a825\" d=\"m6.922 3.768l-.644-.536A1 1 0 0 0 5.638 3H2a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H7.562a1 1 0 0 1-.64-.232\"/><path fill=\"#fffde7\" d=\"M12 14v-1h1.5q.213 0 .357-.143q.144-.144.143-.357v-1q0-.475.275-.863q.275-.387.725-.55v-.175q-.45-.162-.725-.55Q14 8.976 14 8.5v-1q0-.213-.143-.356Q13.713 7 13.5 7H12V6h1.5q.625 0 1.063.438Q15 6.875 15 7.5v1q0 .213.143.356q.144.143.357.144h.5v2h-.5q-.213 0-.357.143q-.144.144-.143.357v1q0 .625-.437 1.063Q14.125 14 13.5 14Zm-3.5 0q-.625 0-1.062-.437Q7 13.125 7 12.5v-1q0-.213-.144-.357Q6.714 11 6.5 11H6V9h.5q.213 0 .356-.143Q7 8.713 7 8.5v-1q0-.625.438-1.062Q7.875 6 8.5 6H10v1H8.5q-.213 0-.357.144Q8 7.287 8 7.5v1q0 .475-.275.863q-.275.387-.725.55v.174q.45.163.725.55q.275.388.275.863v1q0 .213.143.357q.144.144.357.143H10v1z\"/>"},"mxml":{"body":"<path fill=\"#ffa726\" d=\"M13 9h5.5L13 3.5zM6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4c0-1.11.89-2 2-2m.12 13.5l3.74 3.74l1.42-1.41l-2.33-2.33l2.33-2.33l-1.42-1.41zm11.16 0l-3.74-3.74l-1.42 1.41l2.33 2.33l-2.33 2.33l1.42 1.41z\"/>","width":24,"height":24},"css":{"body":"<path fill=\"#7e57c2\" d=\"M20 18h-2v-2h-2v2c0 .193 0 .703 1.254 1.033A3.345 3.345 0 0 1 20 22h2v2h2v-2c0-.388-.562-.851-1.254-1.034C20.356 20.34 20 18.84 20 18m-3.254 2.966C14.356 20.34 14 18.84 14 18h-2v-2h-2v8h2v-2h4v2h2v-2c0-.388-.562-.851-1.254-1.034\"/><path fill=\"#7e57c2\" d=\"M24 4H4v20a4 4 0 0 0 4 4h16.16A3.84 3.84 0 0 0 28 24.16V8a4 4 0 0 0-4-4m2 14h-2v-2h-2v2c0 .193 0 .703 1.254 1.033A3.345 3.345 0 0 1 26 22v2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2Z\"/>","width":32,"height":32},"jsconfig":{"body":"<path fill=\"#757575\" d=\"M15 2H6a2.006 2.006 0 0 0-2 2v22a2.006 2.006 0 0 0 2 2h6v-4H6v-2h6v-2H6v-2h6v-2H6v-2h6v-2h2V4l8 8h2v-1Z\"/><path fill=\"#ffca28\" d=\"M12 12v18h18V12zm8 12a2.006 2.006 0 0 1-2 2h-2a2.006 2.006 0 0 1-2-2v-2h2v2h2v-8h2zm8-6h-4v2h2a2.006 2.006 0 0 1 2 2v2a2.006 2.006 0 0 1-2 2h-4v-2h4v-2h-2a2.006 2.006 0 0 1-2-2v-2a2.006 2.006 0 0 1 2-2h4z\"/>","width":32,"height":32},"tsconfig":{"body":"<path fill=\"#757575\" d=\"M15 2H6a2.006 2.006 0 0 0-2 2v22a2.006 2.006 0 0 0 2 2h6v-4H6v-2h6v-2H6v-2h6v-2H6v-2h6v-2h2V4l8 8h2v-1Z\"/><path fill=\"#0288d1\" d=\"M12 12v18h18V12Zm8 6h-2v8h-2v-8h-2v-2h6Zm8 0h-4v2h2a2.006 2.006 0 0 1 2 2v2a2.006 2.006 0 0 1-2 2h-4v-2h4v-2h-2a2.006 2.006 0 0 1-2-2v-2a2.006 2.006 0 0 1 2-2h4Z\"/>","width":32,"height":32},"document":{"body":"<g fill=\"none\"><path d=\"M0 0h24v24H0z\"/><path fill=\"#42a5f5\" d=\"M8 16h8v2H8zm0-4h8v2H8zm6-10H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8zm4 18H6V4h7v5h5z\"/></g>","width":24,"height":24},"video":{"body":"<path fill=\"#ff9800\" d=\"m24 6l2 6h-4l-2-6h-3l2 6h-4l-2-6h-3l2 6H8L6 6H5a3 3 0 0 0-3 3v14a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3V6Z\"/>","width":32,"height":32}},"lastModified":1793718152} as any);
++// lucide (32 icons)
++addCollection({"prefix":"lucide","icons":{"layout-dashboard":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/></g>"},"area-chart":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M3 3v18h18\"/><path d=\"M7 12v5h12V8l-5 5l-4-4Z\"/></g>","hidden":true},"layout-grid":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/></g>"},"cloud":{"body":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>"},"building-complex":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M10 12h4m-4-4h4m0 13v-3a2 2 0 0 0-4 0v3\"/><path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/><path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/></g>"},"users":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></g>"},"network":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"6\" height=\"6\" x=\"16\" y=\"16\" rx=\"1\"/><rect width=\"6\" height=\"6\" x=\"2\" y=\"16\" rx=\"1\"/><rect width=\"6\" height=\"6\" x=\"9\" y=\"2\" rx=\"1\"/><path d=\"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3m-7-4V8\"/></g>"},"badge-check":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77a4 4 0 0 1 6.74 0a4 4 0 0 1 4.78 4.78a4 4 0 0 1 0 6.74a4 4 0 0 1-4.77 4.78a4 4 0 0 1-6.75 0a4 4 0 0 1-4.78-4.77a4 4 0 0 1 0-6.76\"/><path d=\"m16 9l-5.5 5.5L8 12\"/></g>"},"user":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></g>"},"shield-check":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12l2 2l4-4\"/></g>"},"settings":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0a2.34 2.34 0 0 0 3.319 1.915a2.34 2.34 0 0 1 2.33 4.033a2.34 2.34 0 0 0 0 3.831a2.34 2.34 0 0 1-2.33 4.033a2.34 2.34 0 0 0-3.319 1.915a2.34 2.34 0 0 1-4.659 0a2.34 2.34 0 0 0-3.32-1.915a2.34 2.34 0 0 1-2.33-4.033a2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></g>"},"smartphone":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><rect width=\"12\" height=\"20\" x=\"6\" y=\"2\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/></g>"},"sliders-horizontal":{"body":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M10 5H3m9 14H3M14 3v4m2 10v4m5-9h-9m9 7h-5m5-14h-7m-6 5v4m0-2H3\"/>"},"book-open-text":{"body":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M12 5v16m4-8h2m-2-4h2m2.001 10A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2a5 5 0 0 1 4-2zM6 13h2M6 9h2\"/>"},"layers":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/></g>"},"database":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5v14a9 3 0 0 0 18 0V5\"/><path d=\"M3 12a9 3 0 0 0 18 0\"/></g>"},"message-square-text":{"body":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2zM7 11h10M7 15h6M7 7h8\"/>"},"scroll-text":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M15 12h-5m5-4h-5m9 9V5a2 2 0 0 0-2-2H4\"/><path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\"/></g>"},"circle-exclamation-point":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4m0 4h.01\"/></g>"},"rotate-ccw-clock":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5m4-1v5l4 2\"/></g>"},"copyright":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M14.83 14.83a4 4 0 1 1 0-5.66\"/></g>","hidden":true},"eye":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M2.062 12.348a1 1 0 0 1 0-.696a10.75 10.75 0 0 1 19.876 0a1 1 0 0 1 0 .696a10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></g>"},"download":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M12 15V3m9 12v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10l5 5l5-5\"/></g>"},"activity":{"body":"<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"/>"},"truck":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2m10 0H9m10 0h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/></g>"},"shopping-bag":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794\"/><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"/></g>"},"house":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></g>"},"github":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><path d=\"M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5c.08-1.25-.27-2.48-1-3.5c.28-1.15.28-2.35 0-3.5c0 0-1 0-3 1.5c-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5c-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4\"/><path d=\"M9 18c-4.51 2-5-2-7-2\"/></g>","hidden":true},"life-buoy":{"body":"<g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.93 4.93l4.24 4.24m5.66 0l4.24-4.24m-4.24 9.9l4.24 4.24m-9.9-4.24l-4.24 4.24\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/></g>"}},"aliases":{"building-2":{"parent":"building-complex"},"circle-alert":{"parent":"circle-exclamation-point"},"history":{"parent":"rotate-ccw-clock"}},"width":24,"height":24,"lastModified":1796626346} as any);
+ 
+ // mdi (13 icons)
+ addCollection({"prefix":"mdi","icons":{"cancel":{"body":"<path fill=\"currentColor\" d=\"M12 2c5.5 0 10 4.5 10 10s-4.5 10-10 10S2 17.5 2 12S6.5 2 12 2m0 2c-1.9 0-3.6.6-4.9 1.7l11.2 11.2c1-1.4 1.7-3.1 1.7-4.9c0-4.4-3.6-8-8-8m4.9 14.3L5.7 7.1C4.6 8.4 4 10.1 4 12c0 4.4 3.6 8 8 8c1.9 0 3.6-.6 4.9-1.7\"/>"},"server-network-off":{"body":"<path fill=\"currentColor\" d=\"M13 19h1a1 1 0 0 1 1 1h.73L13 17.27zm9 1v1.18L20.82 20zm-1 2.72L19.73 24l-2-2H15a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1H2v-2h7a1 1 0 0 1 1-1h1v-2H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2.73l-2-2H4a1 1 0 0 1-1-1v-.73l-2-2L2.28 4zM4 3h16a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H9.82L7 6.18V5H5.82L3.84 3zm16 8a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2.18l-6-6zM9 7h1V5H9zm0 8h1v-.73l-1-1zm-4-2v2h2v-2z\"/>"},"cloud-off-outline":{"body":"<path fill=\"currentColor\" d=\"M19.8 22.6L17.15 20H6.5q-2.3 0-3.9-1.6T1 14.5q0-1.92 1.19-3.42q1.19-1.51 3.06-1.93q.08-.2.15-.39q.1-.19.15-.41L1.4 4.2l1.4-1.4l18.4 18.4M6.5 18h8.65L7.1 9.95q-.05.28-.07.55q-.03.23-.03.5h-.5q-1.45 0-2.47 1.03Q3 13.05 3 14.5T4.03 17q1.02 1 2.47 1m15.1.75l-1.45-1.4q.43-.35.64-.81T21 15.5q0-1.05-.73-1.77q-.72-.73-1.77-.73H17v-2q0-2.07-1.46-3.54Q14.08 6 12 6q-.67 0-1.3.16q-.63.17-1.2.52L8.05 5.23q.88-.6 1.86-.92Q10.9 4 12 4q2.93 0 4.96 2.04Q19 8.07 19 11q1.73.2 2.86 1.5q1.14 1.28 1.14 3q0 1-.37 1.81q-.38.84-1.03 1.44m-6.77-6.72\"/>"},"cellphone":{"body":"<path fill=\"currentColor\" d=\"M17 19H7V5h10m0-4H7c-1.11 0-2 .89-2 2v18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2\"/>"},"home-outline":{"body":"<path fill=\"currentColor\" d=\"m12 5.69l5 4.5V18h-2v-6H9v6H7v-7.81zM12 3L2 12h3v8h6v-6h2v6h6v-8h3\"/>"},"keyboard-esc":{"body":"<path fill=\"currentColor\" d=\"M1 7h6v2H3v2h4v2H3v2h4v2H1zm10 0h4v2h-4v2h2a2 2 0 0 1 2 2v2c0 1.11-.89 2-2 2H9v-2h4v-2h-2a2 2 0 0 1-2-2V9c0-1.1.9-2 2-2m8 0h2a2 2 0 0 1 2 2v1h-2V9h-2v6h2v-1h2v1c0 1.11-.89 2-2 2h-2a2 2 0 0 1-2-2V9c0-1.1.9-2 2-2\"/>"},"account":{"body":"<path fill=\"currentColor\" d=\"M12 4a4 4 0 0 1 4 4a4 4 0 0 1-4 4a4 4 0 0 1-4-4a4 4 0 0 1 4-4m0 10c4.42 0 8 1.79 8 4v2H4v-2c0-2.21 3.58-4 8-4\"/>"},"onepassword":{"body":"<path fill=\"currentColor\" d=\"M12 1C5.92 1 1 5.92 1 12s4.92 11 11 11s11-4.92 11-11S18.08 1 12 1m0 19a8 8 0 0 1-8-8a8 8 0 0 1 8-8a8 8 0 0 1 8 8a8 8 0 0 1-8 8m1-6.5c0 .63.4 1.2 1 1.41V18h-4v-6.09c.78-.27 1.19-1.11.93-1.91a1.5 1.5 0 0 0-.93-.91V6h4v6.09c-.6.21-1 .78-1 1.41\"/>"},"security":{"body":"<path fill=\"currentColor\" d=\"M12 12h7c-.53 4.11-3.28 7.78-7 8.92zH5V6.3l7-3.11M12 1L3 5v6c0 5.55 3.84 10.73 9 12c5.16-1.27 9-6.45 9-12V5z\"/>"},"cloud-key":{"body":"<path fill=\"currentColor\" d=\"M9.41 20H6.5c-1.5 0-2.82-.5-3.89-1.57C1.54 17.38 1 16.09 1 14.58q0-1.95 1.17-3.48a5.25 5.25 0 0 1 3.08-1.95c.42-1.53 1.25-2.77 2.5-3.72C9 4.5 10.42 4 12 4c1.95 0 3.61.68 4.96 2.04C18.32 7.39 19 9.05 19 11c1.15.13 2.11.63 2.86 1.5c.64.73 1 1.56 1.1 2.5H18a5.01 5.01 0 0 0-4-2c-2.8 0-5 2.2-5 5c0 .72.15 1.39.41 2M23 17v2h-2v2h-2v-2h-2.2c-.4 1.2-1.5 2-2.8 2c-1.7 0-3-1.3-3-3s1.3-3 3-3c1.3 0 2.4.8 2.8 2zm-8 1c0-.5-.4-1-1-1s-1 .5-1 1s.4 1 1 1s1-.5 1-1\"/>"}},"aliases":{"do-not-disturb-alt":{"parent":"cancel"},"offline":{"parent":"cloud-off-outline"},"cloud-security":{"parent":"cloud-key"}},"width":24,"height":24,"lastModified":1737398331} as any);
+@@ -45,6 +36,3 @@ addCollection({"prefix":"mdi-light","icons":{"account":{"body":"<path fill=\"cur
+ 
+ // mynaui (1 icons)
+ addCollection({"prefix":"mynaui","icons":{"accessibility-solid":{"body":"<path fill=\"currentColor\" d=\"M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75s-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12m10.5-4.75a.75.75 0 0 0-1.5 0v.5a.75.75 0 0 0 1.5 0zM8.143 8.764a.75.75 0 0 0-.286 1.472l3.393.66v1.567l-1.544 3.752a.75.75 0 0 0 1.388.57L12 14.582l.906 2.203a.75.75 0 0 0 1.387-.57l-1.543-3.752v-1.567l3.393-.66a.75.75 0 1 0-.286-1.472L12 9.514z\"/>"}},"width":24,"height":24,"lastModified":1795071441} as any);
+-
+-// vscode-icons (8 icons)
+-addCollection({"prefix":"vscode-icons","icons":{"file-type-pdf2":{"body":"<path fill=\"#909090\" d=\"m24.1 2.072l5.564 5.8v22.056H8.879V30h20.856V7.945z\"/><path fill=\"#f4f4f4\" d=\"M24.031 2H8.808v27.928h20.856V7.873z\"/><path fill=\"#7a7b7c\" d=\"M8.655 3.5h-6.39v6.827h20.1V3.5z\"/><path fill=\"#dd2025\" d=\"M22.472 10.211H2.395V3.379h20.077z\"/><path fill=\"#464648\" d=\"M9.052 4.534H7.745v4.8h1.028V7.715L9 7.728a2 2 0 0 0 .647-.117a1.4 1.4 0 0 0 .493-.291a1.2 1.2 0 0 0 .335-.454a2.1 2.1 0 0 0 .105-.908a2.2 2.2 0 0 0-.114-.644a1.17 1.17 0 0 0-.687-.65a2 2 0 0 0-.409-.104a2 2 0 0 0-.319-.026m-.189 2.294h-.089v-1.48h.193a.57.57 0 0 1 .459.181a.92.92 0 0 1 .183.558c0 .246 0 .469-.222.626a.94.94 0 0 1-.524.114m3.671-2.306c-.111 0-.219.008-.295.011L12 4.538h-.78v4.8h.918a2.7 2.7 0 0 0 1.028-.175a1.7 1.7 0 0 0 .68-.491a1.9 1.9 0 0 0 .373-.749a3.7 3.7 0 0 0 .114-.949a4.4 4.4 0 0 0-.087-1.127a1.8 1.8 0 0 0-.4-.733a1.6 1.6 0 0 0-.535-.4a2.4 2.4 0 0 0-.549-.178a1.3 1.3 0 0 0-.228-.017m-.182 3.937h-.1V5.392h.013a1.06 1.06 0 0 1 .6.107a1.2 1.2 0 0 1 .324.4a1.3 1.3 0 0 1 .142.526c.009.22 0 .4 0 .549a3 3 0 0 1-.033.513a1.8 1.8 0 0 1-.169.5a1.1 1.1 0 0 1-.363.36a.67.67 0 0 1-.416.106m5.08-3.915H15v4.8h1.028V7.434h1.3v-.892h-1.3V5.43h1.4v-.892\"/><path fill=\"#dd2025\" d=\"M21.781 20.255s3.188-.578 3.188.511s-1.975.646-3.188-.511m-2.357.083a7.5 7.5 0 0 0-1.473.489l.4-.9c.4-.9.815-2.127.815-2.127a14 14 0 0 0 1.658 2.252a13 13 0 0 0-1.4.288Zm-1.262-6.5c0-.949.307-1.208.546-1.208s.508.115.517.939a10.8 10.8 0 0 1-.517 2.434a4.4 4.4 0 0 1-.547-2.162Zm-4.649 10.516c-.978-.585 2.051-2.386 2.6-2.444c-.003.001-1.576 3.056-2.6 2.444M25.9 20.895c-.01-.1-.1-1.207-2.07-1.16a14 14 0 0 0-2.453.173a12.5 12.5 0 0 1-2.012-2.655a11.8 11.8 0 0 0 .623-3.1c-.029-1.2-.316-1.888-1.236-1.878s-1.054.815-.933 2.013a9.3 9.3 0 0 0 .665 2.338s-.425 1.323-.987 2.639s-.946 2.006-.946 2.006a9.6 9.6 0 0 0-2.725 1.4c-.824.767-1.159 1.356-.725 1.945c.374.508 1.683.623 2.853-.91a23 23 0 0 0 1.7-2.492s1.784-.489 2.339-.623s1.226-.24 1.226-.24s1.629 1.639 3.2 1.581s1.495-.939 1.485-1.035\"/><path fill=\"#909090\" d=\"M23.954 2.077V7.95h5.633z\"/><path fill=\"#f4f4f4\" d=\"M24.031 2v5.873h5.633z\"/><path fill=\"#fff\" d=\"M8.975 4.457H7.668v4.8H8.7V7.639l.228.013a2 2 0 0 0 .647-.117a1.4 1.4 0 0 0 .493-.291a1.2 1.2 0 0 0 .332-.454a2.1 2.1 0 0 0 .105-.908a2.2 2.2 0 0 0-.114-.644a1.17 1.17 0 0 0-.687-.65a2 2 0 0 0-.411-.105a2 2 0 0 0-.319-.026m-.189 2.294h-.089v-1.48h.194a.57.57 0 0 1 .459.181a.92.92 0 0 1 .183.558c0 .246 0 .469-.222.626a.94.94 0 0 1-.524.114m3.67-2.306c-.111 0-.219.008-.295.011l-.235.006h-.78v4.8h.918a2.7 2.7 0 0 0 1.028-.175a1.7 1.7 0 0 0 .68-.491a1.9 1.9 0 0 0 .373-.749a3.7 3.7 0 0 0 .114-.949a4.4 4.4 0 0 0-.087-1.127a1.8 1.8 0 0 0-.4-.733a1.6 1.6 0 0 0-.535-.4a2.4 2.4 0 0 0-.549-.178a1.3 1.3 0 0 0-.228-.017m-.182 3.937h-.1V5.315h.013a1.06 1.06 0 0 1 .6.107a1.2 1.2 0 0 1 .324.4a1.3 1.3 0 0 1 .142.526c.009.22 0 .4 0 .549a3 3 0 0 1-.033.513a1.8 1.8 0 0 1-.169.5a1.1 1.1 0 0 1-.363.36a.67.67 0 0 1-.416.106m5.077-3.915h-2.43v4.8h1.028V7.357h1.3v-.892h-1.3V5.353h1.4v-.892\"/>"},"file-type-word2":{"body":"<path fill=\"#283c82\" d=\"M18.536 2.323v2.545c3.4.019 7.12-.035 10.521.019a.783.783 0 0 1 .912.861c.054 6.266-.013 12.89.032 19.157c-.02.4.009 1.118-.053 1.517c-.079.509-.306.607-.817.676c-.286.039-.764.034-1.045.047c-2.792-.014-5.582-.011-8.374-.01h-1.175v2.547L2 27.133V4.873z\"/><path fill=\"#fff\" d=\"M18.536 5.822h10.5V26.18h-10.5v-2.545h8.27v-1.272h-8.27v-1.59h8.27V19.5h-8.27v-1.59h8.27v-1.273h-8.27v-1.59h8.27v-1.273h-8.27v-1.59h8.27v-1.273h-8.27v-1.59h8.27V8.048h-8.27zm-9.963 5.621c.6-.035 1.209-.06 1.813-.092c.423 2.147.856 4.291 1.314 6.429c.359-2.208.757-4.409 1.142-6.613a57 57 0 0 0 1.905-.1c-.719 3.082-1.349 6.19-2.134 9.254c-.531.277-1.326-.013-1.956.032c-.423-2.106-.916-4.2-1.295-6.314c-.372 2.061-.856 4.094-1.282 6.136q-.916-.048-1.839-.111c-.528-2.8-1.148-5.579-1.641-8.385q.818-.038 1.635-.067c.328 2.026.7 4.043.986 6.072c.448-2.08.907-4.161 1.352-6.241\"/>"},"file-type-excel2":{"body":"<path fill=\"#20744a\" fill-rule=\"evenodd\" d=\"M28.781 4.405h-10.13V2.018L2 4.588v22.527l16.651 2.868v-3.538h10.13A1.16 1.16 0 0 0 30 25.349V5.5a1.16 1.16 0 0 0-1.219-1.095m.16 21.126H18.617l-.017-1.889h2.487v-2.2h-2.506l-.012-1.3h2.518v-2.2H18.55l-.012-1.3h2.549v-2.2H18.53v-1.3h2.557v-2.2H18.53v-1.3h2.557v-2.2H18.53v-2h10.411Z\"/><path fill=\"#20744a\" d=\"M22.487 7.439h4.323v2.2h-4.323zm0 3.501h4.323v2.2h-4.323zm0 3.501h4.323v2.2h-4.323zm0 3.501h4.323v2.2h-4.323zm0 3.501h4.323v2.2h-4.323z\"/><path fill=\"#fff\" fill-rule=\"evenodd\" d=\"m6.347 10.673l2.146-.123l1.349 3.709l1.594-3.862l2.146-.123l-2.606 5.266l2.606 5.279l-2.269-.153l-1.532-4.024l-1.533 3.871l-2.085-.184l2.422-4.663z\"/>"},"file-type-powerpoint2":{"body":"<path fill=\"#d33922\" d=\"M18.536 2.321v2.863c3.4.019 7.357-.035 10.754.016c.642 0 .67.568.678 1.064c.054 5.942-.013 12.055.032 18c-.012.234-.006 1.1-.013 1.346c-.022.823-.434.859-1.257.884c-.132 0-.52.006-.648.012c-3.181-.016-6.362-.009-9.546-.009v3.182L2 27.134V4.873z\"/><path fill=\"#fff\" d=\"M18.536 6.138h10.5v19.4h-10.5V23h7.634v-1.275h-7.634v-1.59h7.634v-1.272h-7.631q.002-.936-.006-1.87a4.47 4.47 0 0 0 3.82-.375a4.35 4.35 0 0 0 1.959-3.474c-1.4-.01-2.793-.006-4.186-.006c0-1.384.016-2.767-.029-4.148c-.522.1-1.043.21-1.562.321V6.139\"/><path fill=\"#d33922\" d=\"M20.766 8.324a4.476 4.476 0 0 1 4.186 4.167c-1.4.016-2.793.01-4.189.01V8.324\"/><path fill=\"#fff\" d=\"M7.1 10.726c1.727.083 3.82-.684 5.252.611c1.371 1.664 1.008 4.724-1.024 5.719A4.7 4.7 0 0 1 9 17.348c0 1.244-.006 2.488 0 3.731q-.947-.082-1.893-.159c-.029-3.4-.035-6.8 0-10.2\"/><path fill=\"#d33922\" d=\"M8.993 12.446c.627-.029 1.4-.143 1.826.445a2.3 2.3 0 0 1 .041 2.087c-.363.655-1.183.592-1.816.668c-.067-1.066-.06-2.131-.051-3.2\"/>"},"file-type-zip":{"body":"<defs><linearGradient id=\"SVGXr4mrHrF\" x1=\"17.65\" x2=\"21.099\" y1=\"26.056\" y2=\"26.056\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"#4d4d4d\"/><stop offset=\".5\" stop-color=\"#fff\"/><stop offset=\"1\" stop-color=\"#4d4d4d\"/></linearGradient><linearGradient id=\"SVG5oyStdai\" x1=\"17.65\" x2=\"21.099\" y1=\"23.756\" y2=\"23.756\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVG9QsNwcZU\" x1=\"17.65\" x2=\"21.099\" y1=\"21.456\" y2=\"21.456\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVG1kIgneZE\" x1=\"17.65\" x2=\"21.099\" y1=\"19.156\" y2=\"19.156\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGp2oQjdFa\" x1=\"17.65\" x2=\"21.099\" y1=\"16.857\" y2=\"16.857\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGAFV8AN5B\" x1=\"17.65\" x2=\"21.099\" y1=\"14.557\" y2=\"14.557\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGRkU6lbfc\" x1=\"17.65\" x2=\"21.099\" y1=\"12.257\" y2=\"12.257\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGWUBOGcFP\" x1=\"17.65\" x2=\"21.099\" y1=\"9.957\" y2=\"9.957\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGFcdVfdXh\" x1=\"17.65\" x2=\"21.099\" y1=\"7.657\" y2=\"7.657\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGLioYKc8j\" x1=\"16.237\" x2=\"19.686\" y1=\"27.217\" y2=\"27.217\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGIx7REdei\" x1=\"16.237\" x2=\"19.686\" y1=\"24.918\" y2=\"24.918\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGownHpeLf\" x1=\"16.237\" x2=\"19.686\" y1=\"22.618\" y2=\"22.618\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGZ4gzmcVN\" x1=\"16.237\" x2=\"19.686\" y1=\"20.318\" y2=\"20.318\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGhAblbd0u\" x1=\"16.237\" x2=\"19.686\" y1=\"18.018\" y2=\"18.018\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGBzD5PbgA\" x1=\"17.65\" x2=\"21.099\" y1=\"28.356\" y2=\"28.356\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGcXb6lbYS\" x1=\"16.237\" x2=\"19.686\" y1=\"15.718\" y2=\"15.718\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGKF6nobvx\" x1=\"16.237\" x2=\"19.686\" y1=\"13.419\" y2=\"13.419\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGrU8zSORM\" x1=\"16.237\" x2=\"19.686\" y1=\"11.119\" y2=\"11.119\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGuFw9gbIu\" x1=\"16.237\" x2=\"19.686\" y1=\"8.819\" y2=\"8.819\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGXh7zWblD\" x1=\"16.237\" x2=\"19.686\" y1=\"29.514\" y2=\"29.514\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGmzaoUw6y\" x1=\"16.985\" x2=\"20.446\" y1=\"11.196\" y2=\"11.196\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGkZYaOeHC\" x1=\"18.096\" x2=\"19.336\" y1=\"5.329\" y2=\"5.329\" href=\"#SVGXr4mrHrF\"/><linearGradient id=\"SVGVKO9QdOI\" x1=\"16.029\" x2=\"21.403\" y1=\"5.591\" y2=\"5.591\" href=\"#SVGXr4mrHrF\"/></defs><path fill=\"#c09553\" d=\"M27.667 27.667V17.333L23 15V2H4.333v28h23.334Zm-4.667 0v-9.111l2.333 1.222v7.889Z\"/><path fill=\"url(#SVGXr4mrHrF)\" d=\"M17.65 25.559h3.45v.993h-3.45z\"/><path fill=\"url(#SVG5oyStdai)\" d=\"M17.65 23.26h3.45v.993h-3.45z\"/><path fill=\"url(#SVG9QsNwcZU)\" d=\"M17.65 20.96h3.45v.993h-3.45z\"/><path fill=\"url(#SVG1kIgneZE)\" d=\"M17.65 18.66h3.45v.993h-3.45z\"/><path fill=\"url(#SVGp2oQjdFa)\" d=\"M17.65 16.36h3.45v.993h-3.45z\"/><path fill=\"url(#SVGAFV8AN5B)\" d=\"M17.65 14.06h3.45v.993h-3.45z\"/><path fill=\"url(#SVGRkU6lbfc)\" d=\"M17.65 11.76h3.45v.993h-3.45z\"/><path fill=\"url(#SVGWUBOGcFP)\" d=\"M17.65 9.461h3.45v.993h-3.45z\"/><path fill=\"url(#SVGFcdVfdXh)\" d=\"M17.65 7.161h3.45v.993h-3.45z\"/><path fill=\"url(#SVGLioYKc8j)\" d=\"M16.237 26.721h3.45v.993h-3.45z\"/><path fill=\"url(#SVGIx7REdei)\" d=\"M16.237 24.421h3.45v.993h-3.45z\"/><path fill=\"url(#SVGownHpeLf)\" d=\"M16.237 22.121h3.45v.993h-3.45z\"/><path fill=\"url(#SVGZ4gzmcVN)\" d=\"M16.237 19.821h3.45v.993h-3.45z\"/><path fill=\"url(#SVGhAblbd0u)\" d=\"M16.237 17.522h3.45v.993h-3.45z\"/><path fill=\"url(#SVGBzD5PbgA)\" d=\"M17.65 27.859h3.45v.993h-3.45z\"/><path fill=\"url(#SVGcXb6lbYS)\" d=\"M16.237 15.222h3.45v.993h-3.45z\"/><path fill=\"url(#SVGKF6nobvx)\" d=\"M16.237 12.922h3.45v.993h-3.45z\"/><path fill=\"url(#SVGrU8zSORM)\" d=\"M16.237 10.622h3.45v.993h-3.45z\"/><path fill=\"url(#SVGuFw9gbIu)\" d=\"M16.237 8.322h3.45v.993h-3.45z\"/><path fill=\"url(#SVGXh7zWblD)\" d=\"M16.237 29.018h3.45v.993h-3.45z\"/><path fill=\"url(#SVGmzaoUw6y)\" d=\"M20.1 5.911a.554.554 0 0 0-.548-.53h-.009v.557h.092l.206 2.514h-2.252l.211-2.514h.094v-.557h-.044a.55.55 0 0 0-.547.53l-.314 10.569a.513.513 0 0 0 .515.531h2.432a.51.51 0 0 0 .513-.531Zm-1.384 10.5a1.171 1.171 0 1 1 1.171-1.171a1.17 1.17 0 0 1-1.171 1.168Z\"/><path fill=\"url(#SVGkZYaOeHC)\" d=\"M18.096 3.802h1.24v3.054h-1.24z\"/><path fill=\"url(#SVGVKO9QdOI)\" d=\"M21.4 4.56a2.55 2.55 0 0 0-2.549-2.549h-.276a2.55 2.55 0 0 0-2.436 3.3v.006a8 8 0 0 1 .261 2.561a1.8 1.8 0 0 0 .641 1.271l.109-3.441a.593.593 0 0 1 .6-.551h.135v-1.57h1.653v1.57h.1a.6.6 0 0 1 .605.551l.121 3.462a1.8 1.8 0 0 0 .666-1.292V7.72a7.7 7.7 0 0 1 .236-2.359a2.5 2.5 0 0 0 .134-.801\"/>"},"file-type-docz":{"body":"<path fill=\"#f2ebda\" d=\"M24.053 7.707a2.306 2.306 0 0 1 2.314-2.3H9.4a2.307 2.307 0 0 0-2.315 2.3v18.885h14.653a2.307 2.307 0 0 0 2.315-2.3Z\"/><path fill=\"#e2d9c5\" d=\"M28.685 7.844h-4.632v16.449a2.307 2.307 0 0 1-2.315 2.3H4.724a2.345 2.345 0 0 1-2.314-2.437h16.963a2.47 2.47 0 0 0 .942 1.978a2.29 2.29 0 0 0 .928-1.841V7.707a2.306 2.306 0 0 1 2.314-2.3h2.814a2.344 2.344 0 0 1 2.314 2.437\"/><path fill=\"#dda064\" d=\"M17.816 19.8a11.2 11.2 0 0 1 1.917-4.122c2.21-2.507 6.642-3.244 9.857-3.162a28.5 28.5 0 0 0-2.9 2.752a15.1 15.1 0 0 1-4.821 3.22a25 25 0 0 0-4.053 1.312\"/><path fill=\"#b57947\" d=\"M17.816 19.8c.476-1.472 8.559-7.366 11.774-7.284a28.5 28.5 0 0 0-2.9 2.752a15.1 15.1 0 0 1-4.821 3.22a25 25 0 0 0-4.053 1.312\"/><path d=\"M22.1 9.579a.41.41 0 0 0-.41-.408h-8.74a.408.408 0 1 0 0 .816h8.737a.41.41 0 0 0 .413-.408m-12.444.408h1.384a.408.408 0 1 0 0-.816H9.656a.408.408 0 1 0 0 .816m0 11.681a.408.408 0 1 0 0 .816h4.293a.408.408 0 1 0 0-.816Zm6.426-3.758a.41.41 0 0 0-.411-.407H9.656a.408.408 0 1 0 0 .815h6.015a.41.41 0 0 0 .411-.408m2.928-4.165a.41.41 0 0 0-.411-.408H9.656a.408.408 0 1 0 0 .815H18.6a.41.41 0 0 0 .41-.407m5.043 5.2a.41.41 0 0 0-.411.408v4.94a1.9 1.9 0 0 1-1.9 1.892h-.051a1.943 1.943 0 0 1-1.9-2.033a.41.41 0 0 0-.41-.4H7.5V7.707a1.9 1.9 0 0 1 1.9-1.892h15.019l-.035.038l-.043.046l-.043.049l-.041.049l-.041.051l-.039.051l-.038.053l-.037.052l-.036.055l-.034.055l-.033.056l-.032.057l-.03.058l-.03.058l-.027.057l-.026.06l-.025.061l-.024.061l-.021.063l-.021.062l-.019.066l-.017.061l-.016.069l-.014.061l-.013.072l-.011.06l-.01.078c-.003.026 0 .038-.007.056s0 .059-.007.088v3.805a.411.411 0 0 0 .821 0V8.251h4.222a.4.4 0 0 0 .292-.121a.4.4 0 0 0 .118-.29A2.743 2.743 0 0 0 26.367 5H9.4a2.72 2.72 0 0 0-2.72 2.707v16.042H2.41a.41.41 0 0 0-.41.411A2.74 2.74 0 0 0 4.724 27h17.014a2.72 2.72 0 0 0 2.725-2.707v-4.94a.41.41 0 0 0-.41-.408m.431-11.518l.006-.037l.01-.052l.008-.039l.011-.048l.011-.041l.013-.045l.013-.041l.015-.043l.015-.042L24.6 7l.018-.042l.016-.037l.021-.043l.016-.032l.029-.046l.01-.017a2 2 0 0 1 .125-.193l.045-.059l.008-.009l.046-.054l.009-.01l.049-.053l.008-.011l.053-.053h.006l.058-.053a1.9 1.9 0 0 1 .9-.433l.085-.013c.027 0 .054-.007.082-.009h.016l.076-.005h.092a1.9 1.9 0 0 1 1.863 1.621h-3.748ZM4.724 26.185a1.9 1.9 0 0 1-1.864-1.621h16.131l.02.126l.008.041l.016.082l.011.048q.008.037.018.073l.014.05l.019.069l.016.051l.022.065l.018.051l.025.064l.02.048l.028.064l.02.046l.032.066l.021.041l.041.076l.015.028l.061.1l.015.023q.024.039.049.075l.024.034l.045.061l.028.036l.044.055l.03.036l.046.052l.032.035l.023.025ZM30 12.514V12.5a.4.4 0 0 0-.02-.11v-.006l-.023-.052v-.006l-.027-.042l-.006-.009l-.035-.04l-.009-.008l-.037-.031a.3.3 0 0 0-.047-.029l-.009-.005l-.051-.022a.3.3 0 0 0-.055-.014h-.012a.4.4 0 0 0-.057-.006c-3.434-.088-7.912.733-10.176 3.3a10.6 10.6 0 0 0-1.89 3.928l-.109.338v.014l-.693 2.447a.406.406 0 0 0 .284.5a.4.4 0 0 0 .111.016a.41.41 0 0 0 .395-.3l.643-2.269a13 13 0 0 1 2.275-.769c.444-.12.947-.256 1.556-.442a15.3 15.3 0 0 0 5-3.332a28 28 0 0 1 2.859-2.714a.4.4 0 0 0 .041-.039l.034-.044l.006-.009a.4.4 0 0 0 .046-.1v-.01l.006-.067v-.038Zm-9.959 3.433a8.73 8.73 0 0 1 4.352-2.427a17 17 0 0 1 1.634-.352a32 32 0 0 0-3.579 2.069a33 33 0 0 0-3.565 2.708a6.7 6.7 0 0 1 1.158-1.998m6.349-.955a14.8 14.8 0 0 1-4.64 3.108c-.6.182-1.092.316-1.53.434c-.4.107-.756.2-1.112.317q.237-.227.566-.512a33 33 0 0 1 3.23-2.423a22.4 22.4 0 0 1 5.322-2.758a30 30 0 0 0-1.836 1.834\"/>"},"file-type-htmlhint":{"body":"<path fill=\"#e44f26\" d=\"m10.04 18.875l-7.991-4.116v-1.531l7.991-4.117v2.381l-4.988 2.501l4.988 2.5zm7.273.195H15.03l4.543-11.803h2.299zm4.647-.198v-2.38l5.023-2.499l-5.023-2.499V9.113l7.991 4.099v1.562z\"/><path fill=\"#c1272d\" d=\"m12.633 24.733l-1.666-1.665L9.3 24.732l-1.678-1.666l-1.675 1.665l-1.673-1.665L3.2 24.134L2 23.347l2.274-2.265l1.673 1.667l1.675-1.665l1.675 1.665l1.67-1.668l1.669 1.666l1.667-1.663l1.679 1.666l1.674-1.668l1.675 1.668l1.68-1.665l1.675 1.665l1.68-1.666l1.673 1.666l1.679-1.664L30 23.344l-1.198.792l-1.084-1.073l-1.683 1.667l-1.671-1.664l-1.679 1.664l-1.676-1.666l-1.681 1.666l-1.672-1.664l-1.673 1.664l-1.677-1.664z\"/>"},"default-folder-opened":{"body":"<path fill=\"#dcb67a\" d=\"M27.5 5.5h-9.3l-2.1 4.2H4.4v16.8h25.2v-21Zm0 18.7H6.6V11.8h20.8Zm0-14.5h-8.2l1.1-2.1h7.1Z\"/><path fill=\"#dcb67a\" d=\"M25.7 13.7H.5l3.8 12.8h25.2z\"/>"}},"width":32,"height":32,"lastModified":1795852342} as any);
+diff --git a/itxinfei-ui/apps/web-custom/.env.development b/itxinfei-ui/apps/web-custom/.env.development
+index a1f2f69..79f24e6 100644
+--- a/itxinfei-ui/apps/web-custom/.env.development
++++ b/itxinfei-ui/apps/web-custom/.env.development
+@@ -31,7 +31,8 @@ VITE_PORT=5778
+ VITE_BASE=/
+ 
+ # 接口地址
+-VITE_GLOB_API_URL=http://127.0.0.1:9999
++# 接口地址（走 vite 代理，见 vite.config.ts 的 /api 代理规则）
++VITE_GLOB_API_URL=/api
+ 
+ # 默认登录账号
+ VITE_APP_LOGIN_USER=root

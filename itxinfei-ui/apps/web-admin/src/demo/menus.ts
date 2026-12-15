@@ -158,17 +158,6 @@ export const demoMenus = [
     route: null,
     children: [
       {
-        code: 'SYSTEM_FILE',
-        functionName: '文件管理',
-        icon: 'lucide:folder-open',
-        // 前端暂未实现该页面，演示站隐藏入口，避免进入空白页
-        isHide: true,
-        sort: 1,
-        target: '_self',
-        url: '/resource/file',
-        route: '/resource/file/index',
-      },
-      {
         code: 'SYSTEM_OSS',
         functionName: '存储配置',
         icon: 'lucide:database',

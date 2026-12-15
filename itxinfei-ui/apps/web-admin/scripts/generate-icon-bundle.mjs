@@ -2,8 +2,12 @@
  * 图标离线包生成脚本
  *
  * 自动扫描 apps/ 下所有项目的源码中使用的 Iconify 图标，
+ * 以及后端菜单种子数据（sql/mysql_create_core.sql）中配置的菜单图标，
  * 从 @iconify/json 中提取对应的图标数据，
  * 生成一个最小化的离线图标包文件 (src/icon-bundle.ts)。
+ *
+ * 注意：不再把 lucide / carbon 全集打进首屏，全集由 src/icon-bundle-lazy.ts
+ * 在浏览器空闲时按需补载，用于兜底后台自定义菜单图标。
  *
  * 使用方式：
  *   cd apps/web-admin && node scripts/generate-icon-bundle.mjs
@@ -55,11 +59,8 @@ function discoverAppSrcDirs() {
 // Scan directories: all apps/*/src (auto-discovered) + all shared packages
 const SCAN_DIRS = [...discoverAppSrcDirs(), resolve(PROJECT_ROOT, 'packages')];
 
-// Icon sets to preload ENTIRELY (for dynamic/backend-driven icons and icon picker)
-// These are needed for:
-//   - Menu icons (come from backend, use lucide/mdi/ep etc.)
-//   - Icon picker (needs full carbon set for selection)
-const FULL_PRELOAD_SETS = ['lucide', 'carbon'];
+// 后端菜单种子数据：菜单图标不在源码里，需要额外扫描，否则首屏菜单会缺图标
+const MENU_SEED_FILES = [resolve(PROJECT_ROOT, '../sql/mysql_create_core.sql'), resolve(SRC_DIR, 'demo/menus.ts')];
 
 // @iconify/json location
 const ICONIFY_JSON_DIR = findIconifyJsonDir();
@@ -229,25 +230,29 @@ function loadIconsFromCollection(prefix, iconNames) {
 }
 
 /**
- * Load entire icon set from @iconify/json for dynamic/offline use.
- * Used for: menu icons (from backend), icon picker, etc.
+ * 提取后端菜单种子数据中配置的图标（形如 'carbon:error'）
  */
-function loadFullIconSet(prefix) {
-  const jsonPath = resolve(ICONIFY_JSON_DIR, `${prefix}.json`);
-  try {
-    const data = JSON.parse(readFileSync(jsonPath, 'utf8'));
-    const iconCount = Object.keys(data.icons).length + (data.aliases ? Object.keys(data.aliases).length : 0);
-    return { data, iconCount };
-  } catch (error) {
-    console.warn(`  ⚠️  Cannot load full icon set "${prefix}": ${error.message}`);
-    return null;
+function extractMenuSeedIcons(files) {
+  const iconNames = new Set();
+  for (const file of files) {
+    let content;
+    try {
+      content = readFileSync(file, 'utf8');
+    } catch {
+      console.warn(`  ⚠️  Cannot read menu seed file: ${file}`);
+      continue;
+    }
+    for (const match of content.matchAll(/['"`]([a-z][a-z0-9-]*:[a-z][a-z0-9-]*)['"`]/gi)) {
+      iconNames.add(match[1].toLowerCase());
+    }
   }
+  return iconNames;
 }
 
 /**
  * Generate the TypeScript bundle file
  */
-function generateBundle(specificCollections, fullPreloadSets) {
+function generateBundle(specificCollections) {
   const totalSpecific = specificCollections.reduce(
     (sum, c) => sum + Object.keys(c.icons).length + (c.aliases ? Object.keys(c.aliases).length : 0),
     0,
@@ -257,13 +262,14 @@ function generateBundle(specificCollections, fullPreloadSets) {
     '/**',
     ' * 图标离线包 - 自动生成文件，请勿手动编辑',
     ' *',
-    ' * 此文件包含 web-admin 和 web-smart 项目中所有使用的 Iconify 图标数据，',
-    ' * 在应用启动时注册到 @iconify/vue 的内存存储中，',
+    ' * 此文件包含 web-admin 和 web-smart 项目中所有使用的 Iconify 图标数据',
+    ' * （源码 + 后端菜单种子数据），在应用启动时注册到 @iconify/vue 的内存存储中，',
     ' * 确保内网环境下无需网络请求即可显示图标。',
+    ' *',
+    ' * 首屏只注册这些图标，lucide / carbon 全集由 src/icon-bundle-lazy.ts 空闲补载。',
     ' *',
     ` * 生成时间: ${new Date().toISOString()}`,
     ` * 提取图标集: ${specificCollections.length} (共 ${totalSpecific} 个图标)`,
-    ` * 完整预加载集: ${fullPreloadSets.join(', ') || '(无)'}`,
     ' *',
     ' * 重新生成: cd apps/web-admin && node scripts/generate-icon-bundle.mjs',
     ' */',
@@ -272,9 +278,6 @@ function generateBundle(specificCollections, fullPreloadSets) {
 
   // ============ 所有 import 语句（排序后放在文件顶部，满足 import/first 和 perfectionist 规则）============
   const importLines = ["import { addCollection } from '@iconify/vue';"];
-  for (const prefix of fullPreloadSets) {
-    importLines.push(`import ${prefix.replaceAll('-', '_')}_data from '@iconify/json/json/${prefix}.json';`);
-  }
   importLines.sort();
 
   lines.push(...importLines, '');
@@ -285,26 +288,6 @@ function generateBundle(specificCollections, fullPreloadSets) {
   //   2. 未注册的图标自动回退到 Iconify API 网络请求
   //   3. 网络不可用时（如内网）静默失败，显示占位符
   // 因此不需要手动调用 _api.setFetch() 来禁用网络请求
-
-  // Full preload addCollection calls
-  if (fullPreloadSets.length > 0) {
-    lines.push('// ============ 完整预加载图标集 (用于菜单动态图标 / 图标选择器) ============');
-    for (const prefix of fullPreloadSets) {
-      const varName = `${prefix.replaceAll('-', '_')}_data`;
-      if (prefix === 'carbon') {
-        // 演示构建的菜单图标已全部统一为 lucide，carbon 全集只在真实后台注册，
-        // 这样演示首屏不会多带 1.2MB 的 carbon 图标数据；
-        // 非演示构建条件恒真，登记行为与原来一致。
-        lines.push(
-          '// carbon 全集仅非演示构建注册（演示菜单已统一 lucide）',
-          `if (!import.meta.env.VITE_DEMO_MODE) addCollection(${varName} as any);`,
-        );
-      } else {
-        lines.push(`addCollection(${varName} as any);`);
-      }
-    }
-    lines.push('');
-  }
 
   // Specific icon extractions
   if (specificCollections.length > 0) {
@@ -333,46 +316,39 @@ console.log(`   Found ${allFiles.length} source files to scan`);
 
 // Extract all icon names
 const iconNames = extractIconNames(allFiles);
-console.log(`   Found ${iconNames.size} unique icon references\n`);
+
+// 合并后端菜单种子数据中的图标（菜单图标不在前端源码里）
+const menuSeedIcons = extractMenuSeedIcons(MENU_SEED_FILES);
+for (const iconName of menuSeedIcons) {
+  iconNames.add(iconName);
+}
+console.log(`   Found ${iconNames.size} unique icon references (menu seed: ${menuSeedIcons.size})\n`);
 
 // Group by prefix
 const groups = Object.entries(groupByPrefix(iconNames)).toSorted(([a], [b]) => a.localeCompare(b, 'en'));
-console.log('📦 Icon sets found in source:');
+console.log('📦 Icon sets found:');
 for (const [prefix, names] of groups) {
-  const isFullPreload = FULL_PRELOAD_SETS.includes(prefix);
-  console.log(`   ${prefix}: ${names.length} icons ${isFullPreload ? '(FULL PRELOAD)' : `(${names.join(', ')})`}`);
+  console.log(`   ${prefix}: ${names.length} icons (${names.join(', ')})`);
 }
 console.log('');
 
-// Load specific icons from @iconify/json (excluding full-preload sets)
+// Load specific icons from @iconify/json
 console.log('📥 Loading icon data from @iconify/json...');
 const specificCollections = [];
 for (const [prefix, names] of groups) {
-  if (FULL_PRELOAD_SETS.includes(prefix)) continue; // Skip - will be fully preloaded
   const collection = loadIconsFromCollection(prefix, names);
   if (collection) {
     const count =
       Object.keys(collection.icons).length + (collection.aliases ? Object.keys(collection.aliases).length : 0);
-    console.log(`   ✅ ${prefix}: ${count} icons loaded (specific)`);
+    console.log(`   ✅ ${prefix}: ${count} icons loaded`);
     specificCollections.push(collection);
-  }
-}
-
-// Load full icon sets for preloading
-console.log('\n📦 Preloading full icon sets (for menus/icon picker)...');
-const fullPreloadSets = [];
-for (const prefix of FULL_PRELOAD_SETS) {
-  const result = loadFullIconSet(prefix);
-  if (result) {
-    console.log(`   ✅ ${prefix}: ${result.iconCount} icons loaded (FULL)`);
-    fullPreloadSets.push(prefix);
   }
 }
 console.log('');
 
 // Generate the bundle file
 const outputPath = resolve(SRC_DIR, 'icon-bundle.ts');
-const bundleContent = generateBundle(specificCollections, fullPreloadSets);
+const bundleContent = generateBundle(specificCollections);
 writeFileSync(outputPath, bundleContent, 'utf8');
 
 const bundleSize = (new TextEncoder().encode(bundleContent).length / 1024).toFixed(1);
@@ -384,6 +360,5 @@ console.log(`✅ Icon bundle generated successfully!`);
 console.log(`   Output: ${relative(APP_ROOT, outputPath)}`);
 console.log(`   Size: ${bundleSize} KB`);
 console.log(`   Specific icon sets: ${specificCollections.length} (${totalSpecificIcons} icons)`);
-console.log(`   Full preload sets: ${fullPreloadSets.join(', ')}`);
 console.log('');
 console.log('💡 Remember to re-run this script when adding new icons to either project.');

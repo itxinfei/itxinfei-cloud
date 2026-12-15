@@ -1146,6 +1146,11 @@ function resolve(config: InternalAxiosRequestConfig): any {
     return reply(config, ok(paginate(operateLogs, params)));
   }
 
+  // 文件上传在演示环境没有真实存储：明确返回失败提示，避免“上传成功但内容丢失”
+  if (url.includes('/file/upload') || url.includes('/core/user/importUser')) {
+    return reply(config, fail('演示环境未接入文件存储，上传功能请下载源码后本地体验'));
+  }
+
   // 其余写操作与查询统一返回成功空值，避免演示过程报错
   if (method === 'get') {
     return reply(config, ok(paginate([], params)));

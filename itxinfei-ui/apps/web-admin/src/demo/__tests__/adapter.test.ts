@@ -61,4 +61,12 @@ describe('演示模式 mock 适配层', () => {
     expect(body.code).toBe(500);
     expect(body.message).toContain('admin / 123456');
   });
+
+  it('文件上传返回明确的失败提示，避免误以为上传成功', async () => {
+    for (const url of ['/itxinfei-resource/file/upload', '/itxinfei-user/core/user/importUser']) {
+      const body = await call(url, {}, { fileName: 'demo.xlsx' });
+      expect(body.code).toBe(500);
+      expect(body.message).toContain('演示环境未接入文件存储');
+    }
+  });
 });

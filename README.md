@@ -187,6 +187,34 @@ Spring Boot 4.0.10、Spring Cloud 2025.1.5、JDK 25、Spring AI 2.1、Redisson 4
 - **2 种启动形态**：单体 `itxinfei-boot`（9999）与微服务（upms → auth → ops → gateway）
 - **12 项**管理能力（见上文清单），Maven 3.9 构建，前端端口 5777
 
+## 界面截图
+
+> 以下为仓库自带在线演示站（`docs/demo/`，静态演示数据，不对接真实后端）的真实运行截图，2026-12-15 用 Chrome 实拍，未做修饰。
+
+<div align="center">
+<img src="docs/screenshots/demo-admin-01.png" alt="管理后台 · 分析页" width="100%">
+</div>
+
+<p align="center"><sub>管理后台 · 分析页</sub></p>
+
+<div align="center">
+<img src="docs/screenshots/demo-admin-02.png" alt="组织权限 · 用户管理" width="100%">
+</div>
+
+<p align="center"><sub>组织权限 · 用户管理</sub></p>
+
+<div align="center">
+<img src="docs/screenshots/demo-admin-03.png" alt="组织权限 · 角色管理" width="100%">
+</div>
+
+<p align="center"><sub>组织权限 · 角色管理</sub></p>
+
+<div align="center">
+<img src="docs/screenshots/demo-admin-04.png" alt="日志管理 · 操作日志" width="100%">
+</div>
+
+<p align="center"><sub>日志管理 · 操作日志</sub></p>
+
 ## 边界
 
 这是开发脚手架与演示工程，不是生产系统：

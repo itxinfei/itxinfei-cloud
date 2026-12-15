@@ -17,6 +17,7 @@ import com.itxinfei.common.constants.ParamsConstants;
 import com.itxinfei.common.enums.IdTypeEnum;
 import com.itxinfei.common.enums.UserTypeEnum;
 import com.itxinfei.common.validated.group.Validation;
+import com.itxinfei.core.auth.utils.RoleGrantUtil;
 import com.itxinfei.core.auth.utils.ShieldUtil;
 import com.itxinfei.core.auth.utils.constant.RoleConstant;
 import com.itxinfei.core.dbs.service.impl.BaseServiceImpl;
@@ -313,6 +314,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
     @Override
     public Boolean updateUsersRole(List<Long> userIds, List<Long> roleIds) {
+        checkRootRoleGrantable(roleIds);
         coreUserRoleDao.deleteByUserIds(userIds);
         // 清除缓存
         CacheUtil.clear(CacheNames.USER_KEY);
@@ -355,6 +357,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
     @Override
     public boolean addRoleUsers(Long roleId, List<Long> userIds) {
+        checkRootRoleGrantable(Collections.singletonList(roleId));
         List<CoreUserRole> list = new ArrayList<>();
         userIds.forEach((userId)-> list.add(new CoreUserRole()
                 .setRoleId(roleId)
@@ -374,6 +377,15 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
 
         CacheUtil.clear(CacheNames.USER_KEY);
         return coreUserRoleDao.deleteByRoleAndUserIds(roleId, userIds);
+    }
+
+    /**
+     * 校验是否有权授予角色：只有超级管理员可以授予超级管理员角色
+     *
+     * @param roleIds 待授予的角色ID
+     */
+    private void checkRootRoleGrantable(List<Long> roleIds) {
+        ItxinfeiAssert.isTrue(RoleGrantUtil.canGrant(ShieldUtil.isRoot(), roleIds), ItxinfeiError.Auth, "只有超级管理员可以授予超级管理员角色");
     }
 
     @Override

@@ -18,6 +18,7 @@ import com.itxinfei.auth.auth.TokenGranterBuilder;
 import com.itxinfei.auth.auth.granter.RefreshTokenGranter;
 import com.itxinfei.auth.dto.AuthInfo;
 import com.itxinfei.auth.dto.TokenParameter;
+import com.itxinfei.auth.support.AuthRateLimiter;
 import com.itxinfei.auth.utils.TokenUtil;
 import com.itxinfei.auth.vo.CaptchaVO;
 import com.itxinfei.auth.vo.ResetUserVO;
@@ -80,6 +81,7 @@ public class AuthController extends BaseController {
     private final UserClient userClient;
     private final SmsClient smsClient;
     private final MailHelper mailHelper;
+    private final AuthRateLimiter authRateLimiter;
 
     private static final String VALIDATE_SMS_CODE = "validate";
 
@@ -89,6 +91,8 @@ public class AuthController extends BaseController {
             "&nbsp;&nbsp;&nbsp;itxinfei-auth=tokenType+\" \"+token")
     @PostMapping(value = "/login",produces="application/json")
     public R<AuthInfo> login(@Valid @RequestBody TokenParameter parameter) {
+
+        authRateLimiter.checkLogin(WebUtil.getIp(getRequest()), Fc.toStr(parameter.getLoginId(), parameter.getGrantType()));
 
         if (tenantProperties.getEnable()){
             ItxinfeiAssert.notEmpty(parameter.getTenantCode(),ItxinfeiError.Arg,TENANT_CODE_NOT_NULL);
@@ -176,6 +180,7 @@ public class AuthController extends BaseController {
     @Operation(summary = "发送手机验证码")
     @GetMapping(value = "/captcha/{phone}",produces="application/json")
     public R<Boolean> phoneCaptcha(@Parameter(description = "手机号", required = true) @Mobile @PathVariable("phone") String phone) {
+		authRateLimiter.checkCaptcha("phone", phone);
 		return smsClient.sendValidate(new SmsValidateDTO().setCode(VALIDATE_SMS_CODE).setPhone(phone));
     }
 
@@ -184,6 +189,7 @@ public class AuthController extends BaseController {
     public R<String> sendEmailCode(@Parameter(description = "邮箱", required = true) @PathVariable("email") String email) {
 
         ItxinfeiAssert.isTrue(Validator.isEmail(email), ItxinfeiError.Business, "邮箱 不合法");
+        authRateLimiter.checkCaptcha("email", email);
 
         String code = RandomUtil.random6Num();
         String msgId = mailHelper.sendText(email, "Itxinfei邮件", "您得验证码："+code+",五分钟内有效");

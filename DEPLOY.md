@@ -97,8 +97,8 @@ java -jar itxinfei-gateway/target/*.jar
 不装也能跑，装了对应菜单才有内容：
 
 - **Sentinel Dashboard**：8858。默认 `spring.cloud.sentinel.enabled: false`，要限流熔断就打开；控制台地址在 Nacos 共享配置里，键是 `spring.cloud.sentinel.transport.dashboard: 127.0.0.1:8858`。容器构建见 `docs/config/sentinel/Dockerfile`。
-- **Spring Boot Admin**（`itxinfei-admin`，8868）：服务监控页面。单体 `itxinfei-boot` 已开全部 actuator 端点（`management.endpoints.web.exposure.include: "*"`）；微服务各模块的 yml 里没有这段，要监控某个服务得自己补。
-- **聚合文档**（`itxinfei-doc`，18000）：knife4j 聚合，内部各分组指向网关 `localhost:9000`。
+- **Spring Boot Admin**（`itxinfei-admin`，8868）：服务监控页面。单体 `itxinfei-boot` 默认只暴露 `health,info` 两个 actuator 端点（`management.endpoints.web.exposure.include: health,info`），要监控更多端点请按需追加；微服务各模块的 yml 里没有这段，要监控某个服务得自己补。
+- **聚合文档**（`itxinfei-doc`，18000）：knife4j 聚合，内部各分组指向网关 `localhost:9000`。默认开启 Basic 认证（`knife4j.basic-auth`），演示账号 `itxinfei/itxinfei` 上线前必须替换。
 - **日志服务**（`itxinfei-log`，17000）：操作日志、错误日志落库与查询。
 - **SkyWalking / ELK**：只影响链路与日志可视化，服务本身不强依赖；装法见 `script/docker/skywalking`、`script/docker/elk`（agent 目录按 .gitignore 排除，需要自己下载解压）。
 - **对象存储**：文件模块走 S3 兼容接口（`OssAwsFileOperate`），RustFS / MinIO 都可以；不配则上传下载不可用，其余功能正常。

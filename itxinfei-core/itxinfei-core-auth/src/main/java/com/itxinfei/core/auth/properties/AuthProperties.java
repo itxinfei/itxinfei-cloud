@@ -39,6 +39,12 @@ public class AuthProperties {
      */
     private Boolean cookie = Boolean.FALSE;
 
+    /**
+     * JWT 签名密钥
+     * <br> 为空时回退到内置的演示密钥，保证已有令牌继续可用；上线前必须通过 itxinfei.auth.jwt-secret 配置为自己的随机密钥 </br>
+     */
+    private String jwtSecret;
+
     @Data
     public static class Client{
         /** 客户端编码 */

@@ -1,0 +1,1391 @@
+diff --git a/BACKEND-REVIEW.md b/BACKEND-REVIEW.md
+index 8af1d39..8233147 100644
+--- a/BACKEND-REVIEW.md
++++ b/BACKEND-REVIEW.md
+@@ -55,11 +55,13 @@
+ | L3 | `spring.security.user` 配置在 boot 中无效（classpath 无 Spring Security），易造成"以为有认证"的误解 | [application.yml#L71-L74](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-boot/src/main/resources/application.yml#L71-L74) |
+ | L4 | `PaginationContext.optimizeCountQuery` 用普通静态字段保存请求级参数（同配置下无害，但与其余 ThreadLocal 设计不一致） | [PaginationContext.java#L31-L33](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-dbs/src/main/java/com/itxinfei/core/dbs/page/PaginationContext.java#L31-L33) |
+ | L5 | 定时任务 cron 为空时直接 `throw new RuntimeException`，报错信息缺少"配置项名称 + 示例" | [RestfulMonitorTask.java#L28-L38](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-ops/itxinfei-log/src/main/java/com/itxinfei/log/config/RestfulMonitorTask.java#L28-L38) |
+-| L6 | 全仓此前 **0 个 Java 单元测试**，无测试依赖、无 `src/test`，核心鉴权/工具逻辑无回归基线（本次已补 7 个用例） | 全仓 `find -name "*.java" -path "*src/test*"` 为空 |
++| L6 | 全仓此前 **0 个 Java 单元测试**，无测试依赖、无 `src/test`，核心鉴权/工具逻辑无回归基线（本次已补 22 个用例） | 全仓 `find -name "*.java" -path "*src/test*"` 为空 |
+ 
+ ---
+ 
+-## 二、已实施的优化（13 个文件，均可低成本回滚）
++## 二、已实施的优化
++
++### 第一阶段：低风险修复（13 个文件，均可低成本回滚）
+ 
+ | # | 改动 | 为什么 | 影响面 | 验证 |
+ |---|---|---|---|---|
+@@ -81,7 +83,7 @@
+ 
+ | 测试 | 覆盖点 | 结果 |
+ |---|---|---|
+-| [JwtUtilTest.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-auth/src/test/java/com/itxinfei/core/auth/utils/JwtUtilTest.java) | 令牌创建/解析、过期、畸形、签名篡改、前缀剥离 | 5 通过 |
++| [JwtUtilTest.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-auth/src/test/java/com/itxinfei/core/auth/utils/JwtUtilTest.java) | 令牌创建/解析、过期、畸形、签名篡改、前缀剥离、jwt-secret 回退 | 7 通过 |
+ | [FileUtilTest.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-util/src/test/java/com/itxinfei/core/util/utils/FileUtilTest.java) | 文件名清洗、上传落盘不越界 | 2 通过 |
+ 
+ 测试依赖通过 `spring-boot-starter-test`（`test` scope）引入到 `itxinfei-core-auth`、`itxinfei-core-util` 两个 pom，不进入任何运行时包。
+@@ -94,6 +96,8 @@ mvn -B clean package         → BUILD SUCCESS（33 模块）
+ Tests run: 2 (FileUtilTest) + 5 (JwtUtilTest) = 7, Failures 0, Errors 0
+ ```
+ 
++> 第二阶段（P0 安全项）实施后，测试总数增至 22，全仓回归结果见「四、P0 安全项落地」。
++
+ 因改动涉及 `itxinfei-core-*`，已按仓库指引执行**全仓回归**（非仅单模块）。无法验证的部分：未连接 MySQL/Redis/Nacos（内网不可达），因此未做启动与接口级验证；上述行为类改动（第 4/5/8/9 项）建议在联调环境补一次冒烟。
+ 
+ ---
+@@ -102,31 +106,22 @@ Tests run: 2 (FileUtilTest) + 5 (JwtUtilTest) = 7, Failures 0, Errors 0
+ 
+ > 以下改动涉及接口契约、数据模型、配置语义或需要产品/安全决策，本次只给方案与影响面。
+ 
+-### P0（安全红线，建议下个迭代完成）
+-
+-1. **JWT 密钥外置与轮换**
+-   - 方案：`TokenConstant.SIGN_KEY` 改为从 `itxinfei.auth.jwt-secret`（或环境变量 `ITXINFEI_JWT_SECRET`）读取，未配置时启动失败并给出提示；支持 `kid` 双密钥平滑轮换。
+-   - 影响面：`itxinfei-core-util`（常量）→ gateway/auth/upms/ops/boot 全部；Nacos `itxinfei.yml` 需新增配置；老令牌会失效，需要公告或做一次性兼容（保留旧密钥验签 1 个版本）。
+-2. **内部端点隔离**
+-   - 方案：Feign 端点统一前缀 `/feign/**`，网关不路由该前缀；服务侧增加内部调用凭证校验（共享密钥 Header 或 mTLS）；`/feign/core/user/updatePasswordById` 改为"仅内部 + 一次性令牌"。
+-   - 影响面：`itxinfei-api` 全部 Feign 契约路径、网关路由、各服务 Controller；属于契约变更，需前后端与运维同步。
+-3. **CORS 白名单化**
+-   - 方案：`CorsConfig` 改为读取 `itxinfei.cors.allowed-origins` 列表，去掉 Origin 反射；`credentials=true` 与通配二选一。
+-   - 影响面：gateway；前端多域名部署需补充白名单，否则跨域被拒。
+-4. **登录与验证码频控**
+-   - 方案：按 `账号/IP/设备` 维度用 Redis 做滑动窗口计数 + 失败锁定（`itxinfei.auth.login-fail-limit`）；短信/邮件验证码按手机号/邮箱 60s/天级限流；验证码接口加图形码/风控。
+-   - 影响面：auth 服务，新增配置项；错误码需新增（前端提示）。
+-5. **防提权：角色授予校验**
+-   - 方案：`updateUsersRole`/`addRoleUsers` 中，非超管禁止授予 `ROOT_ID` 及"包含超管权限的角色"；返回明确错误码。
+-   - 影响面：user 服务 + 角色授权页交互（超管操作不受影响）。
++### P0（安全红线）—— 本次已全部落地，实施细节见「四、P0 安全项落地」
++
++1. **JWT 密钥外置与轮换**：已外置为 `itxinfei.auth.jwt-secret`，未配置时回退内置密钥并在非 dev 环境启动告警；`kid` 双密钥平滑轮换（不中断在线令牌）仍建议后续实现。
++2. **内部端点隔离**：网关已默认拒绝 `/feign/**`（服务间 Feign 走 Nacos 直连，不受影响）；服务侧内部调用凭证（共享 Header / mTLS）仍建议后续补。
++3. **CORS 白名单化**：已改为 `itxinfei.gateway.cors.allowed-origins`，去掉任意 Origin 反射，`*` 与 credentials 互斥。
++4. **登录与验证码频控**：已用 Redis 固定窗口实现 `itxinfei.auth.limit.login/captcha`；滑动窗口与失败锁定（按账号跨 IP 累计）仍建议后续增强。
++5. **防提权：角色授予校验**：已在 `updateUsersRole`/`addRoleUsers` 中禁止非超管授予 `ROOT_ID`；"包含超管权限的角色"（自定义角色）仍需按功能权限二次判定，属后续增强。
+ 
+ ### P1（规范与稳定性）
+ 
+ 6. **DTO/VO 化改造（按模块分批）**
+    - 现状：约 20 个接口以实体接收入参。建议先做高危实体：`CoreUser`、`CoreRole`、`CoreTenant`、`CoreFunction`、`CoreOrg`、`ResourceOss`。
+    - 影响面：接口契约（字段白名单可能收窄）、前端入参、Swagger 文档；建议一个模块一个 PR，并补 `@Validated` 分组。
+-7. **收敛敏感端点**
+-   - 方案：`/druid/**` 从白名单移除并用独立端口 + 强口令；`management.endpoints.web.exposure.include` 收敛为 `health,info`（SBA 通过独立管理端口提供其余端点）；`itxinfei.test.is-login` 默认 `true`。
++7. **收敛敏感端点（剩余部分）**
++   - 已完成：`/druid/**` 移出鉴权白名单，且未配置 `itxinfei.druid.login-username/login-password` 时不再注册监控页；boot 的 actuator 收敛为 `health,info`；boot 与 doc 的接口文档默认开启 Basic 认证。
++   - 待办：`itxinfei.test.is-login` 默认改 `true`（需产品确认测试环境流程）；微服务形态的 actuator/knife4j 配置在 Nacos，需运维同步收敛；druid 建议独立管理端口。
+    - 影响面：运维监控面板、SBA 采集配置。
+ 8. **事务模型显式化**
+    - 方案：`TransactionConfig` 的方法名魔法可保留，但对 `remove*`/自定义命名方法统一补 `@Transactional`；跨服务（租户删除 → 用户删除）引入 Seata AT 或改为"先标记后清理"的最终一致方案。
+@@ -144,3 +139,133 @@ Tests run: 2 (FileUtilTest) + 5 (JwtUtilTest) = 7, Failures 0, Errors 0
+ 12. **演示默认值治理**：README/DEPLOY 增加"上线替换清单"，并在启动时对 `nacos/nacos`、`123456`、`itxinfei/itxinfei` 等演示值打印 WARN（或 `--strict` 时直接失败），契合"一键跑通 + 上线可管"的双目标。
+ 13. **`itxinfei-doc` 去副本化**：直接依赖 knife4j 官方聚合 starter，或把副本纳入独立模块管理，避免安全修复滞后。
+ 14. **配置可观测性**：Nacos dataId（`itxinfei.yml`、`itxinfei-<svc>.yml`、`-dev`）目前不在仓库，建议提供 `docs/config/nacos/*.yml.example` 模板（脱敏），降低新用户接入成本，并能在 CI 做 key 前缀（`itxinfei`）校验。
++
++---
++
++## 四、P0 安全项落地（第二阶段）
++
++实施原则：全部按「不干扰现有业务」处理——默认值保持可用、旧令牌继续有效、服务间调用改直连、配置均可回退；Spring Boot 仍为 4.0.10，未升级任何依赖。
++
++### 4.1 改动清单与行为/配置影响
++
++#### ① JWT 密钥外置（保留当前值作默认回退）
++
++| 文件 | 改动 |
++|---|---|
++| [AuthProperties.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/properties/AuthProperties.java) | 新增 `jwtSecret`，绑定 `itxinfei.auth.jwt-secret` |
++| [JwtUtil.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/utils/JwtUtil.java) | 新增 `signKey()` / `signKey(AuthProperties)`，`parseJwt` 与 `createJwt` 统一走它；未配置时回退 `TokenConstant.JWT_BASE64_SECURITY`（即原硬编码值） |
++| [JwtSecretAutoConfiguration.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/config/JwtSecretAutoConfiguration.java) | 新增启动检查：未配置密钥时，非 dev 环境打印 WARN 告警块，dev 只打 INFO |
++| `AutoConfiguration.imports` | 注册上述自动配置（gateway 也生效，网关只扫描自己的包，靠 imports 加载） |
++
++- 行为：**不配置时与现在完全一致**（同一把内置密钥，现有令牌不失效）；配置后按新密钥签发/校验。
++- 配置：`itxinfei.auth.jwt-secret`（建议放 Nacos 共享配置 `itxinfei.yml`，也可用环境变量 `ITXINFEI_AUTH_JWT_SECRET`）。全部服务必须一致，否则跨服务解析失败。
++- 影响面：core-auth 被 gateway/auth/upms/ops/boot 共用 → 属共享底座改动，已做全仓回归。轮换步骤见 4.3。
++
++#### ② 网关拦截 `/feign/**`
++
++| 文件 | 改动 |
++|---|---|
++| [AuthFilter.java（gateway）](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-gateway/src/main/java/com/itxinfei/gateway/filter/AuthFilter.java) | 校验令牌前先判断路径是否为内部接口（原始路径或去掉路由前缀后的路径命中 `/feign/`），命中直接返回 404 + JSON |
++
++- 行为：网关不再转发任何 `/feign/**`；返回 `{"code":404,"status":false,"message":"内部接口禁止通过网关访问"}`。
++- 服务间调用不受影响：全仓 6 个 `@FeignClient` 均为 `value=服务名`（`ITXINFEI_USER/SYSTEM/RESOURCE`）+ `path=/feign/...`，经 Nacos 服务发现**直连**目标实例，不经过网关（已逐个核对 `itxinfei-api` 下的 Feign 契约）。
++- 配置：无（硬编码拦截，避免被误配放开）。
++- 影响面：仅"通过网关访问内部接口"这一非预期用法会变 404。
++
++#### ③ CORS 白名单化（去掉任意 Origin 反射 + credentials）
++
++| 文件 | 改动 |
++|---|---|
++| [CorsProperties.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-util/src/main/java/com/itxinfei/core/util/cors/CorsProperties.java)（新增，core-util） | `itxinfei.cors`：`allowed-origins`、`allowed-methods`、`exposed-headers`、`allow-credentials`、`max-age`；网关与单体共用同一份配置 |
++| [OriginMatcher.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-util/src/main/java/com/itxinfei/core/util/cors/OriginMatcher.java)（新增，core-util） | 精确匹配 + 通配符（`https://*.example.com`）匹配，正则缓存 |
++| [CorsConfig.java（gateway）](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-gateway/src/main/java/com/itxinfei/gateway/gateway/config/CorsConfig.java) | 只有白名单来源返回跨域头；非白名单预检 403、普通请求不加跨域头；`*` 时不下发 `Allow-Credentials` |
++| [CorsConfig.java（boot）](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-boot/src/main/java/com/itxinfei/boot/config/CorsConfig.java) | 原 `addAllowedOriginPattern("*") + allowCredentials(true)` 改为同一份白名单（单体形态前端直连 9999 时同样受控） |
++
++- 默认白名单（本地开发常用来源，网关与单体一致）：`localhost/127.0.0.1` 的 `5173`、`5174`、`5777`（web-admin）、`5778`（web-custom）、`5555`（playground）、`8080`；`allow-credentials` 默认 `true`（配合 `itxinfei.auth.cookie` 的登录态），方法与暴露头沿用原值。
++- 影响面：前端如部署在其它域名/端口，需在 Nacos 的 `itxinfei.yml`（共享）或 `itxinfei-gateway.yml` 增加 `itxinfei.cors.allowed-origins`，否则跨域被拒（这是预期收敛）。
++
++#### ④ 登录与验证码频控（可配置）
++
++| 文件 | 改动 |
++|---|---|
++| [AuthLimitProperties.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-auth/src/main/java/com/itxinfei/auth/properties/AuthLimitProperties.java)（新增） | `itxinfei.auth.limit`：`enabled`、`login`、`captcha`（窗口秒数 + 最大次数） |
++| [AuthRateLimiter.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-auth/src/main/java/com/itxinfei/auth/support/AuthRateLimiter.java)（新增） | Redis `INCR` + 首次设置过期；超限抛限流异常并提示剩余秒数 |
++| [AuthController.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-auth/src/main/java/com/itxinfei/auth/controller/AuthController.java) | `/auth/login`、`/auth/captcha/{phone}`、`/auth/sendEmailCode/{email}` 接入 |
++
++- 默认阈值（不影响正常登录）：登录 `60s/20 次`（按 `IP + 账号`，refresh_token 按 `IP + grantType` 计数）；手机/邮箱验证码 `60s/5 次`（按号码/邮箱）。
++- 行为：超限返回限流错误码 `RECODE_RATELIMIT`，文案"操作过于频繁，请 N 秒后再试"；`enabled=false` 或 `max-requests<=0` 即完全关闭。
++- 未纳入：图形验证码 `/auth/captcha`（无外部成本，避免影响登录页刷新体验）、忘记密码邮件；可按需补。
++
++#### ⑤ 禁止非超管授予 ROOT 角色
++
++| 文件 | 改动 |
++|---|---|
++| [RoleGrantUtil.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/utils/RoleGrantUtil.java)（新增） | 纯函数 `canGrant(currentUserIsRoot, roleIds)` |
++| [CoreUserServiceImpl.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-upms/itxinfei-user/src/main/java/com/itxinfei/user/service/impl/CoreUserServiceImpl.java) | `updateUsersRole`、`addRoleUsers` 入口校验；非超管授予 `ROOT_ID` → 权限异常"只有超级管理员可以授予超级管理员角色" |
++
++- 行为：超管操作完全不变；拥有「设置角色」权限的普通管理员给用户勾选超级管理员会被拒绝（错误码 `RECODE_AUTH`）。
++- 影响面：仅 `/core/user/addRole`、`/core/user/addRoleUser` 两个接口的越权场景；注册等内部赋角色链路不经过这两个方法（已核对调用点）。
++
++#### ⑥ 敏感端点默认收敛
++
++| 文件 | 改动 |
++|---|---|
++| [AuthDefExculdesUrl.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/properties/AuthDefExculdesUrl.java) | 移除 `/druid/**` 免鉴权 |
++| [DruidConfig.java](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-core/itxinfei-core-dbs/src/main/java/com/itxinfei/core/dbs/config/DruidConfig.java) | 未配置 `itxinfei.druid.login-username/login-password` 时不注册 `/druid/*` 监控页（WARN 提示）；`resetEnable` 默认 `false` |
++| [application.yml（boot）](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-boot/src/main/resources/application.yml) | `management.endpoints.web.exposure.include: "*"` → `health,info`；`knife4j.basic.enable: false` → `true` |
++| [application.yml（doc）](file:///workspace/itxinfei-cloud-q1skxj6t/itxinfei-ops/itxinfei-doc/src/main/resources/application.yml) | 新增 `knife4j.basic-auth.enable: true`（聚合文档默认 Basic 认证） |
++| [DEPLOY.md](file:///workspace/itxinfei-cloud-q1skxj6t/DEPLOY.md) | 同步上述默认行为说明 |
++
++- 行为：未配置 druid 账号密码的部署**看不到** `/druid` 监控页（需要时补配置即可恢复）；boot 只暴露 `health,info`；boot 与 doc 的接口文档需要 Basic 认证。
++- 演示值提醒：`itxinfei/itxinfei`（文档）、`admin/admin`（SBA）等仍是演示值，上线必须替换。
++- 未改：微服务形态的 actuator / knife4j 配置在 Nacos（仓库外），需运维同步；`/v3/api-docs/**` 仍在鉴权白名单（避免打断聚合文档），建议后续结合产品决策收敛。
++
++### 4.2 验证结果
++
++```
++JDK: Temurin 25.0.5.1+2   Maven: 3.9.9
++mvn -B clean package                → BUILD SUCCESS（33 模块，含全部单测）
++单测：JwtUtilTest 7 + FileUtilTest 2 + RoleGrantUtilTest 4 + OriginMatcherTest 4 + AuthRateLimiterTest 5 = 22，全绿
++```
++
++- 新增测试：`RoleGrantUtilTest`（ROOT 授予判断）、`OriginMatcherTest`（CORS 来源匹配/通配符/拒绝）、`AuthRateLimiterTest`（阈值内放行、超限拒绝、关闭开关、独立阈值）、`JwtUtilTest` 补 2 例（密钥回退/配置密钥）。
++- 未做运行时验证：MySQL/Redis/Nacos 均为用户提供的内网地址 192.168.20.88，当前云端不可达；上述行为类改动建议在联调环境补一次冒烟（登录、验证码、跨域、角色授予、`/feign/**` 404）。
++
++### 4.3 JWT 密钥外置与轮换说明
++
++配置（Nacos 共享配置 `itxinfei.yml`，键必须是 `itxinfei` 根）：
++
++```yaml
++itxinfei:
++  auth:
++    # 上线必须替换：不少于 32 字符的随机串，可用 openssl rand -base64 48 生成
++    jwt-secret: "REPLACE_WITH_YOUR_OWN_RANDOM_SECRET"
++```
++
++环境变量等价写法：`ITXINFEI_AUTH_JWT_SECRET=...`（优先级高于配置文件）。
++
++轮换步骤（当前实现为单密钥，**不支持在线平滑切换**）：
++
++1. 先在 Nacos 配置好新密钥，确认 gateway、auth、upms（system/user/resource）、ops（admin/doc/log）、boot 读到同一份配置（共享配置或同名环境变量）。
++2. 选低峰期重启全部服务；重启窗口内新旧实例并存时，跨实例校验会失败，因此建议整批发布（滚动发布需接受短暂登录失败）。
++3. 轮换后所有已签发令牌立即失效，用户需重新登录；建议提前公告。
++4. 回退：删除该配置项并重启即可回到内置密钥（内置密钥保留，正是为了"不配置也能跑 + 可回退"）。
++5. 如需不中断轮换：后续实现双密钥（`kid` 标识，旧密钥仅验签、新密钥签发），验签先按 `kid` 再回退旧密钥，一个版本后移除旧密钥——属建议中的后续增强。
++
++### 4.4 交付文件
++
++| 文件 | 说明 |
++|---|---|
++| `BACKEND-REVIEW.md` | 本报告（审查发现 + 已实施优化 + P0 落地 + 后续建议） |
++| `backend-p0-security.patch` | 全部改动的统一补丁（第一阶段低风险修复 + 第二阶段 P0 安全项，共 25 个文件），基于 `master` 工作区 `git diff` 生成，未提交、未推送 |
++
++补丁使用：
++
++```bash
++git apply --check backend-p0-security.patch   # 干净工作区下校验
++git apply backend-p0-security.patch           # 应用
++```
++
++> 校验方式：当前工作区已包含全部改动，`git apply --check --reverse backend-p0-security.patch` 通过，说明补丁与工作区改动完全一致（含新增文件）。
++
++
+diff --git a/DEPLOY.md b/DEPLOY.md
+index e8e94a8..c29ef6a 100644
+--- a/DEPLOY.md
++++ b/DEPLOY.md
+@@ -97,8 +97,8 @@ java -jar itxinfei-gateway/target/*.jar
+ 不装也能跑，装了对应菜单才有内容：
+ 
+ - **Sentinel Dashboard**：8858。默认 `spring.cloud.sentinel.enabled: false`，要限流熔断就打开；控制台地址在 Nacos 共享配置里，键是 `spring.cloud.sentinel.transport.dashboard: 127.0.0.1:8858`。容器构建见 `docs/config/sentinel/Dockerfile`。
+-- **Spring Boot Admin**（`itxinfei-admin`，8868）：服务监控页面。单体 `itxinfei-boot` 已开全部 actuator 端点（`management.endpoints.web.exposure.include: "*"`）；微服务各模块的 yml 里没有这段，要监控某个服务得自己补。
+-- **聚合文档**（`itxinfei-doc`，18000）：knife4j 聚合，内部各分组指向网关 `localhost:9000`。
++- **Spring Boot Admin**（`itxinfei-admin`，8868）：服务监控页面。单体 `itxinfei-boot` 默认只暴露 `health,info` 两个 actuator 端点（`management.endpoints.web.exposure.include: health,info`），要监控更多端点请按需追加；微服务各模块的 yml 里没有这段，要监控某个服务得自己补。
++- **聚合文档**（`itxinfei-doc`，18000）：knife4j 聚合，内部各分组指向网关 `localhost:9000`。默认开启 Basic 认证（`knife4j.basic-auth`），演示账号 `itxinfei/itxinfei` 上线前必须替换。
+ - **日志服务**（`itxinfei-log`，17000）：操作日志、错误日志落库与查询。
+ - **SkyWalking / ELK**：只影响链路与日志可视化，服务本身不强依赖；装法见 `script/docker/skywalking`、`script/docker/elk`（agent 目录按 .gitignore 排除，需要自己下载解压）。
+ - **对象存储**：文件模块走 S3 兼容接口（`OssAwsFileOperate`），RustFS / MinIO 都可以；不配则上传下载不可用，其余功能正常。
+diff --git a/itxinfei-auth/pom.xml b/itxinfei-auth/pom.xml
+index 7f30224..748fef4 100644
+--- a/itxinfei-auth/pom.xml
++++ b/itxinfei-auth/pom.xml
+@@ -84,6 +84,13 @@
+             <groupId>com.sun.mail</groupId>
+             <artifactId>javax.mail</artifactId>
+         </dependency>
++
++        <!-- 单元测试 -->
++        <dependency>
++            <groupId>org.springframework.boot</groupId>
++            <artifactId>spring-boot-starter-test</artifactId>
++            <scope>test</scope>
++        </dependency>
+     </dependencies>
+ 
+     <build>
+diff --git a/itxinfei-auth/src/main/java/com/itxinfei/auth/controller/AuthController.java b/itxinfei-auth/src/main/java/com/itxinfei/auth/controller/AuthController.java
+index 636cc15..0c5d771 100644
+--- a/itxinfei-auth/src/main/java/com/itxinfei/auth/controller/AuthController.java
++++ b/itxinfei-auth/src/main/java/com/itxinfei/auth/controller/AuthController.java
+@@ -18,6 +18,7 @@ import com.itxinfei.auth.auth.TokenGranterBuilder;
+ import com.itxinfei.auth.auth.granter.RefreshTokenGranter;
+ import com.itxinfei.auth.dto.AuthInfo;
+ import com.itxinfei.auth.dto.TokenParameter;
++import com.itxinfei.auth.support.AuthRateLimiter;
+ import com.itxinfei.auth.utils.TokenUtil;
+ import com.itxinfei.auth.vo.CaptchaVO;
+ import com.itxinfei.auth.vo.ResetUserVO;
+@@ -80,6 +81,7 @@ public class AuthController extends BaseController {
+     private final UserClient userClient;
+     private final SmsClient smsClient;
+     private final MailHelper mailHelper;
++    private final AuthRateLimiter authRateLimiter;
+ 
+     private static final String VALIDATE_SMS_CODE = "validate";
+ 
+@@ -90,6 +92,8 @@ public class AuthController extends BaseController {
+     @PostMapping(value = "/login",produces="application/json")
+     public R<AuthInfo> login(@Valid @RequestBody TokenParameter parameter) {
+ 
++        authRateLimiter.checkLogin(WebUtil.getIp(getRequest()), Fc.toStr(parameter.getLoginId(), parameter.getGrantType()));
++
+         if (tenantProperties.getEnable()){
+             ItxinfeiAssert.notEmpty(parameter.getTenantCode(),ItxinfeiError.Arg,TENANT_CODE_NOT_NULL);
+             if (!Fc.equalsValue(DEFAULT_TENANT_CODE,parameter.getTenantCode())){
+@@ -176,6 +180,7 @@ public class AuthController extends BaseController {
+     @Operation(summary = "发送手机验证码")
+     @GetMapping(value = "/captcha/{phone}",produces="application/json")
+     public R<Boolean> phoneCaptcha(@Parameter(description = "手机号", required = true) @Mobile @PathVariable("phone") String phone) {
++		authRateLimiter.checkCaptcha("phone", phone);
+ 		return smsClient.sendValidate(new SmsValidateDTO().setCode(VALIDATE_SMS_CODE).setPhone(phone));
+     }
+ 
+@@ -184,6 +189,7 @@ public class AuthController extends BaseController {
+     public R<String> sendEmailCode(@Parameter(description = "邮箱", required = true) @PathVariable("email") String email) {
+ 
+         ItxinfeiAssert.isTrue(Validator.isEmail(email), ItxinfeiError.Business, "邮箱 不合法");
++        authRateLimiter.checkCaptcha("email", email);
+ 
+         String code = RandomUtil.random6Num();
+         String msgId = mailHelper.sendText(email, "Itxinfei邮件", "您得验证码："+code+",五分钟内有效");
+diff --git a/itxinfei-auth/src/main/java/com/itxinfei/auth/properties/AuthLimitProperties.java b/itxinfei-auth/src/main/java/com/itxinfei/auth/properties/AuthLimitProperties.java
+new file mode 100644
+index 0000000..4c237da
+--- /dev/null
++++ b/itxinfei-auth/src/main/java/com/itxinfei/auth/properties/AuthLimitProperties.java
+@@ -0,0 +1,48 @@
++package com.itxinfei.auth.properties;
++
++import lombok.AllArgsConstructor;
++import lombok.Data;
++import lombok.NoArgsConstructor;
++import org.springframework.boot.context.properties.ConfigurationProperties;
++
++/**
++ * 登录与验证码频控配置
++ * <br> 默认阈值按「不影响正常登录」设置，可按部署规模调整或直接关闭 </br>
++ *
++ * @author mr.g
++ */
++@Data
++@ConfigurationProperties("itxinfei.auth.limit")
++public class AuthLimitProperties {
++
++    /**
++     * 是否启用频控
++     */
++    private Boolean enabled = Boolean.TRUE;
++
++    /**
++     * 登录频控：按 IP + 登录账号 计数
++     */
++    private Rule login = new Rule(60L, 20);
++
++    /**
++     * 验证码频控：按 手机号/邮箱 计数
++     */
++    private Rule captcha = new Rule(60L, 5);
++
++    @Data
++    @NoArgsConstructor
++    @AllArgsConstructor
++    public static class Rule {
++
++        /**
++         * 统计窗口，单位秒
++         */
++        private Long windowSeconds;
++
++        /**
++         * 窗口内允许的最大请求数
++         */
++        private Integer maxRequests;
++    }
++}
+diff --git a/itxinfei-auth/src/main/java/com/itxinfei/auth/support/AuthRateLimiter.java b/itxinfei-auth/src/main/java/com/itxinfei/auth/support/AuthRateLimiter.java
+new file mode 100644
+index 0000000..70d7bbd
+--- /dev/null
++++ b/itxinfei-auth/src/main/java/com/itxinfei/auth/support/AuthRateLimiter.java
+@@ -0,0 +1,81 @@
++package com.itxinfei.auth.support;
++
++import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.boot.context.properties.EnableConfigurationProperties;
++import org.springframework.stereotype.Component;
++import com.itxinfei.auth.properties.AuthLimitProperties;
++import com.itxinfei.core.exception.enums.ItxinfeiError;
++import com.itxinfei.core.exception.throwable.ItxinfeiException;
++import com.itxinfei.core.redis.cache.RedisService;
++import com.itxinfei.core.util.utils.Fc;
++
++import java.util.concurrent.TimeUnit;
++
++/**
++ * 登录与验证码频控
++ * <br> 使用 Redis 固定窗口计数，默认阈值宽松，可通过 itxinfei.auth.limit 调整或关闭 </br>
++ *
++ * @author mr.g
++ */
++@Slf4j
++@Component
++@RequiredArgsConstructor
++@EnableConfigurationProperties(AuthLimitProperties.class)
++public class AuthRateLimiter {
++
++    /** 频控KEY前缀 **/
++    private static final String KEY_PREFIX = "itxinfei:auth:limit:";
++
++    private final RedisService redisService;
++    private final AuthLimitProperties authLimitProperties;
++
++    /**
++     * 登录频控
++     *
++     * @param ip 请求IP
++     * @param loginId 登录账号
++     */
++    public void checkLogin(String ip, String loginId) {
++        check("login", Fc.toStr(ip, "unknown") + ":" + Fc.toStr(loginId, "unknown"), authLimitProperties.getLogin());
++    }
++
++    /**
++     * 验证码发送频控
++     *
++     * @param scene 场景（phone、email）
++     * @param target 手机号或邮箱
++     */
++    public void checkCaptcha(String scene, String target) {
++        check(scene, Fc.toStr(target, "unknown"), authLimitProperties.getCaptcha());
++    }
++
++    /**
++     * 计数并校验
++     *
++     * @param scene 场景
++     * @param target 计数目标
++     * @param rule 频控规则
++     */
++    void check(String scene, String target, AuthLimitProperties.Rule rule) {
++        if (!Boolean.TRUE.equals(authLimitProperties.getEnabled())
++                || rule == null || rule.getMaxRequests() == null || rule.getMaxRequests() <= 0) {
++            return;
++        }
++
++        long window = rule.getWindowSeconds() == null || rule.getWindowSeconds() <= 0 ? 60L : rule.getWindowSeconds();
++        String key = KEY_PREFIX + scene + ":" + target;
++
++        Long count = redisService.valueOps().increment(key);
++        if (count != null && count == 1L) {
++            redisService.expire(key, window, TimeUnit.SECONDS);
++        }
++
++        if (count != null && count > rule.getMaxRequests()) {
++            Long expire = redisService.getExpire(key, TimeUnit.SECONDS);
++            long wait = expire == null || expire <= 0 ? window : expire;
++            log.warn("触发频控：scene={}，target={}，count={}", scene, target, count);
++            throw new ItxinfeiException(ItxinfeiError.RateLimit.getCode(), "操作过于频繁，请" + wait + "秒后再试");
++        }
++    }
++}
+diff --git a/itxinfei-auth/src/test/java/com/itxinfei/auth/support/AuthRateLimiterTest.java b/itxinfei-auth/src/test/java/com/itxinfei/auth/support/AuthRateLimiterTest.java
+new file mode 100644
+index 0000000..05d1941
+--- /dev/null
++++ b/itxinfei-auth/src/test/java/com/itxinfei/auth/support/AuthRateLimiterTest.java
+@@ -0,0 +1,102 @@
++package com.itxinfei.auth.support;
++
++import org.junit.jupiter.api.BeforeEach;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.mockito.Mock;
++import org.mockito.junit.jupiter.MockitoExtension;
++import org.springframework.data.redis.core.ValueOperations;
++import com.itxinfei.auth.properties.AuthLimitProperties;
++import com.itxinfei.core.exception.throwable.ItxinfeiException;
++import com.itxinfei.core.redis.cache.RedisService;
++
++import java.util.concurrent.TimeUnit;
++
++import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++import static org.mockito.ArgumentMatchers.anyLong;
++import static org.mockito.ArgumentMatchers.anyString;
++import static org.mockito.ArgumentMatchers.eq;
++import static org.mockito.Mockito.never;
++import static org.mockito.Mockito.verify;
++import static org.mockito.Mockito.verifyNoInteractions;
++import static org.mockito.Mockito.when;
++
++/**
++ * {@link AuthRateLimiter} 单元测试
++ *
++ * @author mr.g
++ */
++@ExtendWith(MockitoExtension.class)
++class AuthRateLimiterTest {
++
++    @Mock
++    private RedisService redisService;
++
++    @Mock
++    private ValueOperations<String, Object> valueOperations;
++
++    private AuthLimitProperties properties;
++
++    private AuthRateLimiter authRateLimiter;
++
++    @BeforeEach
++    void setUp() {
++        properties = new AuthLimitProperties();
++        authRateLimiter = new AuthRateLimiter(redisService, properties);
++    }
++
++    @Test
++    @DisplayName("窗口内首次请求设置过期时间且放行")
++    void firstRequestPass() {
++        when(redisService.valueOps()).thenReturn(valueOperations);
++        when(valueOperations.increment(anyString())).thenReturn(1L);
++
++        assertDoesNotThrow(() -> authRateLimiter.checkLogin("127.0.0.1", "admin"));
++        verify(redisService).expire(anyString(), eq(60L), eq(TimeUnit.SECONDS));
++    }
++
++    @Test
++    @DisplayName("达到阈值内不限制，超过阈值抛出限流异常")
++    void overLimitReject() {
++        when(redisService.valueOps()).thenReturn(valueOperations);
++        when(valueOperations.increment(anyString())).thenReturn(21L);
++        when(redisService.getExpire(anyString(), eq(TimeUnit.SECONDS))).thenReturn(30L);
++
++        ItxinfeiException exception = assertThrows(ItxinfeiException.class,
++                () -> authRateLimiter.checkLogin("127.0.0.1", "admin"));
++        assertTrue(exception.getMessage().contains("30"));
++    }
++
++    @Test
++    @DisplayName("验证码使用独立的更严格阈值")
++    void captchaLimit() {
++        when(redisService.valueOps()).thenReturn(valueOperations);
++        when(valueOperations.increment(anyString())).thenReturn(6L, 5L);
++        when(redisService.getExpire(anyString(), eq(TimeUnit.SECONDS))).thenReturn(50L);
++
++        assertThrows(ItxinfeiException.class, () -> authRateLimiter.checkCaptcha("phone", "13800000000"));
++        assertDoesNotThrow(() -> authRateLimiter.checkCaptcha("email", "a@b.com"));
++    }
++
++    @Test
++    @DisplayName("关闭频控后不访问Redis")
++    void disabled() {
++        properties.setEnabled(Boolean.FALSE);
++
++        assertDoesNotThrow(() -> authRateLimiter.checkLogin("127.0.0.1", "admin"));
++        verifyNoInteractions(redisService);
++    }
++
++    @Test
++    @DisplayName("阈值为0表示不限制")
++    void zeroThresholdDisabled() {
++        properties.setLogin(new AuthLimitProperties.Rule(60L, 0));
++
++        assertDoesNotThrow(() -> authRateLimiter.checkLogin("127.0.0.1", "admin"));
++        verify(redisService, never()).valueOps();
++        verify(redisService, never()).expire(anyString(), anyLong(), eq(TimeUnit.SECONDS));
++    }
++}
+diff --git a/itxinfei-boot/src/main/java/com/itxinfei/boot/config/CorsConfig.java b/itxinfei-boot/src/main/java/com/itxinfei/boot/config/CorsConfig.java
+index 9f9cdb6..44f36d6 100644
+--- a/itxinfei-boot/src/main/java/com/itxinfei/boot/config/CorsConfig.java
++++ b/itxinfei-boot/src/main/java/com/itxinfei/boot/config/CorsConfig.java
+@@ -1,5 +1,7 @@
+ package com.itxinfei.boot.config;
+ 
++import lombok.RequiredArgsConstructor;
++import org.springframework.boot.context.properties.EnableConfigurationProperties;
+ import org.springframework.boot.web.servlet.FilterRegistrationBean;
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Configuration;
+@@ -7,22 +9,42 @@ import org.springframework.core.Ordered;
+ import org.springframework.web.cors.CorsConfiguration;
+ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+ import org.springframework.web.filter.CorsFilter;
++import com.itxinfei.core.util.cors.CorsProperties;
++import com.itxinfei.core.util.cors.OriginMatcher;
++
++import java.util.List;
+ 
+ 
+ /**
+  * BOOT项目跨域
++ * <br> 只对白名单来源返回跨域头，配置项为 itxinfei.cors.allowed-origins </br>
+  **/
+ @Configuration
++@RequiredArgsConstructor
++@EnableConfigurationProperties(CorsProperties.class)
+ public class CorsConfig {
+ 
++    private final CorsProperties corsProperties;
++
+     @Bean
+     public FilterRegistrationBean<CorsFilter> corsFilter() {
++        List<String> originList = corsProperties.getAllowedOrigins();
++        List<String> origins = originList == null ? List.of() : originList;
++        // 配置了 * 时浏览器会忽略 Allow-Credentials，这里显式关闭，避免任意来源携带凭证
++        boolean allowAll = OriginMatcher.isAllowAll(origins);
++
+         CorsConfiguration config = new CorsConfiguration();
+-        config.addAllowedOriginPattern("*");
+-        config.setAllowCredentials(true);
+-        config.addAllowedMethod("*");
++        if (allowAll) {
++            config.addAllowedOriginPattern("*");
++        } else {
++            origins.forEach(config::addAllowedOriginPattern);
++        }
++        config.setAllowCredentials(Boolean.TRUE.equals(corsProperties.getAllowCredentials()) && !allowAll);
++        config.setAllowedMethods(corsProperties.getAllowedMethods());
+         config.addAllowedHeader("*");
+-        config.setMaxAge(1800L);
++        config.setExposedHeaders(corsProperties.getExposedHeaders());
++        config.setMaxAge(corsProperties.getMaxAge());
++
+         UrlBasedCorsConfigurationSource configSource = new UrlBasedCorsConfigurationSource();
+         configSource.registerCorsConfiguration("/**", config);
+ 
+diff --git a/itxinfei-boot/src/main/resources/application.yml b/itxinfei-boot/src/main/resources/application.yml
+index 6fb65c8..9efe92b 100644
+--- a/itxinfei-boot/src/main/resources/application.yml
++++ b/itxinfei-boot/src/main/resources/application.yml
+@@ -89,8 +89,8 @@ management:
+   endpoints:
+     web:
+       exposure:
+-        #开启所有接口
+-        include: "*"
++        #默认只暴露健康检查与构建信息，需要更多端点请按需追加
++        include: health,info
+ 
+ springdoc:
+   api-docs:
+@@ -100,9 +100,9 @@ springdoc:
+ knife4j:
+   #启用
+   enable: true
+-  #基础认证
++  #基础认证（默认开启，避免接口文档匿名可读；用户名密码为演示值，上线必须替换）
+   basic:
+-    enable: false
++    enable: true
+     username: itxinfei
+     password: itxinfei
+   #增强配置
+diff --git a/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/config/JwtSecretAutoConfiguration.java b/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/config/JwtSecretAutoConfiguration.java
+new file mode 100644
+index 0000000..30ccdc0
+--- /dev/null
++++ b/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/config/JwtSecretAutoConfiguration.java
+@@ -0,0 +1,43 @@
++package com.itxinfei.core.auth.config;
++
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.boot.ApplicationRunner;
++import org.springframework.boot.autoconfigure.AutoConfiguration;
++import org.springframework.boot.context.properties.EnableConfigurationProperties;
++import org.springframework.context.annotation.Bean;
++import org.springframework.core.env.Environment;
++import com.itxinfei.core.auth.properties.AuthProperties;
++import com.itxinfei.core.util.constants.ItxinfeiConstants;
++import com.itxinfei.core.util.utils.Fc;
++import com.itxinfei.core.util.utils.StringUtil;
++
++/**
++ * JWT 密钥启动检查
++ * <br> 未配置 itxinfei.auth.jwt-secret 时回退到内置演示密钥，非开发环境启动输出安全告警 </br>
++ *
++ * @author mr.g
++ */
++@Slf4j
++@AutoConfiguration
++@EnableConfigurationProperties({AuthProperties.class})
++public class JwtSecretAutoConfiguration {
++
++    @Bean
++    public ApplicationRunner jwtSecretWarner(AuthProperties authProperties, Environment environment) {
++        return args -> {
++            if (StringUtil.isNotBlank(authProperties.getJwtSecret())) {
++                return;
++            }
++            String env = Fc.toStr(environment.getProperty("itxinfei.env"), String.join(",", environment.getActiveProfiles()));
++            if (Fc.equalsValue(ItxinfeiConstants.DEV_CODE, env)) {
++                log.info("当前使用内置默认 JWT 密钥（开发环境）。上线前请配置 itxinfei.auth.jwt-secret，轮换步骤见 BACKEND-REVIEW.md");
++                return;
++            }
++            log.warn("========================================================================");
++            log.warn("安全告警：未配置 itxinfei.auth.jwt-secret，当前使用源码内置的演示 JWT 密钥（环境：{}）", Fc.isBlank(env) ? "unknown" : env);
++            log.warn("内置密钥随源码公开，任何人可伪造令牌；请在 Nacos 或环境变量中配置独立随机密钥后重启全部服务");
++            log.warn("密钥轮换步骤见仓库根目录 BACKEND-REVIEW.md「JWT 密钥外置与轮换」");
++            log.warn("========================================================================");
++        };
++    }
++}
+diff --git a/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/properties/AuthDefExculdesUrl.java b/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/properties/AuthDefExculdesUrl.java
+index 1b2736e..380f452 100644
+--- a/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/properties/AuthDefExculdesUrl.java
++++ b/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/properties/AuthDefExculdesUrl.java
+@@ -21,7 +21,6 @@ public class AuthDefExculdesUrl {
+         exculudesUrl.add("/swagger-resources/**");
+         exculudesUrl.add("/doc.html");
+         exculudesUrl.add("/webjars/**");
+-        exculudesUrl.add("/druid/**");
+     }
+ 
+     /**
+diff --git a/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/properties/AuthProperties.java b/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/properties/AuthProperties.java
+index 4c64deb..1c21904 100644
+--- a/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/properties/AuthProperties.java
++++ b/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/properties/AuthProperties.java
+@@ -39,6 +39,12 @@ public class AuthProperties {
+      */
+     private Boolean cookie = Boolean.FALSE;
+ 
++    /**
++     * JWT 签名密钥
++     * <br> 为空时回退到内置的演示密钥，保证已有令牌继续可用；上线前必须通过 itxinfei.auth.jwt-secret 配置为自己的随机密钥 </br>
++     */
++    private String jwtSecret;
++
+     @Data
+     public static class Client{
+         /** 客户端编码 */
+diff --git a/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/utils/JwtUtil.java b/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/utils/JwtUtil.java
+index 75277d7..91c7309 100644
+--- a/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/utils/JwtUtil.java
++++ b/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/utils/JwtUtil.java
+@@ -15,6 +15,7 @@ import com.itxinfei.core.util.utils.StringUtil;
+ import com.itxinfei.core.util.utils.WebUtil;
+ 
+ import javax.crypto.spec.SecretKeySpec;
++import java.nio.charset.StandardCharsets;
+ import java.security.Key;
+ import java.util.Date;
+ import java.util.Map;
+@@ -32,6 +33,36 @@ public class JwtUtil {
+      **/
+     public static Integer AUTH_LENGTH = TokenConstant.TOKEN_PREFIX.length()+1;
+ 
++    /**
++     * 获取JWT签名密钥
++     * <br> 优先使用配置项 itxinfei.auth.jwt-secret，未配置时回退到内置默认密钥，保证升级后已有令牌继续可用 </br>
++     *
++     * @return 签名密钥
++     */
++    private static byte[] signKey() {
++        AuthProperties properties = null;
++        try {
++            properties = SpringUtil.getBean(AuthProperties.class);
++        } catch (Exception e) {
++            // 非 Spring 环境（如单元测试）或未注册 AuthProperties 时回退到默认密钥
++            log.debug("未获取到配置项 itxinfei.auth.jwt-secret，使用内置默认密钥：{}", e.getMessage());
++        }
++        return signKey(properties);
++    }
++
++    /**
++     * 计算签名密钥，未配置时回退到内置默认密钥
++     *
++     * @param properties 鉴权配置
++     * @return 签名密钥
++     */
++    static byte[] signKey(AuthProperties properties) {
++        if (Fc.notNull(properties) && StringUtil.isNotBlank(properties.getJwtSecret())) {
++            return properties.getJwtSecret().getBytes(StandardCharsets.UTF_8);
++        }
++        return TokenConstant.JWT_BASE64_SECURITY;
++    }
++
+     /**
+      * 解析令牌
+      *
+@@ -47,7 +78,7 @@ public class JwtUtil {
+ 
+         try {
+             return Jwts.parser()
+-					.verifyWith(new SecretKeySpec(TokenConstant.JWT_BASE64_SECURITY, SignatureAlgorithm.HS256.getJcaName()))
++					.verifyWith(new SecretKeySpec(signKey(), SignatureAlgorithm.HS256.getJcaName()))
+ 					.build()
+ 					.parseSignedClaims(token)
+ 					.getPayload();
+@@ -124,7 +155,7 @@ public class JwtUtil {
+         Date now = new Date(nowMillis);
+ 
+         //生成签名密钥
+-        Key signingKey = new SecretKeySpec(TokenConstant.JWT_BASE64_SECURITY, signatureAlgorithm.getJcaName());
++        Key signingKey = new SecretKeySpec(signKey(), signatureAlgorithm.getJcaName());
+ 
+         //添加构成JWT的类
+         JwtBuilder builder = Jwts.builder().setHeaderParam("Type", "JsonWebToken")
+diff --git a/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/utils/RoleGrantUtil.java b/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/utils/RoleGrantUtil.java
+new file mode 100644
+index 0000000..26c85f5
+--- /dev/null
++++ b/itxinfei-core/itxinfei-core-auth/src/main/java/com/itxinfei/core/auth/utils/RoleGrantUtil.java
+@@ -0,0 +1,31 @@
++package com.itxinfei.core.auth.utils;
++
++import com.itxinfei.core.auth.utils.constant.RoleConstant;
++
++import java.util.Collection;
++
++/**
++ * 角色授予校验
++ * <br> 超级管理员角色只能由超级管理员授予，避免拥有「设置角色」权限的普通账号自我提权 </br>
++ *
++ * @author mr.g
++ */
++public final class RoleGrantUtil {
++
++    private RoleGrantUtil() {
++    }
++
++    /**
++     * 是否可以授予指定角色
++     *
++     * @param currentUserIsRoot 当前登录用户是否为超级管理员
++     * @param roleIds 待授予的角色ID
++     * @return 是否可以授予
++     */
++    public static boolean canGrant(boolean currentUserIsRoot, Collection<Long> roleIds) {
++        if (roleIds == null || roleIds.isEmpty()) {
++            return true;
++        }
++        return currentUserIsRoot || !roleIds.contains(RoleConstant.ROOT_ID);
++    }
++}
+diff --git a/itxinfei-core/itxinfei-core-auth/src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports b/itxinfei-core/itxinfei-core-auth/src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports
+index 4322650..e1db188 100644
+--- a/itxinfei-core/itxinfei-core-auth/src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports
++++ b/itxinfei-core/itxinfei-core-auth/src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports
+@@ -2,4 +2,5 @@ com.itxinfei.core.auth.user.UserConfiguration
+ com.itxinfei.core.auth.aspect.FunctionAuthAspect
+ com.itxinfei.core.auth.config.ClientConfigurer
+ com.itxinfei.core.auth.config.FunctionGenerate
+-com.itxinfei.core.auth.endpoint.BuiltEndpoint
+\ No newline at end of file
++com.itxinfei.core.auth.endpoint.BuiltEndpoint
++com.itxinfei.core.auth.config.JwtSecretAutoConfiguration
+\ No newline at end of file
+diff --git a/itxinfei-core/itxinfei-core-auth/src/test/java/com/itxinfei/core/auth/utils/JwtUtilTest.java b/itxinfei-core/itxinfei-core-auth/src/test/java/com/itxinfei/core/auth/utils/JwtUtilTest.java
+index 513dc60..a0de360 100644
+--- a/itxinfei-core/itxinfei-core-auth/src/test/java/com/itxinfei/core/auth/utils/JwtUtilTest.java
++++ b/itxinfei-core/itxinfei-core-auth/src/test/java/com/itxinfei/core/auth/utils/JwtUtilTest.java
+@@ -3,10 +3,14 @@ package com.itxinfei.core.auth.utils;
+ import io.jsonwebtoken.Claims;
+ import org.junit.jupiter.api.DisplayName;
+ import org.junit.jupiter.api.Test;
++import com.itxinfei.core.auth.properties.AuthProperties;
++import com.itxinfei.core.util.constants.TokenConstant;
+ 
++import java.nio.charset.StandardCharsets;
+ import java.util.HashMap;
+ import java.util.Map;
+ 
++import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+ import static org.junit.jupiter.api.Assertions.assertEquals;
+ import static org.junit.jupiter.api.Assertions.assertNotNull;
+ import static org.junit.jupiter.api.Assertions.assertNull;
+@@ -76,4 +80,22 @@ class JwtUtilTest {
+         assertEquals("", JwtUtil.parsingToken("abc"));
+         assertEquals("", JwtUtil.parsingToken(""));
+     }
++
++    @Test
++    @DisplayName("未配置 jwt-secret 时回退到内置默认密钥")
++    void signKeyFallback() {
++        assertArrayEquals(TokenConstant.JWT_BASE64_SECURITY, JwtUtil.signKey(null));
++        assertArrayEquals(TokenConstant.JWT_BASE64_SECURITY, JwtUtil.signKey(new AuthProperties()));
++        AuthProperties blank = new AuthProperties();
++        blank.setJwtSecret(" ");
++        assertArrayEquals(TokenConstant.JWT_BASE64_SECURITY, JwtUtil.signKey(blank));
++    }
++
++    @Test
++    @DisplayName("配置 jwt-secret 后使用配置的密钥")
++    void signKeyFromProperties() {
++        AuthProperties properties = new AuthProperties();
++        properties.setJwtSecret("itxinfei-unit-test-secret-0123456789abcdef");
++        assertArrayEquals(properties.getJwtSecret().getBytes(StandardCharsets.UTF_8), JwtUtil.signKey(properties));
++    }
+ }
+diff --git a/itxinfei-core/itxinfei-core-auth/src/test/java/com/itxinfei/core/auth/utils/RoleGrantUtilTest.java b/itxinfei-core/itxinfei-core-auth/src/test/java/com/itxinfei/core/auth/utils/RoleGrantUtilTest.java
+new file mode 100644
+index 0000000..f61be9b
+--- /dev/null
++++ b/itxinfei-core/itxinfei-core-auth/src/test/java/com/itxinfei/core/auth/utils/RoleGrantUtilTest.java
+@@ -0,0 +1,45 @@
++package com.itxinfei.core.auth.utils;
++
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import com.itxinfei.core.auth.utils.constant.RoleConstant;
++
++import java.util.Collections;
++import java.util.List;
++
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++/**
++ * {@link RoleGrantUtil} 单元测试
++ *
++ * @author mr.g
++ */
++class RoleGrantUtilTest {
++
++    @Test
++    @DisplayName("超级管理员可以授予超级管理员角色")
++    void rootCanGrantRoot() {
++        assertTrue(RoleGrantUtil.canGrant(true, List.of(RoleConstant.ROOT_ID, 3L)));
++    }
++
++    @Test
++    @DisplayName("非超级管理员不能授予超级管理员角色")
++    void notRootCanNotGrantRoot() {
++        assertFalse(RoleGrantUtil.canGrant(false, List.of(RoleConstant.ROOT_ID)));
++        assertFalse(RoleGrantUtil.canGrant(false, List.of(RoleConstant.ROOT_ID, 3L)));
++    }
++
++    @Test
++    @DisplayName("非超级管理员可以授予普通角色")
++    void notRootCanGrantNormalRole() {
++        assertTrue(RoleGrantUtil.canGrant(false, List.of(3L, 4L)));
++    }
++
++    @Test
++    @DisplayName("清空角色时无需校验")
++    void emptyRoleIds() {
++        assertTrue(RoleGrantUtil.canGrant(false, Collections.emptyList()));
++        assertTrue(RoleGrantUtil.canGrant(false, null));
++    }
++}
+diff --git a/itxinfei-core/itxinfei-core-dbs/src/main/java/com/itxinfei/core/dbs/config/DruidConfig.java b/itxinfei-core/itxinfei-core-dbs/src/main/java/com/itxinfei/core/dbs/config/DruidConfig.java
+index 401bbb9..d98ba87 100644
+--- a/itxinfei-core/itxinfei-core-dbs/src/main/java/com/itxinfei/core/dbs/config/DruidConfig.java
++++ b/itxinfei-core/itxinfei-core-dbs/src/main/java/com/itxinfei/core/dbs/config/DruidConfig.java
+@@ -2,6 +2,7 @@ package com.itxinfei.core.dbs.config;
+ 
+ import com.alibaba.druid.support.jakarta.WebStatFilter;
+ import com.alibaba.druid.support.jakarta.StatViewServlet;
++import lombok.extern.slf4j.Slf4j;
+ import org.springframework.boot.autoconfigure.AutoConfiguration;
+ import org.springframework.boot.context.properties.EnableConfigurationProperties;
+ import org.springframework.boot.web.servlet.FilterRegistrationBean;
+@@ -15,18 +16,24 @@ import com.itxinfei.core.util.utils.Fc;
+  *
+  * @author mr.g
+  */
++@Slf4j
+ @AutoConfiguration
+ @EnableConfigurationProperties(DruidProperties.class)
+ public class DruidConfig {
+ 
+     /**
+      * 主要实现web监控的配置处理
++     * <br> 未配置登录账号密码时不注册监控页，避免匿名访问数据源、SQL、Session 等信息 </br>
+      *
+      * @param druidProperties 配置文件
+      * @return
+      */
+     @Bean
+     public ServletRegistrationBean<StatViewServlet> druidServlet(DruidProperties druidProperties) {
++        if (Fc.isBlank(druidProperties.getLoginUsername()) || Fc.isBlank(druidProperties.getLoginPassword())) {
++            log.warn("未配置 itxinfei.druid.login-username/login-password，Druid 监控页已关闭");
++            return null;
++        }
+         ServletRegistrationBean<StatViewServlet> servletRegistrationBean = new ServletRegistrationBean<>(
+                 //表示进行druid监控的配置处理操作
+                 new StatViewServlet(), "/druid/*");
+@@ -39,17 +46,11 @@ public class DruidConfig {
+             servletRegistrationBean.addInitParameter("deny", druidProperties.getDeny());
+         }
+         //用户名
+-        if (Fc.isNotBlank(druidProperties.getLoginUsername())){
+-            servletRegistrationBean.addInitParameter("loginUsername", druidProperties.getLoginUsername());
+-        }
++        servletRegistrationBean.addInitParameter("loginUsername", druidProperties.getLoginUsername());
+         //密码
+-        if (Fc.isNotBlank(druidProperties.getLoginPassword())){
+-            servletRegistrationBean.addInitParameter("loginPassword", druidProperties.getLoginPassword());
+-        }
+-        //是否可以重置数据源
+-        if (Fc.notNull(druidProperties.getResetEnable())){
+-            servletRegistrationBean.addInitParameter("resetEnable", Fc.toStr(Fc.toBool(druidProperties.getResetEnable())));
+-        }
++        servletRegistrationBean.addInitParameter("loginPassword", druidProperties.getLoginPassword());
++        //是否可以重置数据源，默认关闭
++        servletRegistrationBean.addInitParameter("resetEnable", Fc.toStr(Fc.toBool(druidProperties.getResetEnable())));
+         return servletRegistrationBean;
+ 
+     }
+diff --git a/itxinfei-core/itxinfei-core-util/src/main/java/com/itxinfei/core/util/cors/CorsProperties.java b/itxinfei-core/itxinfei-core-util/src/main/java/com/itxinfei/core/util/cors/CorsProperties.java
+new file mode 100644
+index 0000000..ec1c43a
+--- /dev/null
++++ b/itxinfei-core/itxinfei-core-util/src/main/java/com/itxinfei/core/util/cors/CorsProperties.java
+@@ -0,0 +1,55 @@
++package com.itxinfei.core.util.cors;
++
++import lombok.Data;
++import org.springframework.boot.context.properties.ConfigurationProperties;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * 跨域配置
++ * <br> 网关与单体形态共用，只对白名单内的来源返回跨域响应头，避免任意 Origin 反射配合 credentials 带来的跨站读取风险 </br>
++ *
++ * @author mr.g
++ */
++@Data
++@ConfigurationProperties("itxinfei.cors")
++public class CorsProperties {
++
++    /**
++     * 允许跨域的来源，支持通配符（如 https://*.example.com）；配置 * 表示允许全部来源，此时不会返回 Allow-Credentials
++     */
++    private List<String> allowedOrigins = new ArrayList<>(List.of(
++            "http://localhost:5173",
++            "http://127.0.0.1:5173",
++            "http://localhost:5174",
++            "http://127.0.0.1:5174",
++            "http://localhost:5777",
++            "http://127.0.0.1:5777",
++            "http://localhost:5778",
++            "http://127.0.0.1:5778",
++            "http://localhost:5555",
++            "http://127.0.0.1:5555",
++            "http://localhost:8080",
++            "http://127.0.0.1:8080"));
++
++    /**
++     * 允许跨域的请求方法
++     */
++    private List<String> allowedMethods = new ArrayList<>(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"));
++
++    /**
++     * 允许前端读取的响应头
++     */
++    private List<String> exposedHeaders = new ArrayList<>(List.of("*"));
++
++    /**
++     * 是否允许携带凭证（cookie）；当 allowedOrigins 配置为 * 时强制不生效
++     */
++    private Boolean allowCredentials = Boolean.TRUE;
++
++    /**
++     * 预检结果缓存秒数
++     */
++    private Long maxAge = 3600L;
++}
+diff --git a/itxinfei-core/itxinfei-core-util/src/main/java/com/itxinfei/core/util/cors/OriginMatcher.java b/itxinfei-core/itxinfei-core-util/src/main/java/com/itxinfei/core/util/cors/OriginMatcher.java
+new file mode 100644
+index 0000000..41c28ee
+--- /dev/null
++++ b/itxinfei-core/itxinfei-core-util/src/main/java/com/itxinfei/core/util/cors/OriginMatcher.java
+@@ -0,0 +1,75 @@
++package com.itxinfei.core.util.cors;
++
++import java.util.Collection;
++import java.util.Map;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.regex.Pattern;
++
++/**
++ * 跨域来源匹配
++ * <br> 支持精确匹配与通配符匹配（如 https://*.example.com） </br>
++ *
++ * @author mr.g
++ */
++public final class OriginMatcher {
++
++    private static final String ALL = "*";
++
++    private static final Map<String, Pattern> PATTERN_CACHE = new ConcurrentHashMap<>();
++
++    private OriginMatcher() {
++    }
++
++    /**
++     * 来源是否命中白名单
++     *
++     * @param patterns 白名单
++     * @param origin 请求来源
++     * @return 是否命中
++     */
++    public static boolean matches(Collection<String> patterns, String origin) {
++        if (origin == null || origin.isBlank() || patterns == null) {
++            return false;
++        }
++        for (String item : patterns) {
++            if (item == null || item.isBlank()) {
++                continue;
++            }
++            String pattern = item.trim();
++            if (ALL.equals(pattern) || pattern.equalsIgnoreCase(origin)) {
++                return true;
++            }
++            if (pattern.indexOf('*') >= 0
++                    && PATTERN_CACHE.computeIfAbsent(pattern, OriginMatcher::toPattern).matcher(origin).matches()) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    /**
++     * 是否允许全部来源
++     *
++     * @param patterns 白名单
++     * @return 是否允许全部来源
++     */
++    public static boolean isAllowAll(Collection<String> patterns) {
++        if (patterns == null) {
++            return false;
++        }
++        return patterns.stream().anyMatch(item -> item != null && ALL.equals(item.trim()));
++    }
++
++    private static Pattern toPattern(String pattern) {
++        StringBuilder regex = new StringBuilder();
++        for (String part : pattern.split("\\*", -1)) {
++            if (!regex.isEmpty()) {
++                regex.append(".*");
++            }
++            if (!part.isEmpty()) {
++                regex.append(Pattern.quote(part));
++            }
++        }
++        return Pattern.compile("^" + regex + "$", Pattern.CASE_INSENSITIVE);
++    }
++}
+diff --git a/itxinfei-core/itxinfei-core-util/src/test/java/com/itxinfei/core/util/cors/OriginMatcherTest.java b/itxinfei-core/itxinfei-core-util/src/test/java/com/itxinfei/core/util/cors/OriginMatcherTest.java
+new file mode 100644
+index 0000000..14d0ae6
+--- /dev/null
++++ b/itxinfei-core/itxinfei-core-util/src/test/java/com/itxinfei/core/util/cors/OriginMatcherTest.java
+@@ -0,0 +1,61 @@
++package com.itxinfei.core.util.cors;
++
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.List;
++
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++/**
++ * {@link OriginMatcher} 单元测试
++ *
++ * @author mr.g
++ */
++class OriginMatcherTest {
++
++    private static final List<String> ORIGINS = List.of(
++            "http://localhost:5777",
++            "http://127.0.0.1:5777",
++            "https://*.example.com");
++
++    @Test
++    @DisplayName("精确匹配白名单来源")
++    void exactMatch() {
++        assertTrue(OriginMatcher.matches(ORIGINS, "http://localhost:5777"));
++        assertTrue(OriginMatcher.matches(ORIGINS, "http://127.0.0.1:5777"));
++    }
++
++    @Test
++    @DisplayName("通配符匹配子域名来源")
++    void wildcardMatch() {
++        assertTrue(OriginMatcher.matches(ORIGINS, "https://admin.example.com"));
++        assertTrue(OriginMatcher.matches(ORIGINS, "https://a.b.example.com"));
++        assertFalse(OriginMatcher.matches(ORIGINS, "https://example.com"));
++        assertFalse(OriginMatcher.matches(ORIGINS, "http://admin.example.com"));
++    }
++
++    @Test
++    @DisplayName("非白名单来源不匹配")
++    void rejectUnknownOrigin() {
++        assertFalse(OriginMatcher.matches(ORIGINS, "https://evil.com"));
++        assertFalse(OriginMatcher.matches(ORIGINS, "http://localhost:5778"));
++        assertFalse(OriginMatcher.matches(ORIGINS, null));
++        assertFalse(OriginMatcher.matches(ORIGINS, " "));
++        assertFalse(OriginMatcher.matches(null, "http://localhost:5777"));
++        assertFalse(OriginMatcher.matches(Collections.emptyList(), "http://localhost:5777"));
++    }
++
++    @Test
++    @DisplayName("通配符 * 表示允许全部来源")
++    void allowAll() {
++        List<String> origins = new ArrayList<>();
++        origins.add("*");
++        assertTrue(OriginMatcher.matches(origins, "https://any.example.com"));
++        assertTrue(OriginMatcher.isAllowAll(origins));
++        assertFalse(OriginMatcher.isAllowAll(ORIGINS));
++    }
++}
+diff --git a/itxinfei-gateway/src/main/java/com/itxinfei/gateway/filter/AuthFilter.java b/itxinfei-gateway/src/main/java/com/itxinfei/gateway/filter/AuthFilter.java
+index c39980b..ad83962 100644
+--- a/itxinfei-gateway/src/main/java/com/itxinfei/gateway/filter/AuthFilter.java
++++ b/itxinfei-gateway/src/main/java/com/itxinfei/gateway/filter/AuthFilter.java
+@@ -66,6 +66,9 @@ public class AuthFilter implements GlobalFilter, Ordered {
+     private final AuthProperties authProperties;
+     private final AntPathMatcher antPathMatcher = new AntPathMatcher();
+ 
++    /** 内部接口前缀，仅允许服务间直连调用 **/
++    private static final String FEIGN_PATH_PREFIX = "/feign/";
++
+     @Override
+     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+         Route route = (Route) exchange.getAttributes().get(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR);
+@@ -74,6 +77,11 @@ public class AuthFilter implements GlobalFilter, Ordered {
+                 path.replace(StringPool.SLASH+route.getId(),StringPool.EMPTY) :
+                 path;
+ 
++        // 内部 Feign 接口只用于服务间直连调用，禁止通过网关访问
++        if (isInternalApi(path) || isInternalApi(currentPath)) {
++            return notFound(exchange.getResponse(), "内部接口禁止通过网关访问");
++        }
++
+         String token = TokenUtil.getToken(exchange.getRequest());
+         if (Fc.isNotBlank(token)) {
+ 
+@@ -118,6 +126,16 @@ public class AuthFilter implements GlobalFilter, Ordered {
+         }
+     }
+ 
++    /**
++     * 是否内部接口
++     *
++     * @param path 请求地址
++     * @return 是否内部接口
++     **/
++    private boolean isInternalApi(String path) {
++        return path != null && (path.startsWith(FEIGN_PATH_PREFIX) || path.endsWith("/feign") || path.contains(FEIGN_PATH_PREFIX));
++    }
++
+     /**
+      * 是否拥有权限
+      * @Author mr.g
+@@ -182,6 +200,16 @@ public class AuthFilter implements GlobalFilter, Ordered {
+         return sendMesg(HttpStatus.UNAUTHORIZED, resp,result);
+     }
+ 
++    private Mono<Void> notFound(ServerHttpResponse resp, String msg) {
++        String result = "";
++        try {
++            result = objectMapper.writeValueAsString(response(HttpStatus.NOT_FOUND.value(), msg));
++        } catch (JsonProcessingException e) {
++            log.error(e.getMessage(), e);
++        }
++        return sendMesg(HttpStatus.NOT_FOUND, resp, result);
++    }
++
+     private Mono<Void> unAuth(ServerHttpResponse resp, String msg) {
+         String result = "";
+         try {
+diff --git a/itxinfei-gateway/src/main/java/com/itxinfei/gateway/gateway/config/CorsConfig.java b/itxinfei-gateway/src/main/java/com/itxinfei/gateway/gateway/config/CorsConfig.java
+index 971b44e..38c2543 100644
+--- a/itxinfei-gateway/src/main/java/com/itxinfei/gateway/gateway/config/CorsConfig.java
++++ b/itxinfei-gateway/src/main/java/com/itxinfei/gateway/gateway/config/CorsConfig.java
+@@ -1,7 +1,9 @@
+ package com.itxinfei.gateway.gateway.config;
+ 
++import lombok.RequiredArgsConstructor;
+ import org.springframework.beans.factory.ObjectProvider;
+ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
++import org.springframework.boot.context.properties.EnableConfigurationProperties;
+ import org.springframework.boot.http.converter.autoconfigure.HttpMessageConverters;
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Configuration;
+@@ -14,18 +16,24 @@ import org.springframework.http.server.reactive.ServerHttpResponse;
+ import org.springframework.web.cors.reactive.CorsUtils;
+ import org.springframework.web.server.WebFilter;
+ import reactor.core.publisher.Mono;
++import com.itxinfei.core.util.cors.CorsProperties;
++import com.itxinfei.core.util.cors.OriginMatcher;
+ 
++import java.util.List;
+ import java.util.stream.Collectors;
+ 
+ /**
+  * 跨域
++ * <br> 只对白名单来源返回跨域头，配置项为 itxinfei.cors.allowed-origins </br>
+  *
+  * @author mr.g
+  */
+ @Configuration
++@RequiredArgsConstructor
++@EnableConfigurationProperties(CorsProperties.class)
+ public class CorsConfig {
+-    private static final String ALL = "*";
+-    private static final String MAX_AGE = "18000L";
++
++    private final CorsProperties corsProperties;
+ 
+     /**
+      * @Author 郭丁志
+@@ -40,18 +48,37 @@ public class CorsConfig {
+             if (!CorsUtils.isCorsRequest(request)) {
+                 return chain.filter(ctx);
+             }
+-            HttpHeaders requestHeaders = request.getHeaders();
++
+             ServerHttpResponse response = ctx.getResponse();
+-            HttpMethod requestMethod = requestHeaders.getAccessControlRequestMethod();
++            String origin = request.getHeaders().getOrigin();
++            // 只允许白名单内的来源跨域：预检直接拒绝，普通请求不返回跨域头由浏览器拦截响应
++            if (!OriginMatcher.matches(corsProperties.getAllowedOrigins(), origin)) {
++                if (request.getMethod() == HttpMethod.OPTIONS) {
++                    response.setStatusCode(HttpStatus.FORBIDDEN);
++                    return Mono.empty();
++                }
++                return chain.filter(ctx);
++            }
++
+             HttpHeaders headers = response.getHeaders();
+-            headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, requestHeaders.getOrigin());
+-            headers.addAll(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, requestHeaders.getAccessControlRequestHeaders());
+-            if (requestMethod != null) {
+-                headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, requestMethod.name());
++            headers.set(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin);
++            headers.set(HttpHeaders.VARY, HttpHeaders.ORIGIN);
++            headers.set(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, String.join(",", corsProperties.getAllowedMethods()));
++
++            List<String> requestHeaders = request.getHeaders().getAccessControlRequestHeaders();
++            if (requestHeaders != null && !requestHeaders.isEmpty()) {
++                headers.setAccessControlAllowHeaders(requestHeaders);
++            }
++            List<String> exposedHeaders = corsProperties.getExposedHeaders();
++            if (exposedHeaders != null && !exposedHeaders.isEmpty()) {
++                headers.setAccessControlExposeHeaders(exposedHeaders);
+             }
+-            headers.add(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
+-            headers.add(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, ALL);
+-            headers.add(HttpHeaders.ACCESS_CONTROL_MAX_AGE, MAX_AGE);
++            // 配置了 * 时浏览器会忽略 Allow-Credentials，这里显式不再返回，避免任意来源携带凭证
++            if (Boolean.TRUE.equals(corsProperties.getAllowCredentials()) && !OriginMatcher.isAllowAll(corsProperties.getAllowedOrigins())) {
++                headers.set(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
++            }
++            headers.set(HttpHeaders.ACCESS_CONTROL_MAX_AGE, String.valueOf(corsProperties.getMaxAge()));
++
+             if (request.getMethod() == HttpMethod.OPTIONS) {
+                 response.setStatusCode(HttpStatus.OK);
+                 return Mono.empty();
+diff --git a/itxinfei-ops/itxinfei-doc/src/main/resources/application.yml b/itxinfei-ops/itxinfei-doc/src/main/resources/application.yml
+index bdc5614..49dfcaa 100644
+--- a/itxinfei-ops/itxinfei-doc/src/main/resources/application.yml
++++ b/itxinfei-ops/itxinfei-doc/src/main/resources/application.yml
+@@ -19,6 +19,11 @@ spring:
+ 
+ knife4j:
+   enableAggregation: true
++  #基础认证（默认开启，避免聚合文档匿名可读；用户名密码为演示值，上线必须替换）
++  basic-auth:
++    enable: true
++    username: itxinfei
++    password: itxinfei
+   cloud:
+     enable: true
+     routes:
+diff --git a/itxinfei-upms/itxinfei-user/src/main/java/com/itxinfei/user/service/impl/CoreUserServiceImpl.java b/itxinfei-upms/itxinfei-user/src/main/java/com/itxinfei/user/service/impl/CoreUserServiceImpl.java
+index 36fa82d..e8083c1 100644
+--- a/itxinfei-upms/itxinfei-user/src/main/java/com/itxinfei/user/service/impl/CoreUserServiceImpl.java
++++ b/itxinfei-upms/itxinfei-user/src/main/java/com/itxinfei/user/service/impl/CoreUserServiceImpl.java
+@@ -17,6 +17,7 @@ import com.itxinfei.common.constants.ParamsConstants;
+ import com.itxinfei.common.enums.IdTypeEnum;
+ import com.itxinfei.common.enums.UserTypeEnum;
+ import com.itxinfei.common.validated.group.Validation;
++import com.itxinfei.core.auth.utils.RoleGrantUtil;
+ import com.itxinfei.core.auth.utils.ShieldUtil;
+ import com.itxinfei.core.auth.utils.constant.RoleConstant;
+ import com.itxinfei.core.dbs.service.impl.BaseServiceImpl;
+@@ -313,6 +314,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
+ 
+     @Override
+     public Boolean updateUsersRole(List<Long> userIds, List<Long> roleIds) {
++        checkRootRoleGrantable(roleIds);
+         coreUserRoleDao.deleteByUserIds(userIds);
+         // 清除缓存
+         CacheUtil.clear(CacheNames.USER_KEY);
+@@ -355,6 +357,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
+ 
+     @Override
+     public boolean addRoleUsers(Long roleId, List<Long> userIds) {
++        checkRootRoleGrantable(Collections.singletonList(roleId));
+         List<CoreUserRole> list = new ArrayList<>();
+         userIds.forEach((userId)-> list.add(new CoreUserRole()
+                 .setRoleId(roleId)
+@@ -376,6 +379,15 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
+         return coreUserRoleDao.deleteByRoleAndUserIds(roleId, userIds);
+     }
+ 
++    /**
++     * 校验是否有权授予角色：只有超级管理员可以授予超级管理员角色
++     *
++     * @param roleIds 待授予的角色ID
++     */
++    private void checkRootRoleGrantable(List<Long> roleIds) {
++        ItxinfeiAssert.isTrue(RoleGrantUtil.canGrant(ShieldUtil.isRoot(), roleIds), ItxinfeiError.Auth, "只有超级管理员可以授予超级管理员角色");
++    }
++
+     @Override
+     public CoreUser selectByPhone(String phone,String tenantCode) {
+         return coreUserDao.selectByPhone(phone, tenantCode);

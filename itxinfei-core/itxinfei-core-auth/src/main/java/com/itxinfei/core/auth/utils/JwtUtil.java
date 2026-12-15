@@ -15,6 +15,7 @@ import com.itxinfei.core.util.utils.StringUtil;
 import com.itxinfei.core.util.utils.WebUtil;
 
 import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 import java.util.Map;
@@ -33,6 +34,36 @@ public class JwtUtil {
     public static Integer AUTH_LENGTH = TokenConstant.TOKEN_PREFIX.length()+1;
 
     /**
+     * 获取JWT签名密钥
+     * <br> 优先使用配置项 itxinfei.auth.jwt-secret，未配置时回退到内置默认密钥，保证升级后已有令牌继续可用 </br>
+     *
+     * @return 签名密钥
+     */
+    private static byte[] signKey() {
+        AuthProperties properties = null;
+        try {
+            properties = SpringUtil.getBean(AuthProperties.class);
+        } catch (Exception e) {
+            // 非 Spring 环境（如单元测试）或未注册 AuthProperties 时回退到默认密钥
+            log.debug("未获取到配置项 itxinfei.auth.jwt-secret，使用内置默认密钥：{}", e.getMessage());
+        }
+        return signKey(properties);
+    }
+
+    /**
+     * 计算签名密钥，未配置时回退到内置默认密钥
+     *
+     * @param properties 鉴权配置
+     * @return 签名密钥
+     */
+    static byte[] signKey(AuthProperties properties) {
+        if (Fc.notNull(properties) && StringUtil.isNotBlank(properties.getJwtSecret())) {
+            return properties.getJwtSecret().getBytes(StandardCharsets.UTF_8);
+        }
+        return TokenConstant.JWT_BASE64_SECURITY;
+    }
+
+    /**
      * 解析令牌
      *
      * @author mr.g
@@ -47,7 +78,7 @@ public class JwtUtil {
 
         try {
             return Jwts.parser()
-					.verifyWith(new SecretKeySpec(TokenConstant.JWT_BASE64_SECURITY, SignatureAlgorithm.HS256.getJcaName()))
+					.verifyWith(new SecretKeySpec(signKey(), SignatureAlgorithm.HS256.getJcaName()))
 					.build()
 					.parseSignedClaims(token)
 					.getPayload();
@@ -124,7 +155,7 @@ public class JwtUtil {
         Date now = new Date(nowMillis);
 
         //生成签名密钥
-        Key signingKey = new SecretKeySpec(TokenConstant.JWT_BASE64_SECURITY, signatureAlgorithm.getJcaName());
+        Key signingKey = new SecretKeySpec(signKey(), signatureAlgorithm.getJcaName());
 
         //添加构成JWT的类
         JwtBuilder builder = Jwts.builder().setHeaderParam("Type", "JsonWebToken")

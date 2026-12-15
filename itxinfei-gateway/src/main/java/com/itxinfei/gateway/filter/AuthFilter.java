@@ -66,6 +66,9 @@ public class AuthFilter implements GlobalFilter, Ordered {
     private final AuthProperties authProperties;
     private final AntPathMatcher antPathMatcher = new AntPathMatcher();
 
+    /** 内部接口前缀，仅允许服务间直连调用 **/
+    private static final String FEIGN_PATH_PREFIX = "/feign/";
+
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         Route route = (Route) exchange.getAttributes().get(ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR);
@@ -73,6 +76,11 @@ public class AuthFilter implements GlobalFilter, Ordered {
         String currentPath = path.startsWith(StringPool.SLASH+route.getId()) ?
                 path.replace(StringPool.SLASH+route.getId(),StringPool.EMPTY) :
                 path;
+
+        // 内部 Feign 接口只用于服务间直连调用，禁止通过网关访问
+        if (isInternalApi(path) || isInternalApi(currentPath)) {
+            return notFound(exchange.getResponse(), "内部接口禁止通过网关访问");
+        }
 
         String token = TokenUtil.getToken(exchange.getRequest());
         if (Fc.isNotBlank(token)) {
@@ -116,6 +124,16 @@ public class AuthFilter implements GlobalFilter, Ordered {
                         }
                     });
         }
+    }
+
+    /**
+     * 是否内部接口
+     *
+     * @param path 请求地址
+     * @return 是否内部接口
+     **/
+    private boolean isInternalApi(String path) {
+        return path != null && (path.startsWith(FEIGN_PATH_PREFIX) || path.endsWith("/feign") || path.contains(FEIGN_PATH_PREFIX));
     }
 
     /**
@@ -180,6 +198,16 @@ public class AuthFilter implements GlobalFilter, Ordered {
             log.error(e.getMessage(), e);
         }
         return sendMesg(HttpStatus.UNAUTHORIZED, resp,result);
+    }
+
+    private Mono<Void> notFound(ServerHttpResponse resp, String msg) {
+        String result = "";
+        try {
+            result = objectMapper.writeValueAsString(response(HttpStatus.NOT_FOUND.value(), msg));
+        } catch (JsonProcessingException e) {
+            log.error(e.getMessage(), e);
+        }
+        return sendMesg(HttpStatus.NOT_FOUND, resp, result);
     }
 
     private Mono<Void> unAuth(ServerHttpResponse resp, String msg) {

@@ -3,10 +3,14 @@ package com.itxinfei.core.auth.utils;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.itxinfei.core.auth.properties.AuthProperties;
+import com.itxinfei.core.util.constants.TokenConstant;
 
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -75,5 +79,23 @@ class JwtUtilTest {
         assertEquals("abc", JwtUtil.parsingToken("itxinfei abc"));
         assertEquals("", JwtUtil.parsingToken("abc"));
         assertEquals("", JwtUtil.parsingToken(""));
+    }
+
+    @Test
+    @DisplayName("未配置 jwt-secret 时回退到内置默认密钥")
+    void signKeyFallback() {
+        assertArrayEquals(TokenConstant.JWT_BASE64_SECURITY, JwtUtil.signKey(null));
+        assertArrayEquals(TokenConstant.JWT_BASE64_SECURITY, JwtUtil.signKey(new AuthProperties()));
+        AuthProperties blank = new AuthProperties();
+        blank.setJwtSecret(" ");
+        assertArrayEquals(TokenConstant.JWT_BASE64_SECURITY, JwtUtil.signKey(blank));
+    }
+
+    @Test
+    @DisplayName("配置 jwt-secret 后使用配置的密钥")
+    void signKeyFromProperties() {
+        AuthProperties properties = new AuthProperties();
+        properties.setJwtSecret("itxinfei-unit-test-secret-0123456789abcdef");
+        assertArrayEquals(properties.getJwtSecret().getBytes(StandardCharsets.UTF_8), JwtUtil.signKey(properties));
     }
 }

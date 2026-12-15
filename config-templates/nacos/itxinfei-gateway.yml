@@ -1,0 +1,18 @@
+# ============================================================
+# Nacos Data ID: itxinfei-gateway.yml
+# Group: DEFAULT_GROUP      配置格式: YAML
+# 作用：网关专属配置。路由不在这里，而在 itxinfei-gateway-dev.json。
+# ============================================================
+spring:
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 5000
+        response-timeout: 30s
+
+itxinfei:
+  auth:
+    # 客户端编码 -> 接口地址规则；登录、验证码等 /auth/** 默认已放行，无需重复配置
+    client: []
+    # IP 白名单按需开启，示例：127.0.0.1
+    while-ip: []

@@ -1,0 +1,71 @@
+# 作者：心飞为你飞
+# 主页：https://gitee.com/itxinfei
+#
+# 后端编译流水线：JDK 25 + Maven 3.9.x，执行 mvn -DskipTests clean package。
+# 依赖下载走根 pom.xml 里声明的仓库：阿里云 public、华为云镜像、Spring milestone。
+# 说明：仓库目前没有单元测试，这里只验证"能编译、能打包"；后续补测试后再去掉 -DskipTests。
+name: Backend CI
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - '**/*.java'
+      - '**/pom.xml'
+      - 'pom.xml'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    paths:
+      - '**/*.java'
+      - '**/pom.xml'
+      - 'pom.xml'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (JDK 25 / Maven 3.9)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          # 缓存 ~/.m2/repository，key 覆盖所有模块的 pom.xml
+          cache: maven
+
+      - name: Verify toolchain (JDK >= 25 / Maven 3.9.x)
+        run: |
+          java -version
+          mvn -v
+          JAVA_MAJOR="$(java -version 2>&1 | awk -F'"' '/version/ {print $2}' | cut -d. -f1)"
+          MVN_VERSION="$(mvn -v | awk 'NR==1 {print $3}')"
+          case "${JAVA_MAJOR}" in
+            ''|*[!0-9]*) echo "::error::无法识别 JDK 版本：${JAVA_MAJOR}"; exit 1 ;;
+          esac
+          if [ "${JAVA_MAJOR}" -lt 25 ]; then
+            echo "::error::需要 JDK 25，当前为 ${JAVA_MAJOR}"
+            exit 1
+          fi
+          case "${MVN_VERSION}" in
+            3.9.*) echo "Maven ${MVN_VERSION} OK" ;;
+            *) echo "::error::需要 Maven 3.9.x，当前为 ${MVN_VERSION}"; exit 1 ;;
+          esac
+
+      - name: Build
+        # -B 批处理输出；-ntp 只打印关键传输日志；retryHandler 应对镜像偶发 5xx
+        env:
+          MAVEN_OPTS: -Dmaven.wagon.http.retryHandler.count=3
+        run: mvn -B -ntp -DskipTests clean package

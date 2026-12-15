@@ -1,0 +1,1533 @@
+diff --git a/.github/workflows/backend-ci.yml b/.github/workflows/backend-ci.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..7fedeeace31ad89df0e54c4bea9771eef1eac3fb
+--- /dev/null
++++ b/.github/workflows/backend-ci.yml
+@@ -0,0 +1,71 @@
++# 作者：心飞为你飞
++# 主页：https://gitee.com/itxinfei
++#
++# 后端编译流水线：JDK 25 + Maven 3.9.x，执行 mvn -DskipTests clean package。
++# 依赖下载走根 pom.xml 里声明的仓库：阿里云 public、华为云镜像、Spring milestone。
++# 说明：仓库目前没有单元测试，这里只验证"能编译、能打包"；后续补测试后再去掉 -DskipTests。
++name: Backend CI
++
++on:
++  push:
++    branches: [master]
++    paths:
++      - '**/*.java'
++      - '**/pom.xml'
++      - 'pom.xml'
++      - '.github/workflows/backend-ci.yml'
++  pull_request:
++    paths:
++      - '**/*.java'
++      - '**/pom.xml'
++      - 'pom.xml'
++      - '.github/workflows/backend-ci.yml'
++  workflow_dispatch:
++
++concurrency:
++  group: backend-ci-${{ github.ref }}
++  cancel-in-progress: true
++
++permissions:
++  contents: read
++
++jobs:
++  build:
++    name: Build (JDK 25 / Maven 3.9)
++    runs-on: ubuntu-latest
++    timeout-minutes: 30
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v4
++
++      - name: Set up JDK 25
++        uses: actions/setup-java@v4
++        with:
++          distribution: temurin
++          java-version: '25'
++          # 缓存 ~/.m2/repository，key 覆盖所有模块的 pom.xml
++          cache: maven
++
++      - name: Verify toolchain (JDK >= 25 / Maven 3.9.x)
++        run: |
++          java -version
++          mvn -v
++          JAVA_MAJOR="$(java -version 2>&1 | awk -F'"' '/version/ {print $2}' | cut -d. -f1)"
++          MVN_VERSION="$(mvn -v | awk 'NR==1 {print $3}')"
++          case "${JAVA_MAJOR}" in
++            ''|*[!0-9]*) echo "::error::无法识别 JDK 版本：${JAVA_MAJOR}"; exit 1 ;;
++          esac
++          if [ "${JAVA_MAJOR}" -lt 25 ]; then
++            echo "::error::需要 JDK 25，当前为 ${JAVA_MAJOR}"
++            exit 1
++          fi
++          case "${MVN_VERSION}" in
++            3.9.*) echo "Maven ${MVN_VERSION} OK" ;;
++            *) echo "::error::需要 Maven 3.9.x，当前为 ${MVN_VERSION}"; exit 1 ;;
++          esac
++
++      - name: Build
++        # -B 批处理输出；-ntp 只打印关键传输日志；retryHandler 应对镜像偶发 5xx
++        env:
++          MAVEN_OPTS: -Dmaven.wagon.http.retryHandler.count=3
++        run: mvn -B -ntp -DskipTests clean package
+diff --git a/AGENTS.md b/AGENTS.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..92f51bc5131d6225b8f714f2070590a103c03d8b
+--- /dev/null
++++ b/AGENTS.md
+@@ -0,0 +1,91 @@
++# AGENTS.md — 项目级 AI 协作规则
++
++本文件面向在本仓库工作的 AI 助手（以及新加入的开发者），说明**必须遵守的边界**与**可复制的命令**。与 `CONTRIBUTING.md` 冲突时，以本文件为准并同步修正 `CONTRIBUTING.md`。
++
++## 1. 项目定位
++
++- `itxinfei-cloud` 是可运行的微服务开发底座（Spring Boot 4.0.10 / Spring Cloud 2025.1.5 / JDK 25），不是具体行业业务系统。
++- 主分支 `master`；Gitee 为主干，GitHub 为镜像。
++- 前端在 `itxinfei-ui/`，是 pnpm + Turbo 的独立 monorepo。
++- **版本基线不要擅自升级**：Boot 4.0.10、Spring Cloud 2025.1.5、JDK 25 是当前统一口径，升级需要单独评审并更新 `UPGRADE.md`。
++
++## 2. 环境与构建命令
++
++| 工具 | 要求 | 说明 |
++| --- | --- | --- |
++| JDK | 25 | `maven-enforcer-plugin` 强制 `[25,)` |
++| Maven | 3.9.x | 强制 `[3.9,)` |
++| Node | ≥ 24.16.0 | 见根 `.nvmrc` 与 `itxinfei-ui/package.json` 的 `engines` |
++| pnpm | 11.x | `packageManager: pnpm@11.16.0`，`preinstall` 会拦截 npm/yarn |
++
++```bash
++# 后端全量构建（提交前必跑）
++mvn -DskipTests clean package
++
++# 只构建某个服务及其依赖
++mvn -pl itxinfei-gateway -am -DskipTests package
++
++# 启动前自检：工具链版本、端口占用、MySQL/Redis/Nacos 连通性
++bash scripts/doctor.sh
++
++# 中间件（MySQL 8.4 + Redis 8 + Nacos 3.x）
++docker compose -f script/app/docker-compose.yml up -d mysql redis nacos
++
++# 前端（在 itxinfei-ui 目录执行，命令入口统一在根 package.json）
++cd itxinfei-ui
++pnpm install
++pnpm dev:admin       # 管理端开发，5777
++pnpm build:admin     # 产物 apps/web-admin/dist
++pnpm dev:custom      # 定制端
++pnpm check           # 类型 / 依赖 / 循环引用检查
++```
++
++构建产物、`target/`、`node_modules/`、日志不要提交。
++
++## 3. 代码规范
++
++- **Controller 不写业务逻辑**：只做参数接收、调用 Service、返回结果；校验放 DTO 注解与 Service。
++- **入参用 DTO、出参用 VO**：不要裸返回实体（Entity/DO），不要把 `Map` 当接口契约。
++- 新增类放入对应模块既有包结构：`com.itxinfei.<模块>.<分层>`，分层沿用 `controller / service / dto / vo / entity`。
++- 公共能力放 `itxinfei-core`，业务服务只写自己的编排逻辑；不要复制粘贴一份工具类到各模块。
++- 配置根键必须是 `itxinfei`，Java 侧对应 `@ConfigurationProperties(prefix = "itxinfei")`；写成 `xinfei` 整段不生效。
++- 注释只解释"为什么"，不复述代码；中文注释与现有风格保持一致。
++- 不引入与当前任务无关的重构、格式化、依赖升级或重命名。一个提交只做一件事。
++
++## 4. 目录边界
++
++| 目录 | 边界 |
++| --- | --- |
++| `itxinfei-core/`（含 `itxinfei-common`、`itxinfei-api`） | 全仓共享底座，**改动需全仓回归** `mvn -DskipTests clean package`；不要随意改公共 starter、常量枚举、Feign 契约 |
++| `itxinfei-gateway/auth/upms/ops/boot` | 可部署服务层；端口与路由以各模块 `application.yml` 与 Nacos 配置为准 |
++| `itxinfei-ui/` | 前端 monorepo；脚本统一从 `itxinfei-ui/package.json` 进入，不要在文档里写 `cd apps/web-admin && npm run dev` |
++| `docs/` | **站点构建产物目录**（官网、演示站），不要放部署文档、配置或临时文件 |
++| `docs/config/` | 含内网 IP 与明文口令，已被 `.gitignore` 排除；克隆后按 `config-templates/nacos/` 自建 |
++| `config-templates/nacos/` | 脱敏模板，可入库；只放占位符，不放真实地址与口令 |
++| `sql/` | `mysql_create_core.sql` 是初始化真源，改表结构需同步数据与文档 |
++| `script/` | 容器编排与运维脚本；`.gitignore` 对 `script/**` 有白名单，新增脚本可正常入库 |
++
++## 5. 分支与提交
++
++- 主分支固定 `master`，**不要使用 `main`**；功能分支用 `feat/xxx`、`fix/xxx`。
++- 提交信息遵循 Conventional Commits：`type(scope): 中文简述`。
++  - 允许的 `type`：`feat` / `fix` / `refactor` / `docs` / `test` / `chore` / `perf` / `build` / `ci`
++  - 示例：`fix(gateway): 修复路由前缀剥离后鉴权路径不匹配`
++- 不提交 `.env`、密钥、口令、证书、私钥、`target/`、`node_modules/`、日志。
++- 不 force push `master`，不改写已推送的历史。
++
++## 6. AI 助手工作约束
++
++1. **先读后改**：修改前读相关 `pom.xml`、`application.yml`、`DEPLOY.md`，不要凭印象写端口或 dataId。
++2. **不做未授权的版本升级**：Jackson 2、log4j、Seata 的版本锁定是刻意处理（原因见 `UPGRADE.md`），不要删改或调换声明顺序。
++3. **不破坏配置真源**：端口、路由、dataId 以 `itxinfei-*/src/main/resources/application.yml` 与 `config-templates/nacos/` 为准。
++4. **交付要可验证**：改脚本用 `bash -n` 校验；改 compose 用 `docker compose config` 校验；改工作流至少做 YAML 语法校验。
++5. **安全默认值不等于生产值**：演示口令、OAuth 客户端密钥、Nacos token 上线前必须替换，文档里要显式提醒。
++6. **不要自动提交或推送**，除非用户明确要求；完成后说明改动文件、影响模块与端口、验证方式。
++
++## 7. 相关文档
++
++- 部署、端口、启动顺序、常见坑：[DEPLOY.md](DEPLOY.md)
++- 升级与依赖锁定说明：[UPGRADE.md](UPGRADE.md)
++- Nacos 模板与导入：[config-templates/nacos/README.md](config-templates/nacos/README.md)
++- 贡献流程：[CONTRIBUTING.md](CONTRIBUTING.md)
+diff --git a/DEPLOY.md b/DEPLOY.md
+index e8e94a83614c033c73b1a54a9c1462c8c32645b0..0f7cfc3b03acda659a69487405317c19102a5d8f 100644
+--- a/DEPLOY.md
++++ b/DEPLOY.md
+@@ -8,7 +8,7 @@
+ | --- | --- | --- |
+ | JDK | 25（开发机实测 25.0.5.1 LTS） | 编译与运行都用它，低于 25 起不来 |
+ | Maven | 3.9.x（实测 3.9.16） | 离线仓库不全时先联网 `mvn -DskipTests package` |
+-| Node | ^22.18 或 ^24.12 | 前端 `itxinfei-ui` 的 `engines` 要求 |
++| Node | ≥ 24.16.0（见 `.nvmrc` / `itxinfei-ui/package.json`） | 前端 `itxinfei-ui` 的 `engines` 要求 |
+ | pnpm | 11.x（`packageManager` 锁 pnpm@11.16.0） | 用 npm/yarn 会被 `preinstall` 拦下 |
+ | MySQL | 8.4 LTS | 库名 `itxinfei`，建表脚本见第 2 节 |
+ | Redis | 8.x | 项目固定用 `database: 10` |
+@@ -31,13 +31,16 @@ Get-Content .\sql\mysql_create_core.sql -Raw | mysql -h127.0.0.1 -P3306 -uroot -
+ 账号密码在配置里有两处，都要跟着你的库改：
+ 
+ - `itxinfei-boot/src/main/resources/application.yml`：`192.168.20.88:3306/itxinfei`，账号 `xf / 123456`
+-- `docs/config/nacos/itxinfei.yaml`：`127.0.0.1:3306/itxinfei`，账号 `root / 12345678`
++- `config-templates/nacos/itxinfei.yml`：占位符 `${MYSQL_HOST}` / `${MYSQL_USER}` / `${MYSQL_PASSWORD}`，导入 Nacos 前替换成自己的值
+ 
+-> `docs/config/` 目录按 `.gitignore` 排除（含内网 IP 与明文口令），克隆下来是空的，需要按下面的清单自己填一份。
++> `docs/config/` 目录按 `.gitignore` 排除（含内网 IP 与明文口令），克隆下来是空的。脱敏模板放在 `config-templates/nacos/`，可以入库；按第 3 节导入后，同样要按第 2 节把 MySQL 账号改成你自己的。
++
++用 `script/app/docker-compose.yml` 起 MySQL 时，首次启动会自动执行 `sql/mysql_create_core.sql`（数据卷为空才执行），不需要再手工导入。
+ 
+ ## 3. 配置中心 Nacos
+ 
+-- 地址：`127.0.0.1:8848`，账号 `nacos / nacos`（各服务 `application.yml` 里的默认值）
++- 地址：各服务 `application.yml` 里默认 `192.168.20.88:8848`，本地部署改成 `127.0.0.1:8848`；账号 `nacos / nacos`
++- Nacos 3.x 控制台默认在 8080（`http://127.0.0.1:8080`），客户端连接仍用 8848
+ - 每个服务启动时会 `import` 四个 dataId，全部是 `optional:` 前缀，缺了不阻断启动，但缺关键项会功能异常：
+ 
+ | dataId | 内容 |
+@@ -49,6 +52,8 @@ Get-Content .\sql\mysql_create_core.sql -Raw | mysql -h127.0.0.1 -P3306 -uroot -
+ 
+ 服务名取值：`auth`、`gateway`、`system`、`user`、`resource`、`admin`、`doc`、`log`。
+ 
++导入用的脱敏模板在 `config-templates/nacos/`（不在 `.gitignore` 里），对应关系、占位符说明和上线前替换清单见 [config-templates/nacos/README.md](config-templates/nacos/README.md)。
++
+ 几个必须知道的点：
+ 
+ 1. **配置根键是 `itxinfei`**。Java 侧是 `@ConfigurationProperties(prefix = "itxinfei")`，写成 `xinfei:` 整段都不生效。
+@@ -83,6 +88,20 @@ Get-Content .\sql\mysql_create_core.sql -Raw | mysql -h127.0.0.1 -P3306 -uroot -
+ 4. `log` → `doc` → `admin`
+ 5. `gateway`，最后访问 `http://localhost:9000`
+ 
++容器形态按同样顺序分三批拉起，`docker compose ps` 里中间件显示 `healthy` 再继续：
++
++```bash
++# 1. 中间件（MySQL 首次启动自动导入 sql/mysql_create_core.sql）
++docker compose -f script/app/docker-compose.yml up -d mysql redis nacos
++# 2. 可选基础设施（Sentinel / Seata / SkyWalking / Nginx）
++docker compose -f script/app/docker-compose.yml up -d sentinel seata skywalking-oap skywalking-ui nginx
++# 3. 应用服务
++docker compose -f script/app/docker-compose.yml up -d itxinfei-system itxinfei-user itxinfei-resource \
++  itxinfei-auth itxinfei-log itxinfei-doc itxinfei-admin itxinfei-gateway
++```
++
++也可以直接用 `sh script/app/deploy.sh infra`、`sh script/app/deploy.sh base`、`sh script/app/deploy.sh core`。
++
+ **单体形态**只起 `itxinfei-boot`（9999），只需要 MySQL + Redis，Nacos 注册与配置已在 yml 里关掉，适合先验证库和登录能不能通。
+ 
+ 打包与运行：
+@@ -105,7 +124,27 @@ java -jar itxinfei-gateway/target/*.jar
+ 
+ ## 7. 容器化
+ 
+-`script/app/docker-compose.yml` 是整套服务的编排文件，网络名 `itxinfei_net`，镜像按 `itxinfei/<服务>:<版本>` 命名。镜像本身不在仓库里，需要自己构建推送：
++`script/app/docker-compose.yml` 是整套服务的编排文件，网络名 `itxinfei_net`。文件里已经包含中间件，可一键拉起 MySQL 8.4、Redis 8、Nacos 3.x：
++
++| 服务 | 端口 | 数据卷 | 健康检查 |
++| --- | --- | --- | --- |
++| `mysql` | 3306 | `mysql_data` | `mysqladmin ping`，首次启动执行 `sql/mysql_create_core.sql` |
++| `redis` | 6379 | `redis_data` | `redis-cli ... ping`，AOF 持久化 |
++| `nacos` | 8080 控制台 / 8848 API / 9848 gRPC | `nacos_data`、`nacos_logs` | `/nacos/v3/admin/core/state/readiness` |
++
++```bash
++cd script/app
++cp .env.example .env          # 改口令后再启动；.env 不要提交
++docker compose config         # 校验 compose 与变量
++docker compose up -d mysql redis nacos
++docker compose ps             # 三个都 healthy 才算就绪
++```
++
++环境变量（`.env.example` 有模板）：`MYSQL_ROOT_PASSWORD`、`MYSQL_USER`、`MYSQL_PASSWORD`、`MYSQL_PORT`、`REDIS_PASSWORD`、`REDIS_PORT`、`NACOS_AUTH_TOKEN`、`NACOS_AUTH_IDENTITY_KEY/VALUE`、`NACOS_AUTH_ENABLE`。
++
++Nacos 默认用内置存储，开箱即用；要改成 MySQL 持久化，需要先在 MySQL 里建 `nacos` 库并导入 Nacos 发行包的 `conf/mysql-schema.sql`，再放开 compose 里 `nacos` 服务注释掉的 `SPRING_DATASOURCE_PLATFORM` / `MYSQL_SERVICE_*`，否则会因缺表启动失败。无论哪种存储，业务配置都要从 `config-templates/nacos/` 导入。
++
++镜像本身不在仓库里，需要自己构建推送：
+ 
+ ```bash
+ mvn -pl itxinfei-gateway -am -DskipTests package jib:build -Djib.to.image=<你的仓库>/itxinfei-gateway:<tag>
+@@ -120,8 +159,12 @@ cd itxinfei-ui
+ pnpm install
+ pnpm dev:admin      # 开发，端口 5777，接口默认打 http://127.0.0.1:9999（单体）
+ pnpm build:admin    # 产物在 apps/web-admin/dist
++pnpm dev:custom     # 定制端开发
++pnpm build:demo     # 演示构建（mock 数据）
+ ```
+ 
++命令统一从 `itxinfei-ui/package.json` 进入，不要在 `apps/web-admin` 里用 `npm run dev`；脚本入口与子应用对应关系见 `itxinfei-ui/README.md`。
++
+ - `apps/web-admin` 是正式后台；`apps/web-custom` 是定制门户（标题在 `apps/web-custom/.env` 的 `VITE_APP_TITLE`）。
+ - 开发时接口地址改 `apps/web-admin/.env.development` 的 `VITE_GLOB_API_URL`：接单体填 `http://127.0.0.1:9999`，接网关填 `http://127.0.0.1:9000`。
+ 
+@@ -136,3 +179,4 @@ pnpm build:admin    # 产物在 apps/web-admin/dist
+ | 改了 `server.undertow` 没效果 | 项目用的是 `spring-boot-starter-web`（Tomcat），这段是历史遗留配置，实际不生效 |
+ | 克隆后没有 `docs/config` | 该目录被 .gitignore 排除（内网 IP、口令），按第 3 节自己补 |
+ | 改 `docs/index.html` 第二天被覆盖 | `docs/` 是官网与演示站的构建产物目录，别往里放部署文档或配置 |
++| 不确定环境缺什么 | 先跑 `bash scripts/doctor.sh`，会检查 JDK / Maven / Node / pnpm、端口占用和 MySQL / Redis / Nacos 连通性，并给出修复命令 |
+diff --git a/README.md b/README.md
+index 719a16d116ed02f72f9b11d3de446ad66962a9af..6244d0b89d215af2e976371b01d41b63d9ddbeff 100644
+--- a/README.md
++++ b/README.md
+@@ -6,6 +6,7 @@
+ <p align="center">
+   <a href="https://gitee.com/itxinfei/itxinfei-cloud/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-cloud/badge/star.svg?theme=gvp" alt="star" /></a>
+   <a href="https://gitee.com/itxinfei/itxinfei-cloud/members"><img src="https://gitee.com/itxinfei/itxinfei-cloud/badge/fork.svg?theme=gvp" alt="fork" /></a>
++  <a href="https://github.com/itxinfei/itxinfei-cloud/actions/workflows/backend-ci.yml"><img src="https://github.com/itxinfei/itxinfei-cloud/actions/workflows/backend-ci.yml/badge.svg" alt="Backend CI" /></a>
+ </p>
+ 
+ <p align="center">
+@@ -112,16 +113,20 @@ asterisk / ai / deploy 模块在本项目保留，前端源码在 `itxinfei-ui`
+ 
+ ```bash
+ mvn clean install                          # Maven 3.9 构建
++bash scripts/doctor.sh                     # 启动前自检：JDK / Maven / Node / pnpm / 端口 / 中间件
++docker compose -f script/app/docker-compose.yml up -d mysql redis nacos   # 一键拉起中间件
+ # 单体调试：启动 itxinfei-boot（9999）
+ # 微服务：按 upms → auth → ops → gateway 顺序启动
+ cd itxinfei-ui && pnpm dev:admin           # 前端开发服务（5777）
+ ```
+ 
++Nacos 配置首次部署从 `config-templates/nacos/` 拷贝脱敏模板导入，不要直接改 `docs/config/`（该目录不入库）。
++
+ ## 三步把工程跑起来
+ 
+ 技术栈：MySQL 8.4（库名 `itxinfei`）、Redis、Nacos、Sentinel、Seata、SkyWalking、MyBatis-Flex、Maven 3.9。
+ 
+-1. **准备中间件** 起 MySQL、Redis、Nacos，把 `docs/config` 里的 Nacos 配置导入，再执行 `sql/mysql_create_core.sql`（脚本自带建库语句，29 张表 + 638 条初始化数据）
++1. **准备中间件** 执行 `docker compose -f script/app/docker-compose.yml up -d mysql redis nacos` 起 MySQL、Redis、Nacos（首次启动自动导入 `sql/mysql_create_core.sql`），再把 `config-templates/nacos/` 的脱敏模板导入 Nacos
+ 2. **选择启动形态** 单体调试用 `itxinfei-boot`（9999）；微服务形态按 `upms` → `auth` → `ops` → `gateway` 的顺序启动
+ 3. **访问** 前端在 `itxinfei-ui` 子目录，`pnpm dev:admin` 起开发服务（5777），构建产物即上方的后台管理端
+ 
+diff --git a/UPGRADE.md b/UPGRADE.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..fe13b11302206d6fe47b6ae0f6a0a10c5b0499ad
+--- /dev/null
++++ b/UPGRADE.md
+@@ -0,0 +1,95 @@
++# 升级指南：Spring Boot 3 → Spring Boot 4 / JDK 25
++
++本仓库当前基线（`master`）：
++
++| 组件 | 版本 | 位置 |
++| --- | --- | --- |
++| JDK | 25 | 根 `pom.xml` 的 `java.version`，enforcer 强制 `[25,)` |
++| Spring Boot | 4.0.10 | 根 `pom.xml` 的 `<parent>` |
++| Spring Cloud | 2025.1.5 | `spring-cloud.version` |
++| Spring Cloud Alibaba | 2025.1.0.0 | `spring-alibaba.version` |
++| Maven | 3.9.x | enforcer 强制 `[3.9,)` |
++
++> 本文只讲**从 Boot 3 升到当前基线**要注意什么，以及哪些依赖版本是刻意锁定的。版本升级不在本文范围内；当前基线保持不变，升级需要单独评估。
++
++## 1. 升级前先确认工具链
++
++```bash
++java -version      # 必须是 25
++mvn -v             # 必须是 3.9.x
++```
++
++根 `pom.xml` 用 `maven-enforcer-plugin` 做门禁，版本不满足会直接失败：
++
++```xml
++<requireMavenVersion><version>[3.9,)</version></requireMavenVersion>
++<requireJavaVersion><version>[25,)</version></requireJavaVersion>
++```
++
++JDK 25 下还有两个编译相关设置不能删：
++
++- `<proc>full</proc>`：JDK 23 起默认关闭注解处理，删掉后 Lombok、MyBatis-Flex Processor、`@AutoService` 全部失效，表现为"实体没有 getter/setter""DeployService 找不到实现"。
++- `<compilerArgs><arg>-parameters</arg></compilerArgs>`：保留方法参数名，Spring MVC 参数绑定、MyBatis 映射依赖它。
++
++## 2. 依赖版本锁定：刻意处理，不要随手改
++
++根 `pom.xml` 的 `dependencyManagement` 里有三处是为了压住 BOM 冲突，**不是遗留垃圾**。删除或调换顺序会改变运行时实际版本。
++
++| 锁定项 | 版本 | 为什么必须锁 |
++| --- | --- | --- |
++| `com.fasterxml.jackson:jackson-bom` | `2.21.8` | Boot 4 起只管理 Jackson 3（`tools.jackson`），而本项目的序列化层、JWT、网关过滤器仍绑定 Jackson 2。显式 import 覆盖 Boot 4 自带的管理，否则 Jackson 2 会掉到无管理版本或被 3.x 顶掉 |
++| `log4j-core` / `log4j-slf4j2-impl` | `${log4j2.version}`（继承 Boot 4.0.10，当前 2.25.5） | Spring Cloud 2025.1.5 的 BOM 会把 log4j 压回 2.25.1，缺少 Boot 4.0.10 自带的安全修复。锁定声明放在 SCA BOM import **之前**，按"先声明先赢"生效 |
++| `seata-spring-boot-starter` / `seata-all` | `2.6.0` | Spring Cloud Alibaba BOM 默认 2.5.0，与服务端 `apache/seata-server:2.6.0` 不一致。声明同样放在 SAA import 之前 |
++
++改动这三处之前，先跑：
++
++```bash
++mvn -q help:effective-pom -Doutput=target/effective-pom.xml
++mvn -q dependency:tree -Dincludes=com.fasterxml.jackson.core:jackson-databind
++mvn -q dependency:tree -Dincludes=org.apache.logging.log4j:log4j-core
++mvn -q dependency:tree -Dincludes=org.apache.seata:seata-all
++```
++
++对比升级前后的实际版本，确认没有回退再提交。
++
++其余常用版本也集中在 `<properties>`：`springdoc 3.2.1`、`swagger-core 3.0.0`、`knife4j 4.5.0`、`spring-boot-admin 4.0.4`、`mybatis-flex 1.11.8`、`redisson 4.8.0`、`hutool 5.8.48`。升级单个组件时只改属性值，不要在子模块里另写版本。
++
++## 3. Boot 3 → Boot 4 的代码迁移清单
++
++按模块排查，改动前先全仓编译一次建立基线：
++
++```bash
++mvn -DskipTests clean package
++```
++
++- [ ] **javax → jakarta**：`javax.servlet`、`javax.validation`、`javax.annotation` 全部改 `jakarta.*`。仓库已迁完，新增代码不要引回 `javax`。
++- [ ] **Undertow 移除**：Boot 4 不再支持 Undertow，统一用 Tomcat。`itxinfei-boot/src/main/resources/application.yml` 里的 `server.undertow.*` 是历史遗留，改它不生效，不要据此排障。
++- [ ] **Jackson 3 默认**：Boot 4 自动配置偏向 `tools.jackson`。项目通过锁 Jackson 2 BOM 继续使用 `com.fasterxml.jackson.*`，新增序列化代码沿用现有 `ObjectMapper` 注入方式，不要混用两套 API。
++- [ ] **Spring Security / OAuth2**：Boot 4 只保留新版配置模型。本项目鉴权走自定义 JWT + 网关过滤器，不依赖旧 `WebSecurityConfigurerAdapter`。
++- [ ] **Spring Cloud Gateway**：保持 `RouteDefinition` + Nacos JSON 的动态路由方式，升级后确认 `itxinfei-gateway-dev.json` 仍能解析（`PredicateDefinition.args` 的 `_genkey_0` 结构不能变）。
++- [ ] **springdoc / swagger**：Boot 4 需要 springdoc 3.x，项目锁 `3.2.1` + swagger-core `3.0.0`。降到 2.x 会出现 `/v3/api-docs` 404 或启动期 `NoClassDefFoundError`。
++- [ ] **Spring Boot Admin**：`4.0.4` 才有 Boot 4 适配，`itxinfei-admin` 的发现配置依赖 Nacos，升级后确认监控页能列出实例。
++- [ ] **MyBatis-Flex / Druid**：`mybatis-flex 1.11.8`，注意 JDK 25 下注解处理器必须随 `<proc>full</proc>` 一起生效；Druid 使用 `druid-spring-boot-4-starter`（见 `itxinfei-core-dbs/pom.xml`），不要改回 Boot 3 的坐标。
++- [ ] **Seata**：客户端 `2.6.0` 必须与服务端镜像 `apache/seata-server:2.6.0` 对齐；只升一端会出现事务分组注册失败。
++- [ ] **Nacos**：Boot 4 使用 `spring.config.import: optional:nacos:...`，仓库已改为该写法；不要再使用 `bootstrap.yml` + `spring-cloud-starter-bootstrap`。
++- [ ] **测试**：仓库目前无单测，CI 用 `-DskipTests`。补测试时优先覆盖 `itxinfei-core` 的公共工具与网关过滤器，再逐步下沉到业务模块。
++
++## 4. 升级操作顺序
++
++1. 新建分支，先只改根 `pom.xml` 的 Boot 版本，保持 Cloud / Alibaba / Jackson / log4j / Seata 锁定不动。
++2. `mvn -DskipTests clean package`，把编译错误按"core → common → api → upms/ops → gateway/auth/boot"顺序修完。
++3. 用第 2 节的 `dependency:tree` 三条命令核对锁定版本没有漂移。
++4. 本地起单体 `itxinfei-boot`（9999）验证登录、字典、权限；再起微服务形态验证网关路由与 Nacos 配置。
++5. 更新本文与 README 的版本表，提交信息用 `chore(deps): 升级 Spring Boot 到 x.y.z`。
++
++## 5. 回滚
++
++- 代码回滚：`git revert` 升级提交，不要强推 `master`。
++- 依赖回滚：恢复根 `pom.xml` 与被改动的子模块 pom，删除本地 `~/.m2/repository` 中对应 SNAPSHOT/milestone 缓存后再构建。
++- 数据库：升级过程不应包含 DDL；如确实改了表结构，先备份再执行，回滚用备份恢复。
++
++## 6. 相关文档
++
++- 端口、启动顺序、常见坑：[DEPLOY.md](DEPLOY.md)
++- Nacos 脱敏模板：[config-templates/nacos/README.md](config-templates/nacos/README.md)
++- 协作与代码规范：[AGENTS.md](AGENTS.md)、[CONTRIBUTING.md](CONTRIBUTING.md)
+diff --git a/config-templates/nacos/README.md b/config-templates/nacos/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..405179a3b3f42f9a820ac10cbd79da9ad31f68f2
+--- /dev/null
++++ b/config-templates/nacos/README.md
+@@ -0,0 +1,86 @@
++# Nacos 配置脱敏模板
++
++`docs/config/` 因含内网 IP 与明文口令被 `.gitignore` 排除，克隆后是空目录。这里给出**可直接提交**的脱敏模板：只保留配置结构，地址、账号、口令、密钥一律换成占位符。
++
++- 目录位置：`config-templates/nacos/`，不受 `.gitignore` 影响
++- 适用版本：Nacos 3.x，Group 统一 `DEFAULT_GROUP`
++- 配置根键必须是 `itxinfei`（Java 侧是 `@ConfigurationProperties(prefix = "itxinfei")`），写成 `xinfei` 整段都不生效
++
++## 文件与 Data ID 对照
++
++| 文件 | Data ID | 格式 | 说明 |
++| --- | --- | --- | --- |
++| `itxinfei.yml` | `itxinfei.yml` | YAML | 共享配置：Redis、MyBatis-Flex 数据源、knife4j、swagger、日志 |
++| `itxinfei-dev.yml` | `itxinfei-dev.yml` | YAML | dev 环境覆盖项 |
++| `itxinfei-gateway.yml` | `itxinfei-gateway.yml` | YAML | 网关专属配置 |
++| `itxinfei-gateway-dev.yml` | `itxinfei-gateway-dev.yml` | YAML | 网关 dev 覆盖项 |
++| `gateway/itxinfei-gateway-dev.json` | `itxinfei-gateway-dev.json` | JSON | 网关动态路由，`dataId = itxinfei-gateway-{env}.json` |
++| `itxinfei-system.yml` | `itxinfei-system.yml` | YAML | 单服务配置样例，按服务复制改名（`itxinfei-auth.yml`、`itxinfei-user.yml`…） |
++
++每个服务启动时会 import 四个 Data ID，全部带 `optional:` 前缀：
++
++```
++itxinfei.yml -> itxinfei-dev.yml -> itxinfei-{服务名}.yml -> itxinfei-{服务名}-dev.yml
++```
++
++缺配置不会阻断启动，但 Redis、数据源、网关路由缺失会在运行时报错，所以首次部署建议把上面四类都补齐。
++
++## 导入步骤
++
++1. 启动 Nacos（默认内置存储在 `nacos_data` 卷，开箱即用）：
++
++   ```bash
++   docker compose -f script/app/docker-compose.yml up -d mysql redis nacos
++   docker compose -f script/app/docker-compose.yml ps   # 三个都 healthy 再继续
++   ```
++
++2. 打开控制台：<http://127.0.0.1:8080>（Nacos 3.x 独立控制台），账号 `nacos / nacos`。
++   若容器未开启鉴权，可直接进入；开启鉴权时先用 `NACOS_AUTH_IDENTITY_KEY/VALUE` 对应的账号登录。
++
++3. 进入「配置管理 → 配置列表 → 新建配置」，按下表逐条创建：
++   - Data ID：见上表
++   - Group：`DEFAULT_GROUP`
++   - 配置格式：YAML（路由 JSON 选 JSON）
++   - 配置内容：复制模板文件，替换全部 `${...}` 占位符
++
++4. 网关路由单独建一条 `itxinfei-gateway-dev.json`，内容为 `gateway/itxinfei-gateway-dev.json`。
++   网关起得来但业务接口 404，优先检查这条。
++
++5. 启动服务后回到「服务管理 → 服务列表」确认实例已注册；应用日志里 `启动成功：appName=...` 说明本地配置加载完成。
++
++> 批量导入可以用 Nacos OpenAPI（`POST /nacos/v1/cs/configs`），需要先登录拿 accessToken。不同 3.x 小版本的鉴权参数有差异，本文不固化脚本，避免版本升级后失效。
++
++## 占位符与本地默认值
++
++模板里的 `${NAME:default}` 由服务启动时的 Spring 环境解析：优先读环境变量 / `-D` 参数，没有才用默认值。与 `script/app/.env.example` 的对应关系（`change-me` 必须先改，否则等同弱口令）：
++
++| 占位符 | 含义 | compose 默认值 |
++| --- | --- | --- |
++| `MYSQL_HOST` / `MYSQL_PORT` | 数据库地址与端口 | `mysql` / `3306`（容器内） |
++| `MYSQL_DATABASE` | 库名，固定 `itxinfei` | `itxinfei` |
++| `MYSQL_USER` / `MYSQL_PASSWORD` | 业务账号口令 | `xf` / `change-me` |
++| `REDIS_HOST` / `REDIS_PORT` | Redis 地址与端口 | `redis` / `6379` |
++| `REDIS_PASSWORD` | Redis 口令 | `change-me` |
++| `SWAGGER_HOST` | 接口文档展示地址 | `127.0.0.1` |
++| `SENTINEL_DASHBOARD` | Sentinel 控制台 | `127.0.0.1:8858` |
++
++容器内的服务请把 `MYSQL_HOST`、`REDIS_HOST` 设成 compose 服务名（`mysql`、`redis`）；宿主机本地跑服务时用 `127.0.0.1`。
++
++## 上线前检查
++
++下面这些演示默认值必须替换，不要直接上线：
++
++- **Nacos**：`NACOS_AUTH_TOKEN`（至少 32 字节的 Base64，生成命令 `openssl rand -base64 32`）、`NACOS_AUTH_IDENTITY_KEY/VALUE`，以及控制台 `nacos/nacos` 账号
++- **MySQL / Redis**：root 口令、业务账号口令，禁止沿用 `123456`
++- **OAuth 客户端**：`tb_core_client` 表里的 `client_secret`（SQL 初始化的是演示值），改库的同时前端 `VITE_APP_CLIENT_SECRET` 要一起改，否则登录 401
++- **接口文档**：对外暴露时打开 `knife4j.basic.enable` 并设置独立账号口令
++- **真实凭据**：证书、私钥、内网 IP 一律不要写进本目录或 `docs/config/`，后者已在 `.gitignore` 中
++
++## 常见问题
++
++| 现象 | 原因 |
++| --- | --- |
++| 服务起来了但连不上库 | `itxinfei.yml` 没导入，或 `MYSQL_*` 占位符没替换 |
++| 网关 404 / 路由不生效 | `itxinfei-gateway-dev.json` 未导入，或 Data ID 写成了 `.yml` |
++| 配置改了不生效 | 根键写错（必须是 `itxinfei`）；或改的是本地 `application.yml` 而不是 Nacos |
++| 登录提示缺少令牌 | 网关没有拿到 Redis（db 10）里的 token，先确认 Redis 口令与 `REDIS_PASSWORD` 一致 |
+diff --git a/config-templates/nacos/gateway/itxinfei-gateway-dev.json b/config-templates/nacos/gateway/itxinfei-gateway-dev.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d2bc853c5679a92b7d346e8b96ef03f0018ec69
+--- /dev/null
++++ b/config-templates/nacos/gateway/itxinfei-gateway-dev.json
+@@ -0,0 +1,102 @@
++[
++  {
++    "id": "itxinfei-auth",
++    "uri": "lb://itxinfei-auth",
++    "predicates": [
++      {
++        "name": "Path",
++        "args": {
++          "_genkey_0": "/itxinfei-auth/**"
++        }
++      }
++    ],
++    "filters": [
++      {
++        "name": "StripPrefix",
++        "args": {
++          "_genkey_0": "1"
++        }
++      }
++    ]
++  },
++  {
++    "id": "itxinfei-system",
++    "uri": "lb://itxinfei-system",
++    "predicates": [
++      {
++        "name": "Path",
++        "args": {
++          "_genkey_0": "/itxinfei-system/**"
++        }
++      }
++    ],
++    "filters": [
++      {
++        "name": "StripPrefix",
++        "args": {
++          "_genkey_0": "1"
++        }
++      }
++    ]
++  },
++  {
++    "id": "itxinfei-user",
++    "uri": "lb://itxinfei-user",
++    "predicates": [
++      {
++        "name": "Path",
++        "args": {
++          "_genkey_0": "/itxinfei-user/**"
++        }
++      }
++    ],
++    "filters": [
++      {
++        "name": "StripPrefix",
++        "args": {
++          "_genkey_0": "1"
++        }
++      }
++    ]
++  },
++  {
++    "id": "itxinfei-resource",
++    "uri": "lb://itxinfei-resource",
++    "predicates": [
++      {
++        "name": "Path",
++        "args": {
++          "_genkey_0": "/itxinfei-resource/**"
++        }
++      }
++    ],
++    "filters": [
++      {
++        "name": "StripPrefix",
++        "args": {
++          "_genkey_0": "1"
++        }
++      }
++    ]
++  },
++  {
++    "id": "itxinfei-log",
++    "uri": "lb://itxinfei-log",
++    "predicates": [
++      {
++        "name": "Path",
++        "args": {
++          "_genkey_0": "/itxinfei-log/**"
++        }
++      }
++    ],
++    "filters": [
++      {
++        "name": "StripPrefix",
++        "args": {
++          "_genkey_0": "1"
++        }
++      }
++    ]
++  }
++]
+diff --git a/config-templates/nacos/itxinfei-dev.yml b/config-templates/nacos/itxinfei-dev.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..fe2a6f1ed7f0934b3cb56b2be5bb95819ca70807
+--- /dev/null
++++ b/config-templates/nacos/itxinfei-dev.yml
+@@ -0,0 +1,23 @@
++# ============================================================
++# Nacos Data ID: itxinfei-dev.yml
++# Group: DEFAULT_GROUP      配置格式: YAML
++# 作用：dev 环境对 itxinfei.yml 的覆盖项。生产环境请另建 itxinfei-prod.yml，
++#       不要把调试开关带上去。
++# ============================================================
++logging:
++  level:
++    com.itxinfei: debug
++    org.springframework.cloud.openfeign: info
++
++itxinfei:
++  swagger:
++    # 本地开发时接口文档、knife4j 聚合使用的地址
++    host: ${SWAGGER_HOST:127.0.0.1}
++
++spring:
++  cloud:
++    nacos:
++      discovery:
++        # 本地多实例调试时可打开，便于在控制台区分实例
++        metadata:
++          version: dev
+diff --git a/config-templates/nacos/itxinfei-gateway-dev.yml b/config-templates/nacos/itxinfei-gateway-dev.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0c00fae4e1b1d2cdc9dfc9a07bd401aa60bec97
+--- /dev/null
++++ b/config-templates/nacos/itxinfei-gateway-dev.yml
+@@ -0,0 +1,18 @@
++# ============================================================
++# Nacos Data ID: itxinfei-gateway-dev.yml
++# Group: DEFAULT_GROUP      配置格式: YAML
++# 作用：网关的 dev 环境覆盖项。
++#
++# 路由数据单独放在 Data ID `itxinfei-gateway-dev.json`（配置格式 JSON），
++# 由 DynamicRouteListener 监听：dataId = itxinfei-gateway-{env}.json。
++# 网关能启动但所有业务接口 404，先检查这份 JSON 是否导入。
++# ============================================================
++logging:
++  level:
++    com.itxinfei.gateway: debug
++    org.springframework.cloud.gateway: info
++
++itxinfei:
++  auth:
++    # 白名单会跳过 token 校验，仅限受控内网调试使用，模板默认留空
++    while-ip: []
+diff --git a/config-templates/nacos/itxinfei-gateway.yml b/config-templates/nacos/itxinfei-gateway.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..36fb606f52b7cd3ee8d9f85d6cd750ba5fed43c1
+--- /dev/null
++++ b/config-templates/nacos/itxinfei-gateway.yml
+@@ -0,0 +1,18 @@
++# ============================================================
++# Nacos Data ID: itxinfei-gateway.yml
++# Group: DEFAULT_GROUP      配置格式: YAML
++# 作用：网关专属配置。路由不在这里，而在 itxinfei-gateway-dev.json。
++# ============================================================
++spring:
++  cloud:
++    gateway:
++      httpclient:
++        connect-timeout: 5000
++        response-timeout: 30s
++
++itxinfei:
++  auth:
++    # 客户端编码 -> 接口地址规则；登录、验证码等 /auth/** 默认已放行，无需重复配置
++    client: []
++    # IP 白名单按需开启，示例：127.0.0.1
++    while-ip: []
+diff --git a/config-templates/nacos/itxinfei-system.yml b/config-templates/nacos/itxinfei-system.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d6d3eea70b7ee48c2594e1af16a53d203608b31
+--- /dev/null
++++ b/config-templates/nacos/itxinfei-system.yml
+@@ -0,0 +1,21 @@
++# ============================================================
++# Nacos Data ID: itxinfei-system.yml
++# Group: DEFAULT_GROUP      配置格式: YAML
++# 作用：单个服务自己的配置样例（以 system 为例）。
++#
++# 需要哪个服务就复制一份，Data ID 改成：
++#   itxinfei-auth.yml / itxinfei-gateway.yml / itxinfei-user.yml /
++#   itxinfei-resource.yml / itxinfei-admin.yml / itxinfei-doc.yml / itxinfei-log.yml
++# 环境覆盖同理加 -dev 后缀，例如 itxinfei-system-dev.yml。
++# 共享项不要重复写在这里，改 itxinfei.yml 即可。
++# ============================================================
++itxinfei:
++  swagger:
++    groups:
++      system:
++        packages-to-scan:
++          - com.itxinfei.system
++
++logging:
++  level:
++    com.itxinfei.system: info
+diff --git a/config-templates/nacos/itxinfei.yml b/config-templates/nacos/itxinfei.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..c7db6c6c122a8ee8f939638be8ead7e9c8f3da16
+--- /dev/null
++++ b/config-templates/nacos/itxinfei.yml
+@@ -0,0 +1,107 @@
++# ============================================================
++# Nacos Data ID: itxinfei.yml
++# Group: DEFAULT_GROUP      配置格式: YAML
++# 作用：所有微服务都会 import 的共享配置（Redis / 数据源 / 文档 / 日志）
++#
++# 占位符写法 ${NAME:default} 由各服务启动时的 Spring 环境解析：
++#   优先读同名环境变量或 -DNAME=...，没有配置时使用冒号后的默认值。
++# 默认值只是本地跑通用的演示值，上线前必须逐项替换（见 README「上线前检查」）。
++# ============================================================
++itxinfei:
++  # 微服务形态固定 CLOUD；单体 itxinfei-boot 在自身 application.yml 里写 BOOT，不要改这里
++  server: CLOUD
++  log:
++    # file / skywalking / elk，可逗号组合；不接链路与 ELK 时保持 file
++    mode: file
++    file:
++      base: logs
++      history-day: 30
++  redis:
++    log: true
++  swagger:
++    host: ${SWAGGER_HOST:127.0.0.1}
++    title: Itxinfei 接口文档系统
++    description: Itxinfei 接口文档系统
++    version: 3.0.7
++    license: Powered By Itxinfei
++    license-url: https://gitee.com/itxinfei/itxinfei-cloud
++    terms-of-service-url: https://gitee.com/itxinfei/itxinfei-cloud
++    contact:
++      name: 心飞为你飞
++      email: itxinfei@gmail.com
++      url: https://gitee.com/itxinfei
++
++spring:
++  data:
++    redis:
++      host: ${REDIS_HOST:127.0.0.1}
++      port: ${REDIS_PORT:6379}
++      # 与 script/app/docker-compose.yml 的 REDIS_PASSWORD 保持一致
++      password: ${REDIS_PASSWORD:change-me}
++      # 项目固定使用 db 10，排障时用 redis-cli -n 10，不要在 db 0 里找 key
++      database: 10
++      timeout: 5s
++  cloud:
++    openfeign:
++      okhttp:
++        enabled: true
++    sentinel:
++      # 需要限流熔断时改成 true，并启动 Sentinel Dashboard（默认 8858）
++      enabled: false
++      eager: true
++      transport:
++        dashboard: ${SENTINEL_DASHBOARD:127.0.0.1:8858}
++
++# MyBatis-Flex 数据源：库名固定 itxinfei
++mybatis-flex:
++  datasource:
++    master:
++      type: com.alibaba.druid.pool.DruidDataSource
++      driver-class-name: com.mysql.cj.jdbc.Driver
++      url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:itxinfei}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
++      username: ${MYSQL_USER:xf}
++      password: ${MYSQL_PASSWORD:change-me}
++      druid:
++        initialSize: 10
++        minIdle: 10
++        maxActive: 100
++        maxWait: 60000
++        timeBetweenEvictionRunsMillis: 60000
++        minEvictableIdleTimeMillis: 30000
++        validationQuery: select 'x'
++        testWhileIdle: true
++        testOnBorrow: true
++        testOnReturn: false
++        poolPreparedStatements: false
++        maxPoolPreparedStatementPerConnectionSize: -1
++        filters: stat,wall,slf4j
++        connectionProperties: druid.stat.mergeSql=true;druid.stat.slowSqlMillis=5000
++        useGlobalDataSourceStat: true
++    # 无读写分离时与 master 保持一致；有从库再改 url
++    slave:
++      type: com.alibaba.druid.pool.DruidDataSource
++      driver-class-name: com.mysql.cj.jdbc.Driver
++      url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:itxinfei}?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true
++      username: ${MYSQL_USER:xf}
++      password: ${MYSQL_PASSWORD:change-me}
++  type-aliases-super-type: com.itxinfei.core.dbs.dbs.entity.base.BaseEntity
++  mapper-locations: classpath*:com/itxinfei/**/dbs/dao/mapper/**/*Mapper.xml
++
++knife4j:
++  enable: true
++  basic:
++    enable: false
++    username: change-me
++    password: change-me
++  setting:
++    language: zh-CN
++    enableSwaggerModels: true
++    enableDocumentManage: true
++    enableVersion: true
++    enableFooter: false
++    enableFooterCustom: true
++    footerCustomContent: Copyright © 2026 Itxinfei All Rights Reserved
++
++logging:
++  level:
++    com.itxinfei: info
+diff --git a/itxinfei-ui/README.md b/itxinfei-ui/README.md
+index 2dbefe5315c3927f8ca5d1712fe607d1e5e6f71c..0513e99393351e49f56bfb1e5db93dcff85a60aa 100644
+--- a/itxinfei-ui/README.md
++++ b/itxinfei-ui/README.md
+@@ -21,25 +21,33 @@
+ 
+ ## 环境
+ 
+-- Node.js 24.16.0（见 `.node-version`）
+-- pnpm 11.16.0（见 `packageManager`）
++- Node.js 24.16.0（见 `.node-version` 与仓库根 `.nvmrc`）
++- pnpm 11.16.0（见 `packageManager`）；仓库 `preinstall` 会拒绝 npm / yarn
++- 首次安装可用 `corepack enable && corepack prepare pnpm@11.16.0 --activate`
+ 
+ ## 本地开发
+ 
++所有命令都在 `itxinfei-ui` 目录下执行，统一走根 `package.json` 的脚本入口（不要在子应用里用 `npm run dev`）：
++
+ ```bash
+-npx pnpm@11.16.0 install
+-cd apps/web-admin
+-npm run dev
++pnpm install
++pnpm dev:admin       # 管理端，http://localhost:5777
++pnpm dev:custom      # 定制端
++pnpm dev:play        # playground
+ ```
+ 
+-## 构建演示
++接口地址改 `apps/web-admin/.env.development` 的 `VITE_GLOB_API_URL`：接单体填 `http://127.0.0.1:9999`，接网关填 `http://127.0.0.1:9000`。
++
++## 构建与检查
+ 
+ ```bash
+-cd apps/web-admin
+-npm run build:demo
++pnpm build:admin     # 管理端生产构建，产物 apps/web-admin/dist
++pnpm build:custom    # 定制端构建
++pnpm build:demo      # 演示构建（mock 数据）
++pnpm check           # 类型、依赖、循环引用、拼写检查
+ ```
+ 
+-产物在 `apps/web-admin/dist`，复制到后端仓库 `docs/demo/admin` 后与后端一起发布。
++演示构建产物复制到后端仓库 `docs/demo/admin` 后随站点一起发布；`docs/` 是站点产物目录，不要在里面放配置或部署文档。
+ 
+ ## 演示账号
+ 
+diff --git a/itxinfei-ui/package.json b/itxinfei-ui/package.json
+index 2230772e4cb66457ed8d895e108d4e1095076f45..a3499e114e8bc3bba10f680156411856a32f9669 100644
+--- a/itxinfei-ui/package.json
++++ b/itxinfei-ui/package.json
+@@ -32,6 +32,7 @@
+     "build:docker": "./scripts/deploy/build-local-docker-image.sh",
+     "build:custom": "pnpm run build --filter=@itxinfei/web-custom",
+     "build:admin": "pnpm run build --filter=@itxinfei/web-admin",
++    "build:demo": "pnpm -F @itxinfei/web-admin run build:demo",
+     "build:play": "pnpm run build --filter=@vben/playground",
+     "changeset": "pnpm exec changeset",
+     "check": "pnpm run check:circular && pnpm run check:dep && pnpm run check:type && pnpm check:cspell",
+diff --git a/script/app/.env.example b/script/app/.env.example
+new file mode 100644
+index 0000000000000000000000000000000000000000..d66e12502cdc7f1c6017e50a2afdad245547d3e9
+--- /dev/null
++++ b/script/app/.env.example
+@@ -0,0 +1,23 @@
++# script/app/docker-compose.yml 的环境变量模板
++# 用法：复制为同目录下的 .env（.env 不要提交），按需改值后执行 docker compose up -d
++# 这些值同时是 Nacos 配置模板 config-templates/nacos 里占位符的参考来源。
++
++# ---------- MySQL 8.4 ----------
++# root 仅用于容器初始化与运维，业务连接请用下面的应用账号
++MYSQL_ROOT_PASSWORD=change-me-root
++MYSQL_USER=xf
++MYSQL_PASSWORD=change-me
++# 宿主机映射端口，3306 被占用时可改成 3307
++MYSQL_PORT=3306
++
++# ---------- Redis 8 ----------
++REDIS_PASSWORD=change-me
++REDIS_PORT=6379
++
++# ---------- Nacos 3.x ----------
++# 开启鉴权后必须同时提供身份信息；生产环境务必替换下面三项
++NACOS_AUTH_ENABLE=true
++# 示例值已满足 32 字节；上线必须换成自己生成的：openssl rand -base64 32
++NACOS_AUTH_TOKEN=aXR4aW5mZWktZGV2LXRva2VuLWNoYW5nZS1tZS0zMmJ5dGVz
++NACOS_AUTH_IDENTITY_KEY=change-me
++NACOS_AUTH_IDENTITY_VALUE=change-me
+diff --git a/script/app/deploy.sh b/script/app/deploy.sh
+old mode 100644
+new mode 100755
+index 6172aae342b59482eab9b83585b098072927caf9..e0a422cd872fe25e6cea5e8aa93dab73af27c9fe
+--- a/script/app/deploy.sh
++++ b/script/app/deploy.sh
+@@ -1,46 +1,94 @@
++#!/usr/bin/env bash
++# Itxinfei 容器编排辅助脚本
++# 用法：sh script/app/deploy.sh [infra|base|core|pull|stop|stopCore|rm|rmiNoneTag]
++# 说明：在任意目录执行都可以，脚本会自动切到自身所在目录。
++
++set -u
++
++cd "$(dirname "$0")" || exit 1
++
+ #使用说明，用来提示输入参数
+ usage(){
+-  echo "Usage: sh 执行脚本.sh [base|core|stop|pull|rm|rmiNoneTag]"
++  cat <<'EOF'
++Usage: sh script/app/deploy.sh [infra|base|core|pull|stop|stopCore|rm|rmiNoneTag]
++
++  infra       仅启动中间件：MySQL 8.4 + Redis 8 + Nacos 3.x（推荐先执行）
++  base        启动可选基础设施：nginx / sentinel / seata / skywalking
++  core        启动应用服务（gateway / auth / user / system / resource / log / doc / admin）
++  pull        拉取应用服务镜像
++  stop        停止全部容器
++  stopCore    只停止应用服务
++  rm          删除全部容器（保留数据卷）
++  rmiNoneTag  清理 tag 为 none 的悬空镜像
++
++启动顺序：infra -> base（可选）-> core；应用内部按 system -> user -> resource -> auth -> log -> doc -> admin -> gateway。
++EOF
++  exit "${1:-1}"
++}
++
++case "${1:-}" in
++  "" ) usage 1 ;;
++  -h|--help|help) usage 0 ;;
++  infra|base|core|pull|stop|stopCore|rm|rmiNoneTag) ;;
++  *) usage 1 ;;
++esac
++
++# 兼容 Docker Compose v2（docker compose）与 v1（docker-compose）
++if docker compose version >/dev/null 2>&1; then
++  COMPOSE="docker compose"
++elif command -v docker-compose >/dev/null 2>&1; then
++  COMPOSE="docker-compose"
++else
++  echo "未找到 Docker Compose，请先安装 Docker Engine 与 Compose 插件：https://docs.docker.com/compose/install/"
+   exit 1
++fi
++
++#启动中间件（依赖健康检查，全部 healthy 后再启应用）
++infra(){
++  $COMPOSE up -d mysql redis nacos
++  echo "等待中间件就绪：$COMPOSE ps"
+ }
+ 
+ #启动基础支撑模块
+ base(){
+-  docker-compose up -d nginx nacos sentinel seata skywalking-oap skywalking-ui
++  $COMPOSE up -d nginx nacos sentinel seata skywalking-oap skywalking-ui
+ }
+ 
+ #启动核心程序模块
+ core(){
+-  docker-compose up -d itxinfei-gateway itxinfei-auth itxinfei-user itxinfei-system itxinfei-resource itxinfei-log itxinfei-doc itxinfei-admin
++  $COMPOSE up -d itxinfei-gateway itxinfei-auth itxinfei-user itxinfei-system itxinfei-resource itxinfei-log itxinfei-doc itxinfei-admin
+ }
+ 
+ #关闭核心程序模块
+ stopCore(){
+-  docker-compose stop itxinfei-gateway itxinfei-auth itxinfei-user itxinfei-system itxinfei-resource itxinfei-log itxinfei-doc itxinfei-admin
++  $COMPOSE stop itxinfei-gateway itxinfei-auth itxinfei-user itxinfei-system itxinfei-resource itxinfei-log itxinfei-doc itxinfei-admin
+ }
+ 
+ #下载核心程序模块镜像
+ pull(){
+-  docker-compose pull itxinfei-gateway itxinfei-auth itxinfei-user itxinfei-system itxinfei-resource itxinfei-log itxinfei-doc itxinfei-admin
++  $COMPOSE pull itxinfei-gateway itxinfei-auth itxinfei-user itxinfei-system itxinfei-resource itxinfei-log itxinfei-doc itxinfei-admin
+ }
+ 
+ #关闭所有模块
+ stop(){
+-  docker-compose stop
++  $COMPOSE stop
+ }
+ 
+ #删除所有模块
+ rm(){
+-  docker-compose rm
++  $COMPOSE rm
+ }
+ 
+ #删除Tag为空的镜像
+ rmiNoneTag(){
+-  docker images|grep none|awk '{print $3}'|xargs docker rmi -f
++  docker images | grep none | awk '{print $3}' | xargs -r docker rmi -f
+ }
+ 
+ #根据输入参数，选择执行对应方法，不输入则执行使用说明
+-case "$1" in
++case "${1:-}" in
++"infra")
++  infra
++;;
+ "base")
+   base
+ ;;
+@@ -65,4 +113,4 @@ case "$1" in
+ *)
+   usage
+ ;;
+-esac
+\ No newline at end of file
++esac
+diff --git a/script/app/docker-compose.yml b/script/app/docker-compose.yml
+index f1b40643d08aed7af4e3a1612399e6756bf33568..628127a2d93ca1a1a81fa94e884f8f3ad54accd0 100644
+--- a/script/app/docker-compose.yml
++++ b/script/app/docker-compose.yml
+@@ -1,4 +1,126 @@
++# Itxinfei 服务编排
++#
++# 启动顺序（前面的没就绪，后面的会一直重试）：
++#   1. 中间件：docker compose up -d mysql redis nacos
++#   2. 可选监控：docker compose up -d sentinel seata skywalking-oap skywalking-ui nginx
++#   3. 应用：按 system -> user -> resource -> auth -> log -> doc -> admin -> gateway 启动
++#      也可以直接 docker compose up -d（应用容器会连不上就重试，日志里能看到重试过程）
++#
++# 常用命令（在 script/app 目录执行；也可在仓库根目录加 -f script/app/docker-compose.yml）：
++#   docker compose config                 # 校验本文件与 .env
++#   docker compose up -d mysql redis nacos
++#   docker compose ps                     # 看 STATUS，healthy 才算就绪
++#   docker compose logs -f mysql          # 首次启动会执行 sql/mysql_create_core.sql
++#   docker compose down                   # 停止并删除容器（数据卷保留）
++#   docker compose down -v                # 连数据卷一起删除（会清空数据库）
++#
++# 可覆盖的环境变量（建议写在 script/app/.env，模板见 .env.example）：
++#   MYSQL_ROOT_PASSWORD / MYSQL_USER / MYSQL_PASSWORD / MYSQL_PORT
++#   REDIS_PASSWORD / REDIS_PORT
++#   NACOS_AUTH_TOKEN / NACOS_AUTH_IDENTITY_KEY / NACOS_AUTH_IDENTITY_VALUE / NACOS_AUTH_ENABLE
++#
++# 说明：Nacos 默认用内置存储（standalone Derby），数据落在 nacos_data 卷，
++# 开箱即用、不依赖额外建库；需要 MySQL 持久化时见 nacos 服务里的注释。
++
+ services:
++  # ============================ 中间件 ============================
++
++  mysql:
++    image: mysql:8.4
++    hostname: "itxinfei-mysql"
++    environment:
++      TZ: Asia/Shanghai
++      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root}
++      # 首次启动时由官方镜像创建该库与应用账号，随后执行 /docker-entrypoint-initdb.d 下的脚本
++      MYSQL_DATABASE: itxinfei
++      MYSQL_USER: ${MYSQL_USER:-xf}
++      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change-me}
++    command:
++      - --character-set-server=utf8mb4
++      - --collation-server=utf8mb4_general_ci
++    ports:
++      - ${MYSQL_PORT:-3306}:3306
++    volumes:
++      # 数据持久化，容器重建不丢库
++      - mysql_data:/var/lib/mysql
++      # 仅数据卷为空（首次启动）时执行；脚本自带 CREATE DATABASE IF NOT EXISTS itxinfei
++      - ../../sql/mysql_create_core.sql:/docker-entrypoint-initdb.d/01-mysql_create_core.sql:ro
++    healthcheck:
++      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
++      interval: 10s
++      timeout: 5s
++      retries: 12
++      start_period: 40s
++    restart: always
++    networks:
++      itxinfei_net:
++        ipv4_address: 172.16.238.10
++
++  redis:
++    image: redis:8-alpine
++    hostname: "itxinfei-redis"
++    environment:
++      TZ: Asia/Shanghai
++      REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me}
++    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD}\""]
++    ports:
++      - ${REDIS_PORT:-6379}:6379
++    volumes:
++      - redis_data:/data
++    healthcheck:
++      # 项目固定用 db 10（客户端选择），这里连 db 10 探活；Redis 默认 16 个库，无需额外配置
++      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning -n 10 ping | grep -q PONG"]
++      interval: 10s
++      timeout: 5s
++      retries: 10
++      start_period: 10s
++    restart: always
++    networks:
++      itxinfei_net:
++        ipv4_address: 172.16.238.11
++
++  nacos:
++    image: "nacos/nacos-server:v3.3.1"
++    hostname: "nacos-standalone"
++    privileged: true
++    environment:
++      - MODE=standalone
++      - TZ=Asia/Shanghai
++      - NACOS_AUTH_ENABLE=${NACOS_AUTH_ENABLE:-true}
++      - NACOS_AUTH_TOKEN=${NACOS_AUTH_TOKEN:-aXR4aW5mZWktZGV2LXRva2VuLWNoYW5nZS1tZS0zMmJ5dGVz}
++      - NACOS_AUTH_IDENTITY_KEY=${NACOS_AUTH_IDENTITY_KEY:-nacos}
++      - NACOS_AUTH_IDENTITY_VALUE=${NACOS_AUTH_IDENTITY_VALUE:-nacos}
++      # ---- 需要把配置存到 MySQL 时，放开下面几行（默认是内置存储） ----
++      # 前置条件：先在 MySQL 里创建 nacos 库并导入 Nacos 发行包 conf/mysql-schema.sql，
++      # 否则 Nacos 会因缺表启动失败（仓库不内置这份 schema）。
++      # - SPRING_DATASOURCE_PLATFORM=mysql
++      # - MYSQL_SERVICE_HOST=mysql
++      # - MYSQL_SERVICE_PORT=3306
++      # - MYSQL_SERVICE_DB_NAME=nacos
++      # - MYSQL_SERVICE_USER=root
++      # - MYSQL_SERVICE_PASSWORD=${MYSQL_ROOT_PASSWORD:-change-me-root}
++    volumes:
++      - nacos_data:/home/nacos/data
++      - nacos_logs:/home/nacos/logs
++      - ../docker/nacos/init.d/custom.properties:/home/nacos/init.d/custom.properties
++    ports:
++      - 8080:8080     # Nacos 3.x 独立控制台
++      - 8848:8848     # 服务端 OpenAPI / 客户端连接端口
++      - 9848:9848     # gRPC
++    healthcheck:
++      # Nacos 3.x 就绪探针（2.x 的 /nacos/v1/console/health/readiness 在 3.x 已废弃）
++      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8848/nacos/v3/admin/core/state/readiness || exit 1"]
++      interval: 10s
++      timeout: 5s
++      retries: 12
++      start_period: 60s
++    restart: always
++    networks:
++      itxinfei_net:
++        ipv4_address: 172.16.238.50
++
++  # ============================ 可选基础设施 ============================
++
+   nginx:
+     image: nginx:1.30.8-alpine-perl
+     hostname: "itxinfei-nginx"
+@@ -18,6 +140,8 @@ services:
+     image: apache/skywalking-oap-server:10.4.0
+     privileged: true
+     restart: always
++    extra_hosts:
++      - "host.docker.internal:host-gateway"
+     ports:
+       - 11800:11800
+       - 12800:12800
+@@ -54,35 +178,6 @@ services:
+     networks:
+       - itxinfei_net
+ 
+-  nacos:
+-    image: "nacos/nacos-server:v3.3.1"
+-    hostname: "nacos-standalone"
+-    privileged: true
+-    environment:
+-      - MODE=standalone
+-      - TZ=Asia/Shanghai
+-      #      如不需要数据库做数据持久化配置删掉下面得环境变量即可
+-      - SPRING_DATASOURCE_PLATFORM=mysql
+-      - MYSQL_SERVICE_HOST=host.docker.internal
+-      - MYSQL_SERVICE_PORT=3306
+-      - MYSQL_SERVICE_DB_NAME=nacos
+-      - MYSQL_SERVICE_USER=root
+-      - MYSQL_SERVICE_PASSWORD=12345678
+-      - NACOS_AUTH_TOKEN=M2Q1YzM3NjYtNTE2OS00ODBlLTg2MWItMWNlNGE2ZWQyMTQ4
+-      - NACOS_AUTH_IDENTITY_KEY=nacos
+-      - NACOS_AUTH_IDENTITY_VALUE=nacos
+-    volumes:
+-      - ../docker/config/nacos/standalone-logs/:/home/nacos/logs
+-      - ../docker/config/nacos/init.d/custom.properties:/home/nacos/init.d/custom.properties
+-    ports:
+-      - 8080:8080
+-      - 8848:8848
+-      - 9848:9848
+-    restart: always
+-    networks:
+-      itxinfei_net:
+-        ipv4_address: 172.16.238.50
+-
+   sentinel:
+     image: "itxinfei/sentinel-dashboard:1.8.9"
+     hostname: "sentinel-standalone"
+@@ -119,6 +214,8 @@ services:
+       itxinfei_net:
+         ipv4_address: 172.16.238.54
+ 
++  # ============================ 应用服务 ============================
++
+   itxinfei-admin:
+     image: "itxinfei/itxinfei-admin:3.0.7"
+     privileged: true
+@@ -225,4 +322,10 @@ networks:
+     driver: bridge
+     ipam:
+       config:
+-        - subnet: 172.16.238.0/24
+\ No newline at end of file
++        - subnet: 172.16.238.0/24
++
++volumes:
++  mysql_data:
++  redis_data:
++  nacos_data:
++  nacos_logs:
+diff --git a/scripts/doctor.sh b/scripts/doctor.sh
+new file mode 100755
+index 0000000000000000000000000000000000000000..4313fce45045557326bcb5f6047c637dacf46ddf
+--- /dev/null
++++ b/scripts/doctor.sh
+@@ -0,0 +1,288 @@
++#!/usr/bin/env bash
++# Itxinfei 启动自检脚本
++#
++# 检查项：JDK 25 / Maven 3.9.x / Node >= 24.16 / pnpm 11.x、
++#         关键端口占用、MySQL / Redis / Nacos 连通性。
++# 只做检查与提示，不修改任何配置、不安装任何软件。
++#
++# 用法：
++#   bash scripts/doctor.sh
++#   MYSQL_HOST=127.0.0.1 MYSQL_PASSWORD=*** bash scripts/doctor.sh
++#
++# 可用环境变量覆盖默认值：
++#   MYSQL_HOST MYSQL_PORT MYSQL_USER MYSQL_PASSWORD MYSQL_DATABASE
++#   REDIS_HOST REDIS_PORT REDIS_PASSWORD
++#   NACOS_ADDR（默认 127.0.0.1:8848）
++
++set -uo pipefail
++
++MYSQL_HOST="${MYSQL_HOST:-127.0.0.1}"
++MYSQL_PORT="${MYSQL_PORT:-3306}"
++MYSQL_USER="${MYSQL_USER:-xf}"
++MYSQL_PASSWORD="${MYSQL_PASSWORD:-change-me}"
++MYSQL_DATABASE="${MYSQL_DATABASE:-itxinfei}"
++
++REDIS_HOST="${REDIS_HOST:-127.0.0.1}"
++REDIS_PORT="${REDIS_PORT:-6379}"
++REDIS_PASSWORD="${REDIS_PASSWORD:-change-me}"
++
++NACOS_ADDR="${NACOS_ADDR:-127.0.0.1:8848}"
++NACOS_ADDR="${NACOS_ADDR#http://}"
++NACOS_ADDR="${NACOS_ADDR#https://}"
++NACOS_ADDR="${NACOS_ADDR%/}"
++
++FAIL=0
++WARN=0
++
++if [ -t 1 ]; then
++  C_RESET=$'\033[0m'; C_RED=$'\033[31m'; C_GREEN=$'\033[32m'
++  C_YELLOW=$'\033[33m'; C_BLUE=$'\033[36m'; C_DIM=$'\033[2m'
++else
++  C_RESET=''; C_RED=''; C_GREEN=''; C_YELLOW=''; C_BLUE=''; C_DIM=''
++fi
++
++section() { printf '\n%s== %s ==%s\n' "$C_BLUE" "$1" "$C_RESET"; }
++ok()      { printf '  %s[通过]%s %s\n' "$C_GREEN" "$C_RESET" "$1"; }
++warn()    { printf '  %s[注意]%s %s\n' "$C_YELLOW" "$C_RESET" "$1"; WARN=$((WARN + 1)); }
++fail()    { printf '  %s[失败]%s %s\n' "$C_RED" "$C_RESET" "$1"; FAIL=$((FAIL + 1)); }
++hint()    { printf '         %s修复：%s%s\n' "$C_DIM" "$1" "$C_RESET"; }
++
++# 版本比较：$1 >= $2 返回 0
++version_ge() {
++  [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n 1)" = "$2" ]
++}
++
++tcp_check() {
++  local host="$1" port="$2"
++  if command -v timeout >/dev/null 2>&1; then
++    timeout 3 bash -c "exec 3<>/dev/tcp/${host}/${port}" >/dev/null 2>&1
++  else
++    bash -c "exec 3<>/dev/tcp/${host}/${port}" >/dev/null 2>&1
++  fi
++}
++
++port_in_use() {
++  local port="$1"
++  if command -v ss >/dev/null 2>&1; then
++    ss -ltn 2>/dev/null | awk -v p=":${port}$" '$4 ~ p {found=1} END {exit !found}'
++  elif command -v lsof >/dev/null 2>&1; then
++    lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null 2>&1
++  elif command -v netstat >/dev/null 2>&1; then
++    netstat -ltn 2>/dev/null | awk -v p=":${port}$" '$4 ~ p {found=1} END {exit !found}'
++  else
++    tcp_check 127.0.0.1 "$port"
++  fi
++}
++
++port_owner() {
++  local port="$1"
++  if command -v ss >/dev/null 2>&1; then
++    ss -ltnp 2>/dev/null | awk -v p=":${port}$" '$4 ~ p {print $6; exit}'
++  elif command -v lsof >/dev/null 2>&1; then
++    lsof -nP -iTCP:"${port}" -sTCP:LISTEN 2>/dev/null | awk 'NR==2 {print $1 "/" $2}'
++  fi
++}
++
++check_port() {
++  local label="$1" port="$2" expect="$3" service="${4:-}"
++  if port_in_use "$port"; then
++    local owner
++    owner="$(port_owner "$port")"
++    if [ "$expect" = "idle" ]; then
++      warn "${label} 端口 ${port} 已被占用${owner:+（$owner）}，可能与待启动服务冲突"
++      hint "确认占用进程：ss -ltnp | grep ':${port}'；必要时停掉或改用其他端口"
++    else
++      ok "${label} 端口 ${port} 已监听${owner:+（$owner）}"
++    fi
++  else
++    if [ "$expect" = "listen" ]; then
++      warn "${label} 端口 ${port} 未监听，对应服务可能还没启动"
++      hint "docker compose -f script/app/docker-compose.yml up -d ${service:-<服务名>}"
++    else
++      ok "${label} 端口 ${port} 空闲（未运行属正常）"
++    fi
++  fi
++}
++
++usage() {
++  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
++  exit 0
++}
++
++case "${1:-}" in
++  -h|--help) usage ;;
++esac
++
++printf '%s\n' "Itxinfei 启动自检"
++printf '%s\n' "时间：$(date '+%Y-%m-%d %H:%M:%S %Z')  主机：$(hostname 2>/dev/null || echo unknown)"
++
++# ------------------------------------------------------------------
++section "工具链"
++
++if command -v java >/dev/null 2>&1; then
++  JAVA_RAW="$(java -version 2>&1 | awk -F'"' '/version/ {print $2; exit}')"
++  JAVA_MAJOR="${JAVA_RAW%%.*}"
++  if [ -n "$JAVA_RAW" ] && version_ge "$JAVA_MAJOR" "25"; then
++    ok "JDK ${JAVA_RAW}（要求 >= 25）"
++  else
++    fail "JDK ${JAVA_RAW:-未知}，要求 >= 25"
++    hint "安装 JDK 25：sdk install java 25-tem（SDKMAN）或发行版 openjdk-25-jdk，然后重开终端"
++  fi
++else
++  fail "未找到 java，要求 JDK 25"
++  hint "安装 JDK 25 并把 \$JAVA_HOME/bin 加入 PATH；验证：java -version"
++fi
++
++if command -v mvn >/dev/null 2>&1; then
++  MVN_VERSION="$(mvn -v 2>/dev/null | awk 'NR==1 {print $3}')"
++  case "$MVN_VERSION" in
++    3.9.*) ok "Maven ${MVN_VERSION}（要求 3.9.x）" ;;
++    *) fail "Maven ${MVN_VERSION:-未知}，要求 3.9.x"
++       hint "安装 Maven 3.9.x 并调整 PATH 优先级；验证：mvn -v" ;;
++  esac
++else
++  fail "未找到 mvn，要求 Maven 3.9.x"
++  hint "安装 Maven 3.9.x（sdk install maven 3.9.11 或解压官方二进制包）"
++fi
++
++if command -v node >/dev/null 2>&1; then
++  NODE_VERSION="$(node -v 2>/dev/null | sed 's/^v//')"
++  if version_ge "$NODE_VERSION" "24.16.0"; then
++    ok "Node ${NODE_VERSION}（要求 >= 24.16.0）"
++  else
++    fail "Node ${NODE_VERSION:-未知}，要求 >= 24.16.0（见仓库 .nvmrc）"
++    hint "nvm install 24.16.0 && nvm use 24.16.0"
++  fi
++else
++  fail "未找到 node，要求 >= 24.16.0"
++  hint "安装 nvm 后执行 nvm install 24.16.0（仓库根目录有 .nvmrc）"
++fi
++
++if command -v pnpm >/dev/null 2>&1; then
++  PNPM_VERSION="$(pnpm -v 2>/dev/null)"
++  if version_ge "$PNPM_VERSION" "11.0.0"; then
++    ok "pnpm ${PNPM_VERSION}（要求 11.x）"
++  else
++    fail "pnpm ${PNPM_VERSION:-未知}，要求 11.x"
++    hint "corepack enable && corepack prepare pnpm@11.16.0 --activate"
++  fi
++else
++  fail "未找到 pnpm，要求 11.x"
++  hint "corepack enable && corepack prepare pnpm@11.16.0 --activate"
++fi
++
++if command -v docker >/dev/null 2>&1; then
++  if docker compose version >/dev/null 2>&1 || command -v docker-compose >/dev/null 2>&1; then
++    ok "Docker Compose 可用"
++  else
++    warn "找到 docker 但没有 Compose 插件"
++    hint "安装 docker-compose-plugin，或改用 script/app/deploy.sh 的提示"
++  fi
++else
++  warn "未找到 docker；一键编排需要 Docker"
++  hint "安装 Docker Engine + Compose 插件：https://docs.docker.com/compose/install/"
++fi
++
++# ------------------------------------------------------------------
++section "端口"
++
++check_port "MySQL" 3306 listen mysql
++check_port "Redis" 6379 listen redis
++check_port "Nacos" 8848 listen nacos
++check_port "Nacos 控制台" 8080 listen nacos
++check_port "网关" 9000 idle
++check_port "授权服务" 9001 idle
++check_port "系统服务" 9002 idle
++check_port "用户服务" 9003 idle
++check_port "资源服务" 9004 idle
++check_port "服务监控" 8868 idle
++check_port "聚合文档" 18000 idle
++check_port "日志服务" 17000 idle
++check_port "单体启动" 9999 idle
++
++# ------------------------------------------------------------------
++section "中间件连通性"
++
++# MySQL
++if ! tcp_check "$MYSQL_HOST" "$MYSQL_PORT"; then
++  fail "MySQL ${MYSQL_HOST}:${MYSQL_PORT} 不可达"
++  hint "docker compose -f script/app/docker-compose.yml up -d mysql；首次启动会自动执行 sql/mysql_create_core.sql"
++elif command -v mysql >/dev/null 2>&1; then
++  if MYSQL_PWD="$MYSQL_PASSWORD" mysql --connect-timeout=3 -h "$MYSQL_HOST" -P "$MYSQL_PORT" -u "$MYSQL_USER" -N -B \
++      -e "SELECT 1" >/dev/null 2>&1; then
++    ok "MySQL ${MYSQL_HOST}:${MYSQL_PORT} 可连接（账号 ${MYSQL_USER}）"
++    SCHEMA_COUNT="$(MYSQL_PWD="$MYSQL_PASSWORD" mysql --connect-timeout=3 -h "$MYSQL_HOST" -P "$MYSQL_PORT" -u "$MYSQL_USER" -N -B \
++      -e "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='${MYSQL_DATABASE}'" 2>/dev/null)"
++    if [ "${SCHEMA_COUNT:-0}" = "1" ]; then
++      ok "数据库 ${MYSQL_DATABASE} 已存在"
++    else
++      fail "数据库 ${MYSQL_DATABASE} 不存在"
++      hint "mysql -h${MYSQL_HOST} -P${MYSQL_PORT} -u${MYSQL_USER} -p < sql/mysql_create_core.sql"
++    fi
++  else
++    fail "MySQL ${MYSQL_HOST}:${MYSQL_PORT} 端口通但连接失败（账号 ${MYSQL_USER}）"
++    hint "核对 MYSQL_USER / MYSQL_PASSWORD；容器首次初始化需要几十秒，可看 docker compose logs -f mysql"
++  fi
++elif command -v mysqladmin >/dev/null 2>&1; then
++  if MYSQL_PWD="$MYSQL_PASSWORD" mysqladmin --connect-timeout=3 -h "$MYSQL_HOST" -P "$MYSQL_PORT" -u "$MYSQL_USER" ping --silent >/dev/null 2>&1; then
++    warn "MySQL 端口可达，但本机没有 mysql 客户端，无法校验账号与 ${MYSQL_DATABASE} 库"
++    hint "安装 mysql 客户端（sudo apt-get install mysql-client）后可完整校验"
++  else
++    fail "MySQL ${MYSQL_HOST}:${MYSQL_PORT} 连接失败"
++    hint "检查容器状态与端口映射：docker compose ps；必要时看 docker compose logs mysql"
++  fi
++else
++  warn "MySQL 端口可达，但本机没有 mysql/mysqladmin，跳过账号与库校验"
++  hint "安装 mysql 客户端后可完整校验；或直接看应用启动日志"
++fi
++
++# Redis
++if ! tcp_check "$REDIS_HOST" "$REDIS_PORT"; then
++  fail "Redis ${REDIS_HOST}:${REDIS_PORT} 不可达"
++  hint "docker compose -f script/app/docker-compose.yml up -d redis"
++elif command -v redis-cli >/dev/null 2>&1; then
++  REDIS_PING="$(redis-cli --no-auth-warning -h "$REDIS_HOST" -p "$REDIS_PORT" -a "$REDIS_PASSWORD" -n 10 ping 2>/dev/null)"
++  if [ "$REDIS_PING" = "PONG" ]; then
++    ok "Redis ${REDIS_HOST}:${REDIS_PORT} 可连接，database 10 正常"
++  else
++    fail "Redis 端口通但连接/认证失败（database 10）"
++    hint "核对 REDIS_PASSWORD；用 redis-cli -h ${REDIS_HOST} -p ${REDIS_PORT} -a '***' -n 10 ping 复现"
++  fi
++else
++  warn "Redis 端口可达，但本机没有 redis-cli，跳过认证与 db 10 校验"
++  hint "安装 redis-tools：sudo apt-get install redis-tools"
++fi
++
++# Nacos
++if ! tcp_check "${NACOS_ADDR%%:*}" "${NACOS_ADDR##*:}"; then
++  fail "Nacos ${NACOS_ADDR} 不可达"
++  hint "docker compose -f script/app/docker-compose.yml up -d nacos；启动后导入 config-templates/nacos/ 模板"
++elif command -v curl >/dev/null 2>&1; then
++  NACOS_CODE="$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 3 --max-time 5 \
++    "http://${NACOS_ADDR}/nacos/v3/admin/core/state/readiness" 2>/dev/null)"
++  case "$NACOS_CODE" in
++    2*) ok "Nacos ${NACOS_ADDR} 就绪（HTTP ${NACOS_CODE}）" ;;
++    3*) ok "Nacos ${NACOS_ADDR} 可达（HTTP ${NACOS_CODE}，跟随重定向可看控制台）" ;;
++    401|403) warn "Nacos ${NACOS_ADDR} 可达但需要鉴权（HTTP ${NACOS_CODE}）"
++             hint "检查 NACOS_AUTH_TOKEN / NACOS_AUTH_IDENTITY_KEY/VALUE 与 compose 是否一致" ;;
++    *) fail "Nacos ${NACOS_ADDR} 返回异常（HTTP ${NACOS_CODE:-000}）"
++       hint "docker compose logs -f nacos；确认 8848 未被其他进程占用" ;;
++  esac
++else
++  warn "Nacos 端口可达，但本机没有 curl，跳过就绪检查"
++fi
++
++# ------------------------------------------------------------------
++section "结果"
++
++if [ "$FAIL" -gt 0 ]; then
++  printf '  %s%d 项失败，%d 项注意。%s\n' "$C_RED" "$FAIL" "$WARN" "$C_RESET"
++  printf '  先按上面的「修复」逐条处理，再重跑：bash scripts/doctor.sh\n'
++  exit 1
++elif [ "$WARN" -gt 0 ]; then
++  printf '  %s0 项失败，%d 项注意。工具链可用，注意项按需处理。%s\n' "$C_YELLOW" "$WARN" "$C_RESET"
++else
++  printf '  %s全部检查通过。%s\n' "$C_GREEN" "$C_RESET"
++fi
++
++exit 0

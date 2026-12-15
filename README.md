@@ -6,6 +6,7 @@
 <p align="center">
   <a href="https://gitee.com/itxinfei/itxinfei-cloud/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-cloud/badge/star.svg?theme=gvp" alt="star" /></a>
   <a href="https://gitee.com/itxinfei/itxinfei-cloud/members"><img src="https://gitee.com/itxinfei/itxinfei-cloud/badge/fork.svg?theme=gvp" alt="fork" /></a>
+  <a href="https://github.com/itxinfei/itxinfei-cloud/actions/workflows/backend-ci.yml"><img src="https://github.com/itxinfei/itxinfei-cloud/actions/workflows/backend-ci.yml/badge.svg" alt="Backend CI" /></a>
 </p>
 
 <p align="center">
@@ -112,16 +113,20 @@ asterisk / ai / deploy 模块在本项目保留，前端源码在 `itxinfei-ui` 
 
 ```bash
 mvn clean install                          # Maven 3.9 构建
+bash scripts/doctor.sh                     # 启动前自检：JDK / Maven / Node / pnpm / 端口 / 中间件
+docker compose -f script/app/docker-compose.yml up -d mysql redis nacos   # 一键拉起中间件
 # 单体调试：启动 itxinfei-boot（9999）
 # 微服务：按 upms → auth → ops → gateway 顺序启动
 cd itxinfei-ui && pnpm dev:admin           # 前端开发服务（5777）
 ```
 
+Nacos 配置首次部署从 `config-templates/nacos/` 拷贝脱敏模板导入，不要直接改 `docs/config/`（该目录不入库）。
+
 ## 三步把工程跑起来
 
 技术栈：MySQL 8.4（库名 `itxinfei`）、Redis、Nacos、Sentinel、Seata、SkyWalking、MyBatis-Flex、Maven 3.9。
 
-1. **准备中间件** 起 MySQL、Redis、Nacos，把 `docs/config` 里的 Nacos 配置导入，再执行 `sql/mysql_create_core.sql`（脚本自带建库语句，29 张表 + 638 条初始化数据）
+1. **准备中间件** 执行 `docker compose -f script/app/docker-compose.yml up -d mysql redis nacos` 起 MySQL、Redis、Nacos（首次启动自动导入 `sql/mysql_create_core.sql`），再把 `config-templates/nacos/` 的脱敏模板导入 Nacos
 2. **选择启动形态** 单体调试用 `itxinfei-boot`（9999）；微服务形态按 `upms` → `auth` → `ops` → `gateway` 的顺序启动
 3. **访问** 前端在 `itxinfei-ui` 子目录，`pnpm dev:admin` 起开发服务（5777），构建产物即上方的后台管理端
 

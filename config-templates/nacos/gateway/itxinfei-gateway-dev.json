@@ -1,0 +1,102 @@
+[
+  {
+    "id": "itxinfei-auth",
+    "uri": "lb://itxinfei-auth",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/itxinfei-auth/**"
+        }
+      }
+    ],
+    "filters": [
+      {
+        "name": "StripPrefix",
+        "args": {
+          "_genkey_0": "1"
+        }
+      }
+    ]
+  },
+  {
+    "id": "itxinfei-system",
+    "uri": "lb://itxinfei-system",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/itxinfei-system/**"
+        }
+      }
+    ],
+    "filters": [
+      {
+        "name": "StripPrefix",
+        "args": {
+          "_genkey_0": "1"
+        }
+      }
+    ]
+  },
+  {
+    "id": "itxinfei-user",
+    "uri": "lb://itxinfei-user",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/itxinfei-user/**"
+        }
+      }
+    ],
+    "filters": [
+      {
+        "name": "StripPrefix",
+        "args": {
+          "_genkey_0": "1"
+        }
+      }
+    ]
+  },
+  {
+    "id": "itxinfei-resource",
+    "uri": "lb://itxinfei-resource",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/itxinfei-resource/**"
+        }
+      }
+    ],
+    "filters": [
+      {
+        "name": "StripPrefix",
+        "args": {
+          "_genkey_0": "1"
+        }
+      }
+    ]
+  },
+  {
+    "id": "itxinfei-log",
+    "uri": "lb://itxinfei-log",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/itxinfei-log/**"
+        }
+      }
+    ],
+    "filters": [
+      {
+        "name": "StripPrefix",
+        "args": {
+          "_genkey_0": "1"
+        }
+      }
+    ]
+  }
+]

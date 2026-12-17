@@ -26,6 +26,8 @@ public class PageFilter implements Filter {//OncePerRequestFilter
 
     private final MybatisProperties.Page page;
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PageFilter.class);
+
     @Override
     public void destroy() {}
 
@@ -67,7 +69,7 @@ public class PageFilter implements Filter {//OncePerRequestFilter
                 pageNum = Integer.parseInt(pageNums);
             }
         } catch (NumberFormatException e) {
-            e.printStackTrace();
+            log.error("pageNum参数格式错误", e);
         }
         return pageNum;
     }
@@ -86,7 +88,7 @@ public class PageFilter implements Filter {//OncePerRequestFilter
                 pageSize = Integer.parseInt(pageSizes);
             }
         } catch (NumberFormatException e) {
-            e.printStackTrace();
+            log.error("pageSize参数格式错误", e);
         }
         return pageSize;
     }

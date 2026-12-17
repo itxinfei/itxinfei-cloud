@@ -177,7 +177,7 @@ public abstract class SipClientHandler implements SipListener, DisposableBean{
 
             // 计算播放需要的时间
             double ms = NumberUtil.calculate(bytes.length + "/" + 320 + "*" + 20);
-            System.out.println("播放所需要的时间是===="+ ms);
+            log.info("播放所需要的时间是===="+ ms);
             ThreadUtil.sleep(ms);
 
         } catch (IOException e) {
@@ -196,7 +196,7 @@ public abstract class SipClientHandler implements SipListener, DisposableBean{
         AudioFormat sourceFormat = audioStream.getFormat();
         // 仅当格式不匹配时才进行转换
         if (!isCompatibleFormat(sourceFormat, targetFormat)) {
-            System.out.println("执行音频格式转换...");
+            log.info("执行音频格式转换...");
             audioStream = AudioSystem.getAudioInputStream(targetFormat, audioStream);
         }
         byte[] buffer = audioStream.readAllBytes(); // 20ms 数据块（8000Hz * 0.02s = 160 样本）

@@ -21,8 +21,7 @@ public class Slf4jLogger implements Logger {
 
     @Override
     public final void error(String message, Exception exception) {
-        log.error(message);
-        exception.printStackTrace();
+        log.error(message, exception);
     }
 
     @Override

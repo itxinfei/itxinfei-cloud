@@ -73,7 +73,7 @@ public class FileType {
             FileInputStream is = new FileInputStream(filePath);
             getFileType(is);
         } catch (FileNotFoundException e) {
-            e.printStackTrace();
+            log.error("getFileType error, file={}", filePath, e);
         }
         return res;
     }

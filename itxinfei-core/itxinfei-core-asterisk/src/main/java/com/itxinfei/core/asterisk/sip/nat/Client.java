@@ -26,6 +26,8 @@ import java.net.InetAddress;
 
 public class Client {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Client.class);
+
     private Server server;
     //private String email;
     private PeerManager peerManager;
@@ -38,7 +40,7 @@ public class Client {
             server = new Server(localAddress, localPort);
             peerManager = new PeerManager(localAddress, localPort);
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("Client init error", e);
             return;
         }
         server.update(email);
@@ -52,7 +54,7 @@ public class Client {
      */
     public static void main(String[] args) {
         if (args.length != 3) {
-            System.err.println("usage: java ... <email> <localAddress>" +
+            log.error("usage: java ... <email> <localAddress>" +
             		" <localPort>");
             System.exit(1);
         }

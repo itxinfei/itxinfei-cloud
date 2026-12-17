@@ -25,6 +25,8 @@ import java.net.DatagramSocket;
 
 public class UDPReceiver extends Thread {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(UDPReceiver.class);
+
     private DatagramSocket datagramSocket;
 
     public UDPReceiver(DatagramSocket datagramSocket) {
@@ -39,11 +41,11 @@ public class UDPReceiver extends Thread {
                 byte[] buf = new byte[1024];
                 DatagramPacket packet = new DatagramPacket(buf, buf.length);
                 datagramSocket.receive(packet);
-                System.out.println("< received:\n"
+                log.info("< received:\n"
                         + new String(packet.getData()));
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("UDP receive error", e);
         }
     }
 }

@@ -58,7 +58,7 @@ public class FileLogger implements Logger {
             networkWriter = new PrintWriter(new BufferedWriter(
                     new FileWriter(peersHome + NETWORK_FILE)));
         } catch (IOException e) {
-            System.out.println("logging to stdout");
+            log.info("logging to stdout");
             logWriter = new PrintWriter(System.out);
             networkWriter = new PrintWriter(System.out);
         }

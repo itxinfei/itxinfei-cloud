@@ -19,6 +19,8 @@ import java.util.Map;
  **/
 public class JdbcUtil {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(JdbcUtil.class);
+
     /**
      * 执行修改SQL
      *
@@ -241,7 +243,7 @@ public class JdbcUtil {
                 resultSet.close();
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            log.error("close resultSet error", e);
         }
     }
 
@@ -257,7 +259,7 @@ public class JdbcUtil {
                 statement.close();
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            log.error("close statement error", e);
         }
     }
 
@@ -273,7 +275,7 @@ public class JdbcUtil {
                 connection.close();
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            log.error("close connection error", e);
         }
     }
 

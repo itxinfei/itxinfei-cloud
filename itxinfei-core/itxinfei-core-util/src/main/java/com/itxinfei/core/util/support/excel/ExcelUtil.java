@@ -142,7 +142,7 @@ public class ExcelUtil {
                 wb=null;
             }
         }catch (Exception e){
-            e.printStackTrace();
+            logger.error("getExcel error, file={}",filePath,e);
         }
         return wb;
     }

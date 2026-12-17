@@ -32,6 +32,8 @@ import java.net.SocketException;
 
 public class PeerManager extends Thread {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(PeerManager.class);
+
     private InetAddress localAddress;
     private int localPort;
     private Document document;
@@ -50,7 +52,7 @@ public class PeerManager extends Thread {
         try {
             datagramSocket = new DatagramSocket(localPort, localAddress);
         } catch (SocketException e) {
-            e.printStackTrace();
+            log.error("create datagram socket error", e);
             return;
         }
 //        UDPReceiver udpReceiver = new UDPReceiver(datagramSocket);
@@ -67,7 +69,7 @@ public class PeerManager extends Thread {
             try {
                 Thread.sleep(30000);
             } catch (InterruptedException e) {
-                e.printStackTrace();
+                log.error("peer manager interrupted", e);
                 return;
             }
         }
@@ -99,18 +101,18 @@ public class PeerManager extends Thread {
                 DatagramPacket datagramPacket =
                     new DatagramPacket(buf, buf.length, remoteAddress, remotePort);
                 datagramSocket.send(datagramPacket);
-                System.out.println("> sent:\n" + message);
+                log.info("> sent:\n" + message);
                 try {
                     Thread.sleep(5000);
                 } catch (InterruptedException e) {
-                    e.printStackTrace();
+                    log.error("peer send interrupted", e);
                     return;
                 }
             }
 
             //datagramSocket.close();
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("create connection error", e);
             return;
         }
     }

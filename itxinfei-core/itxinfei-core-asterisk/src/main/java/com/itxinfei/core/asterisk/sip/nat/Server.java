@@ -32,6 +32,8 @@ import java.net.*;
 
 public class Server {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Server.class);
+
     public static final String SERVER_HOST = "peers.sourceforge.net";
     public static final String PREFIX = "/peers";
     //public static final int SOCKET_TIMEOUT = 30000;//millis
@@ -63,7 +65,7 @@ public class Server {
         try {
             encodedEmail = URLEncoder.encode(email, "UTF-8");
         } catch (UnsupportedEncodingException e) {
-            e.printStackTrace();
+            log.error("update error, email={}", email, e);
             return;
         }
         StringBuffer urlEnd = new StringBuffer();
@@ -78,7 +80,7 @@ public class Server {
         try {
             encodedEmail = URLEncoder.encode(email, "UTF-8");
         } catch (UnsupportedEncodingException e) {
-            e.printStackTrace();
+            log.error("getPeers error, email={}", email, e);
             return null;
         }
         StringBuffer urlBuf = new StringBuffer();
@@ -91,17 +93,17 @@ public class Server {
         try {
             url = new URL(urlBuf.toString());
         } catch (MalformedURLException e) {
-            e.printStackTrace();
+            log.error("malformed url error", e);
             return null;
         }
-        System.out.println("retrieved peers");
+        log.info("retrieved peers");
         DocumentBuilderFactory documentBuilderFactory
             = DocumentBuilderFactory.newInstance();
         DocumentBuilder documentBuilder;
         try {
             documentBuilder = documentBuilderFactory.newDocumentBuilder();
         } catch (ParserConfigurationException e) {
-            e.printStackTrace();
+            log.error("new document builder error", e);
             return null;
         }
         try {
@@ -109,9 +111,9 @@ public class Server {
             InputStream inputStream = urlConnection.getInputStream();
             return documentBuilder.parse(inputStream);
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("parse input stream error", e);
         } catch (SAXException e) {
-            e.printStackTrace();
+            log.error("parse xml error", e);
         }
         return null;
     }
@@ -131,10 +133,10 @@ public class Server {
         try {
             socket.getOutputStream().write(get.toString().getBytes());
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("get write error", e);
             return null;
         }
-        System.out.println("> sent:\n" + get.toString());
+        log.info("> sent:\n" + get.toString());
 
         StringBuffer result = new StringBuffer();
         try {
@@ -146,13 +148,13 @@ public class Server {
                 result.append(new String(exactBuf));
             }
         } catch (SocketTimeoutException e) {
-            System.out.println("socket timeout");
+            log.info("socket timeout");
             return null;
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("get read error", e);
             return null;
         }
-        System.out.println("< received:\n" + result.toString());
+        log.info("< received:\n" + result.toString());
         return result.toString();
     }
 
@@ -161,7 +163,7 @@ public class Server {
             try {
                 socket.close();
             } catch (IOException e) {
-                e.printStackTrace();
+                log.error("close socket error", e);
             }
         }
     }

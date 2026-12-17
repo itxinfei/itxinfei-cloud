@@ -1,17 +1,52 @@
-<p align="center">
-  <img src="docs/logo.png" width="88" alt="Itxinfei">
-</p>
+<p align="center"><img src="docs/brand/banner.png" alt="心飞云 · ITXINFEI CLOUD" width="100%"/></p>
 
-<h1 align="center">微服务快速开发平台</h1>
-<p align="center">
-  <a href="https://gitee.com/itxinfei/itxinfei-cloud/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-cloud/badge/star.svg?theme=gvp" alt="star" /></a>
-  <a href="https://gitee.com/itxinfei/itxinfei-cloud/members"><img src="https://gitee.com/itxinfei/itxinfei-cloud/badge/fork.svg?theme=gvp" alt="fork" /></a>
-</p>
+<h1 align="center">心飞云 · 微服务快速开发平台</h1>
 
 <p align="center">
-  Spring Cloud 2025.1.5 + Spring Boot 4.0.10 + JDK 25<br>
-  网关统一鉴权、XSS 防护、Seata 分布式事务，支持多业务系统并行开发，代码简洁、注释齐全，可作为后端服务的开发脚手架。
+  <b>网关统一鉴权、XSS 防护、Seata 分布式事务与系统监测的开箱底座，支持多业务系统并行开发</b><br/>
+  8 个顶层模块、784 个 Java 文件、29 张表、69 个后台页面，Spring Boot 4.0.10 + Spring Cloud 2025.1.5 + Spring Cloud Alibaba 2025.1.0.0
 </p>
+
+<p align="center">
+  <b>GitHub Pages</b>　
+  <a href="https://itxinfei.github.io/itxinfei-cloud/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/admin/"><b>🖥 后台管理端演示</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/console/"><b>🏢 租户控制台演示</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/screen/"><b>📊 监控大屏演示</b></a>
+</p>
+
+<p align="center">
+  <b>Cloudflare</b>　
+  <a href="https://itxinfei-cloud.pages.dev/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-cloud.pages.dev/demo/admin/"><b>🖥 后台管理端演示</b></a> ·
+  <a href="https://itxinfei-cloud.pages.dev/demo/console/"><b>🏢 租户控制台演示</b></a> ·
+  <a href="https://itxinfei-cloud.pages.dev/demo/screen/"><b>📊 监控大屏演示</b></a>
+</p>
+
+<p align="center">
+  <a href="https://gitee.com/itxinfei/itxinfei-cloud" target="_blank">Gitee</a> ·
+  <a href="https://github.com/itxinfei/itxinfei-cloud" target="_blank">GitHub</a> ·
+  <a href="https://gitee.com/itxinfei/itxinfei-cloud/releases">版本发布</a>
+</p>
+
+<p align="center">
+  <a href="https://gitee.com/itxinfei/itxinfei-cloud/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-cloud/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/itxinfei-cloud/members"><img src="https://gitee.com/itxinfei/itxinfei-cloud/badge/fork.svg?theme=gvp" alt="fork"></a>
+</p>
+
+<p align="center">
+  <img src="docs/badges/jdk.svg" alt="Java 25"/>
+  <img src="docs/badges/spring-boot.svg" alt="Spring Boot 4.0.10"/>
+  <img src="docs/badges/spring-cloud.svg" alt="Spring Cloud 2025.1.5"/>
+  <img src="docs/badges/spring-cloud-alibaba.svg" alt="Spring Cloud Alibaba 2025.1.0.0"/>
+  <img src="docs/badges/license.svg" alt="License Apache-2.0"/>
+</p>
+
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
+
+<p align="center"><sub>演示站为静态 mock 数据，不对接真实后端；入口访问码 <code>itxinfei</code>（Cloudflare 与 GitHub Pages 一致），演示账号 <code>admin / 123456</code> 已预填，各端登录页直接点「登录」即可。完整后端需按「三步把工程跑起来」本地部署。GitHub Pages 为备用镜像。</sub></p>
+
+---
 
 定位：一套开箱即跑的微服务开发底座，把网关鉴权、分布式事务、系统监测这些重复造轮子的部分先做好，让你直接挂自己的业务系统。
 
@@ -24,21 +59,7 @@
 | 跨服务数据一致性难保证 | Seata 分布式事务，Spring Boot Admin / SkyWalking / ELK 覆盖链路 |
 | 脚手架版本老旧、注释不全 | Spring Boot 4.0.10 / JDK 25，代码简洁注释齐全 |
 
-<p align="center">
-  <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/itxinfei-cloud/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/admin/"><b>🖥 后台管理端</b></a>
-</p>
-
-<p align="center">
-  <b>Cloudflare</b>　
-  <a href="https://itxinfei-cloud.pages.dev/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei-cloud.pages.dev/demo/admin/"><b>🖥 后台管理端</b></a>
-</p>
-
-<p align="center">两个平台各部署一份，内容一致：同一套构建产物，两个镜像。国内访问优先走 Cloudflare。</p>
-
-后台管理端是 Vue 3 + Element Plus 的完整界面，账号已预填，点登录即可进入工作台；用户、部门、岗位、字典、参数、日志等页面都能点开。演示数据由前端 mock 应答，不连真实后端，左下角「重置演示数据」可随时还原。
+> 两个平台各部署一份，内容一致：同一套构建产物，两个镜像。国内访问优先走 Cloudflare。后台管理端是 Vue 3 + Element Plus 的完整界面，账号已预填，点登录即可进入工作台；用户、部门、岗位、字典、参数、日志等页面都能点开。演示数据由前端 mock 应答，不连真实后端，左下角「重置演示数据」可随时还原。
 
 ---
 

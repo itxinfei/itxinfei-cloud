@@ -258,3 +258,10 @@ Apache License 2.0，详见 [LICENSE](LICENSE)。
 
 仓库：[Gitee 本仓库](https://gitee.com/itxinfei/itxinfei-cloud) · [GitHub 镜像](https://github.com/itxinfei/itxinfei-cloud)
 前端源码：[itxinfei-ui](https://gitee.com/itxinfei/itxinfei-cloud/tree/master/itxinfei-ui)
+
+## 商业交付方案
+
+本仓源码以 Apache-2.0 协议开源，可自由修改与商用，不收授权费。若需要在此基础上部署上线、按你的业务改造，或由我方承担交付，请先看方案：
+
+- [在线查看方案](docs/paid/商业交付方案-cloud.md)　|　[下载 Word 版](docs/paid/商业交付方案-cloud.docx)
+- 咨询与报价：itxinfei@gmail.com

@@ -26,6 +26,8 @@
   },
   "type": "module",
   "scripts": {
+    "ui:check": "node scripts/ui-style.mjs",
+    "ui:baseline": "node scripts/ui-style.mjs --update-baseline",
     "bootstrap": "pnpm install",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=8192 turbo build",
     "build:analyze": "turbo build:analyze",
@@ -62,6 +64,10 @@
   },
   "dependencies": {},
   "devDependencies": {
+    "stylelint-declaration-strict-value": "^1.13.0",
+    "postcss-html": "^2.0.1",
+    "postcss-less": "^9.0.0",
+    "postcss-scss": "^4.0.9",
     "@changesets/changelog-github": "catalog:",
     "@changesets/cli": "catalog:",
     "@tsdown/css": "catalog:",

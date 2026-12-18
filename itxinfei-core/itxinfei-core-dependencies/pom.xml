@@ -8,7 +8,7 @@
          而它属于同一 reactor、此刻尚未构建，导致 clone 后首次 mvn 直接失败。 -->
     <parent>
         <groupId>com.itxinfei</groupId>
-        <artifactId>itxinfei</artifactId>
+        <artifactId>itxinfei-cloud</artifactId>
         <version>3.0.7-boot4</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>

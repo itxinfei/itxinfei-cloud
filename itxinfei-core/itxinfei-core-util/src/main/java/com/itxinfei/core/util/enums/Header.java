@@ -7,7 +7,7 @@ import com.itxinfei.core.util.utils.Fc;
 import java.util.Arrays;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2023/11/21 23:17
  * @description
  */

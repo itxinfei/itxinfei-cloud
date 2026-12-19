@@ -21,7 +21,7 @@ import static com.itxinfei.common.constants.ServiceCodeConstants.INVALID_STORAGE
  * 用于获取不同类型的文件操作实现类
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Component
 @RequiredArgsConstructor
@@ -37,7 +37,7 @@ public class FileOperateBuilder {
     /**
      * 获取文件操作实现类
      *
-     * @author mr.g
+     * @author itxinfei
      * @param storageType 存储类型
      * @return FileOperate 文件操作实现类
      */
@@ -79,7 +79,7 @@ public class FileOperateBuilder {
     /**
      * 删除指定类型的存储实现
      *
-     * @author mr.g
+     * @author itxinfei
      * @param storageType 存储类型
      */
     public void removeBuilder(String storageType) {

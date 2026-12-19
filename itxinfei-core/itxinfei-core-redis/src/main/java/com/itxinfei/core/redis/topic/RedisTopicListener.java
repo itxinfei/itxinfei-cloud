@@ -5,7 +5,7 @@ import org.springframework.data.redis.serializer.RedisSerializer;
 /**
  * Redis Pub/Sub 消息监听
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2024-11-1 21:45
  */
 public interface RedisTopicListener<T> {
@@ -13,7 +13,7 @@ public interface RedisTopicListener<T> {
     /**
      * 消息接受
      *
-     * @author mr.g
+     * @author itxinfei
      * @param topic 通道名称
      * @param message 消息
      **/
@@ -22,7 +22,7 @@ public interface RedisTopicListener<T> {
     /**
      * 自定义channel序列化
      *
-     * @author mr.g
+     * @author itxinfei
      * @param
      * @return org.springframework.data.redis.serializer.RedisSerializer<java.lang.String>
      **/
@@ -33,7 +33,7 @@ public interface RedisTopicListener<T> {
     /**
      * 自定义消息序列化
      *
-     * @author mr.g
+     * @author itxinfei
      * @param
      * @return org.springframework.data.redis.serializer.RedisSerializer<T>
      **/

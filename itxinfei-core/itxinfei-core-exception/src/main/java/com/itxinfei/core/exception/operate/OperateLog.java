@@ -16,7 +16,7 @@ import com.itxinfei.core.util.utils.SpringUtil;
 import com.itxinfei.core.util.utils.WebUtil;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2023/6/11 12:00 PM
  */
 public class OperateLog {

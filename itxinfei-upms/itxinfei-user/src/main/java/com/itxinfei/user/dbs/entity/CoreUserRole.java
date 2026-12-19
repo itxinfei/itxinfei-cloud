@@ -11,7 +11,7 @@ import com.itxinfei.core.dbs.dbs.entity.base.BaseEntity;
 /**
  * 用户角色关联信息
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

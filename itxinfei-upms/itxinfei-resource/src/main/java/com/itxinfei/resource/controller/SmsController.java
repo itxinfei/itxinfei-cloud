@@ -39,7 +39,7 @@ import static com.itxinfei.common.constants.ServiceCodeConstants.CODE_EXIST;
  * 短信配置表前端控制器
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "短信配置")
 @Validated

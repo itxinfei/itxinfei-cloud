@@ -12,7 +12,7 @@ import com.itxinfei.resource.api.dto.ValidateDTO;
 import static com.itxinfei.core.util.constants.ReturnConstants.RECODE_SYSTEM;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

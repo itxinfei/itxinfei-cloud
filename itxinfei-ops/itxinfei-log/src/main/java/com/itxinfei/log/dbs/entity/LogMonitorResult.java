@@ -9,7 +9,7 @@ import com.itxinfei.core.dbs.dbs.entity.base.BaseEntity;
 import com.itxinfei.core.util.support.excel.Excel;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "tb_log_monitor_result")

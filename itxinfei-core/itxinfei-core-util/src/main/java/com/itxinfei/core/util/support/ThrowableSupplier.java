@@ -1,7 +1,7 @@
 package com.itxinfei.core.util.support;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2024/11/5 18:06
  */
 @FunctionalInterface

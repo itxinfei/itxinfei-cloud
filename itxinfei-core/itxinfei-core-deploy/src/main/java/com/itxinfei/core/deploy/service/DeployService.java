@@ -7,7 +7,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 /**
  * 启动前置处理器
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public interface DeployService extends Ordered {
 

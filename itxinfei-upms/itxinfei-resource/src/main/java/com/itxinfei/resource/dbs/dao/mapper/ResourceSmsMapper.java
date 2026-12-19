@@ -9,7 +9,7 @@ import com.itxinfei.resource.dbs.entity.ResourceSms;
  * 短信配置表 Mapper 接口
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface ResourceSmsMapper extends ItxinfeiBaseMapper<ResourceSms> {

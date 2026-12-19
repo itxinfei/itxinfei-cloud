@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
 /**
  * Redis Pub/Sub 处理
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2024-10-31 22:16
  * @description
  */
@@ -61,7 +61,7 @@ public class RedisTopicConfig {
     /**
      * 构造监听器
      *
-     * @author mr.g
+     * @author itxinfei
      * @param scannerConfigurer 扫描路径
      * @param errorHandler 错误处理
      * @param redisConnectionFactory Redis连接器
@@ -116,7 +116,7 @@ public class RedisTopicConfig {
     /**
      * 构造监听 Channel
      *
-     * @author mr.g
+     * @author itxinfei
      * @param redisTopic Channel注解
      * @return java.util.Collection<? extends org.springframework.data.redis.listener.Topic>
      **/
@@ -135,7 +135,7 @@ public class RedisTopicConfig {
     /**
      * 实例化监听类
      *
-     * @author mr.g
+     * @author itxinfei
      * @param listenerClz 监听Class
      * @return com.itxinfei.core.redis.topic.RedisTopicListener<?>
      **/

@@ -51,7 +51,7 @@ import static com.itxinfei.core.util.constants.ItxinfeiConstants.HEADER_MENU;
 /**
  * 鉴权
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Component
 @Slf4j

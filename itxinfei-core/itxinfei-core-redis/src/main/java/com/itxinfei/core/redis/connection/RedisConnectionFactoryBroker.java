@@ -12,7 +12,7 @@ import com.itxinfei.core.redis.handler.RedisPrefixHandler;
 import com.itxinfei.core.redis.properties.RedisProperties;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2024-11-1 22:46
  * @description
  */

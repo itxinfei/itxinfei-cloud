@@ -18,7 +18,7 @@ import static com.itxinfei.auth.auth.granter.PasswordTokenGranter.GRANT_TYPE;
 /**
  * 密码登录默认实现类
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Component(GRANT_TYPE)
 @RequiredArgsConstructor

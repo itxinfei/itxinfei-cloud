@@ -50,7 +50,7 @@ import static com.itxinfei.core.util.constants.ItxinfeiConstants.TOP_CODE;
 /**
  * 租户业务实现
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor

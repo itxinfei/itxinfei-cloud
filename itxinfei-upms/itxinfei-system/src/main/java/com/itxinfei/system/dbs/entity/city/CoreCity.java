@@ -16,7 +16,7 @@ import com.itxinfei.core.dbs.dictbind.annotation.Dict;
 /**
  * 城市地区
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_core_city")

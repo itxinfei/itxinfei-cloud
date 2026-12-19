@@ -10,7 +10,7 @@ import java.io.File;
 
 /**
  * FILE 熔断
- * @author mr.g
+ * @author itxinfei
  **/
 @Component
 @Slf4j
@@ -33,7 +33,7 @@ public class FileClientFallback implements FallbackFactory<FileClient> {
              * 获取文件外链
              *
              * @param id
-             * @author mr.g
+             * @author itxinfei
              **/
             @Override
             public R<String> fileUrl(Long id) {

@@ -18,7 +18,7 @@ import java.lang.reflect.Type;
 /**
  * Redis Pub/Sub 消息处理器
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2024-11-1 22:29
  */
 @RequiredArgsConstructor

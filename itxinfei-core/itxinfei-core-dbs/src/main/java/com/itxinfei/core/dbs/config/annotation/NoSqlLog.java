@@ -3,7 +3,7 @@ package com.itxinfei.core.dbs.config.annotation;
 import java.lang.annotation.*;
 
 /**
- * @author mr.gmac
+ * @author itxinfei
  */
 @Target({ ElementType.METHOD })
 @Retention(RetentionPolicy.RUNTIME)

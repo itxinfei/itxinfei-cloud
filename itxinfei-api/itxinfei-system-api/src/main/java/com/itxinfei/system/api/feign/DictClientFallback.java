@@ -8,7 +8,7 @@ import com.itxinfei.core.util.rsp.R;
 /**
  * 字典Fallback
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

@@ -32,7 +32,7 @@ import static com.itxinfei.common.constants.ServiceCodeConstants.NOT_LOGIN;
 /**
  * 顶部菜单实现类
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor

@@ -23,7 +23,7 @@ import static com.itxinfei.core.auth.utils.constant.RoleConstant.ROOT_ID;
 /**
  * 系统设置控制器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "系统设置")
 @RestController

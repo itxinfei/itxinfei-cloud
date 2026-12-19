@@ -35,7 +35,7 @@ import static com.itxinfei.common.constants.ServiceCodeConstants.NOT_FOUND_DATA;
 /**
  * 数据权限业务实现
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor

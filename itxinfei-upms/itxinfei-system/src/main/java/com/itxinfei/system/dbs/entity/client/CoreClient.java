@@ -15,7 +15,7 @@ import com.itxinfei.core.dbs.dictbind.annotation.Dict;
 /**
  * 客户端信息
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_core_client")

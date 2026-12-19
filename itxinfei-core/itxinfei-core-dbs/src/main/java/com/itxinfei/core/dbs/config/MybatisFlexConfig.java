@@ -49,7 +49,7 @@ import java.util.stream.Collectors;
 /**
  * MybatisFlex 配置
  *
- * @author mr.g
+ * @author itxinfei
  */
 @AutoConfiguration(before = MybatisFlexAutoConfiguration.class)
 @EnableTransactionManagement
@@ -59,7 +59,7 @@ public class MybatisFlexConfig {
     /**
      * 一些mybatis配置
      *
-     * @author mr.g
+     * @author itxinfei
      * @return com.baomidou.mybatisplus.autoconfigure.ConfigurationCustomizer
      **/
    @Bean

@@ -6,7 +6,7 @@ import org.apache.skywalking.apm.toolkit.log.logback.v1.x.TraceIdPatternLogbackL
 /**
  * traceId设置
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2025-7-16 21:53
  * @description
  */

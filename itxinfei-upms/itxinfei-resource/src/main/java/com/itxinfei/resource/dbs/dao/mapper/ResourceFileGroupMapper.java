@@ -7,7 +7,7 @@ import com.itxinfei.resource.dbs.entity.ResourceFileGroupDO;
 /**
  * 文件分组管理
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface ResourceFileGroupMapper extends ItxinfeiBaseMapper<ResourceFileGroupDO> {

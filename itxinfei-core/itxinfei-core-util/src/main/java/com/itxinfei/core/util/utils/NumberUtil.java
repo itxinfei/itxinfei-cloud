@@ -1,7 +1,7 @@
 package com.itxinfei.core.util.utils;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 public class NumberUtil extends cn.hutool.core.util.NumberUtil {
 

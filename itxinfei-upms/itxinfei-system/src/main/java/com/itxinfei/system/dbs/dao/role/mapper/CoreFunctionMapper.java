@@ -7,7 +7,7 @@ import com.itxinfei.system.dbs.entity.function.CoreFunction;
 /**
  * 功能数据访问映射器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface CoreFunctionMapper extends ItxinfeiBaseMapper<CoreFunction> {

@@ -16,7 +16,7 @@ import static com.itxinfei.core.util.constants.ItxinfeiConstants.ITXINFEI;
 /**
  * swagger配置参数
  *
- * @author 郭丁志
+ * @author itxinfei
  */
 @Data
 @ConfigurationProperties(prefix = "itxinfei.swagger")

@@ -13,7 +13,7 @@ import com.itxinfei.resource.api.feign.SmsClient;
 import com.itxinfei.resource.service.sms.SmsBuilder;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2024/3/6 6:05 PM
  */
 @Hidden

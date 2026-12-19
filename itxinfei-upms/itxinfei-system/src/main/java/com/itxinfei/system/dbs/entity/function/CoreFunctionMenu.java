@@ -12,7 +12,7 @@ import com.itxinfei.core.dbs.dbs.entity.base.BaseEntity;
 /**
  * 顶部菜单功能关联信息
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_core_function_menu")

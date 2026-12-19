@@ -1,7 +1,7 @@
 package com.itxinfei.core.redis.lock;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2024-11-5 22:21
  * @description
  */

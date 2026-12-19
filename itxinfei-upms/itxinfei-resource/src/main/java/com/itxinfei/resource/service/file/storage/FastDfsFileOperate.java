@@ -25,7 +25,7 @@ import static com.itxinfei.common.constants.ServiceCodeConstants.FILE_NOT_EXIST;
  * 使用FastDFS分布式文件系统进行文件存储的实现类
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  * @since 2020-07-28
  */
 @RequiredArgsConstructor
@@ -87,7 +87,7 @@ public class FastDfsFileOperate implements FileOperate {
 	 *
 	 * @param coreFile 文件实体
 	 * @return String 文件外链地址
-	 * @author mr.g
+	 * @author itxinfei
 	 * @since 2020-07-28
 	 */
 	@Override

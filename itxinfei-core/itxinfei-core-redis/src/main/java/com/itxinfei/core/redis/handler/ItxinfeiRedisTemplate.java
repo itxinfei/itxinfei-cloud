@@ -10,7 +10,7 @@ import com.itxinfei.core.redis.properties.RedisProperties;
 import com.itxinfei.core.redis.serializer.ItxinfeiStringSerializer;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2024-10-27 23:04
  * @description
  */

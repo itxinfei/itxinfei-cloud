@@ -8,7 +8,7 @@ import com.itxinfei.core.util.support.ThrowableSupplier;
 /**
  * Redisson锁具体实现
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2024/11/5 17:57
  */
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public class RedissonLockHandler implements LockHandler{
      * @param lockDto 锁参数
      * @param supplier   锁的执行内容
      * @return 执行内容
-     * @author mr.g
+     * @author itxinfei
      **/
     @Override
     public <V> V lock(LockDto lockDto, ThrowableSupplier<V> supplier) throws Throwable {
@@ -45,7 +45,7 @@ public class RedissonLockHandler implements LockHandler{
     /**
      * 获取锁
      *
-     * @author mr.g
+     * @author itxinfei
      * @param lockDto 锁参数
      * @return org.redisson.api.RLock
      **/

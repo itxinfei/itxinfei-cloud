@@ -45,7 +45,7 @@ import static com.itxinfei.core.util.constants.ItxinfeiConstants.TOP_CODE;
 /**
  * 字典相关
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "字典管理")
 @Validated

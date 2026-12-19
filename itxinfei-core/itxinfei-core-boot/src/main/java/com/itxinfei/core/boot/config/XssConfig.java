@@ -9,7 +9,7 @@ import com.itxinfei.core.boot.xss.XssFilter;
 import com.itxinfei.core.boot.xss.XssProperties;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2024-8-24 21:38
  * @description
  */

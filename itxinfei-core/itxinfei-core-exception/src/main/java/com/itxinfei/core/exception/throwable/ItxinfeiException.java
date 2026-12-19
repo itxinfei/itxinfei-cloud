@@ -4,7 +4,7 @@ package com.itxinfei.core.exception.throwable;
 import com.itxinfei.core.exception.enums.ItxinfeiError;
 
 /**
- * @author mr.gmac
+ * @author itxinfei
  */
 public class ItxinfeiException extends RuntimeException {
     private int code;

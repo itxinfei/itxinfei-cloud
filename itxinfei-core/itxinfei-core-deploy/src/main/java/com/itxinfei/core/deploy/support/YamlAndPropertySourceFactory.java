@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Properties;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2021-06-07 16:44
  */
 public class YamlAndPropertySourceFactory extends DefaultPropertySourceFactory {

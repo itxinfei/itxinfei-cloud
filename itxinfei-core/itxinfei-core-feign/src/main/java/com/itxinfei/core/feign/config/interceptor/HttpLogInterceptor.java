@@ -22,7 +22,7 @@ import static com.itxinfei.core.util.constants.StringPool.*;
 
 /**
  * feign日志打印
- * @author mr.g
+ * @author itxinfei
  **/
 @Slf4j
 @RequiredArgsConstructor

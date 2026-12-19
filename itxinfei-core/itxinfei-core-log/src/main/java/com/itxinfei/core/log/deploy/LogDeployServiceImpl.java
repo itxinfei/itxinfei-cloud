@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * 设置日志配置
  *
- * @author 郭丁志
+ * @author itxinfei
  */
 @AutoService(DeployService.class)
 public class LogDeployServiceImpl implements DeployService {

@@ -6,7 +6,7 @@ import com.itxinfei.core.util.utils.Fc;
 /**
  * 系统常量
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class ItxinfeiConstants {
 

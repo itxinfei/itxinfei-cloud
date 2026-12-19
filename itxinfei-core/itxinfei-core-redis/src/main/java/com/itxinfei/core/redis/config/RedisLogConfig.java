@@ -14,7 +14,7 @@ import com.itxinfei.core.redis.serializer.CodecRedisSerializer;
 /**
  * Redis 日志
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2024-11-7 22:30
  */
 @AutoConfiguration

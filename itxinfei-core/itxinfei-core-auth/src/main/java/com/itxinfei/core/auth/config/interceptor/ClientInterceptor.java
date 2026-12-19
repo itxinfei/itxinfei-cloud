@@ -23,7 +23,7 @@ import java.util.List;
 /**
  * 客户端拦截器
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Slf4j
 @AllArgsConstructor
@@ -57,7 +57,7 @@ public class ClientInterceptor implements HandlerInterceptor {
     /**
      * 验证密钥是否正确
      *
-     * @author mr.g
+     * @author itxinfei
      * @return boolean
      **/
     private boolean validateClient() {

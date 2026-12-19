@@ -22,7 +22,7 @@ import java.util.*;
 /**
  * 项目启动器
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class ItxinfeiApplication {
@@ -30,7 +30,7 @@ public class ItxinfeiApplication {
     /**
      * 项目启动
      *
-     * @author mr.g
+     * @author itxinfei
      * @param appName 项目模块名称
      * @return org.springframework.context.ConfigurableApplicationContext
      **/

@@ -6,7 +6,7 @@ import com.itxinfei.log.dbs.dao.mapper.LogErrorMapper;
 import com.itxinfei.log.dbs.entity.LogError;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class LogErrorDao extends ItxinfeiServiceImpl<LogErrorMapper, LogError> {

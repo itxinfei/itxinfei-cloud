@@ -9,7 +9,7 @@ import com.itxinfei.core.dbs.dictbind.annotation.Dict;
 /**
  * 操作日志
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "tb_log_operate")

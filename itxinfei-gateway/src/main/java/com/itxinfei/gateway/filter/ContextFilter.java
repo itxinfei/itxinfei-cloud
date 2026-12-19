@@ -13,7 +13,7 @@ import com.itxinfei.gateway.gateway.utils.HttpRequestContextHolder;
 /**
  * 存储请求上下文
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Component
 @RequiredArgsConstructor

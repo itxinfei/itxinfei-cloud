@@ -21,7 +21,7 @@ import static com.itxinfei.resource.service.file.storage.DatabaseFileOperate.STO
  * 将文件内容直接存储到数据库中的实现类
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  * @since 2020-07-28
  */
 @Component(STORAGE_TYPE)
@@ -69,7 +69,7 @@ public class DatabaseFileOperate implements FileOperate {
 	 *
 	 * @param coreFile 文件实体
 	 * @return String 文件外链地址
-	 * @author mr.g
+	 * @author itxinfei
 	 * @since 2020-07-28
 	 */
 	@Override

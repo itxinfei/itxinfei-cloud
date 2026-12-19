@@ -14,7 +14,7 @@ import com.itxinfei.core.dbs.tenant.entity.TenantEntity;
 /**
  * 角色信息
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_core_role")

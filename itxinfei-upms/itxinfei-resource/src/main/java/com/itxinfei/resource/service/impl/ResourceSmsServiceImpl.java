@@ -14,7 +14,7 @@ import com.itxinfei.resource.service.ResourceSmsService;
  * 短信配置表服务实现类
  * </p>
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor
@@ -25,7 +25,7 @@ public class ResourceSmsServiceImpl extends BaseServiceImpl<ResourceSmsMapper, R
     /**
      * 通过code查询短信配置
      *
-     * @author mr.g
+     * @author itxinfei
      * @param code 短信编码
      * @return TbResourceSms 短信配置实体
      */

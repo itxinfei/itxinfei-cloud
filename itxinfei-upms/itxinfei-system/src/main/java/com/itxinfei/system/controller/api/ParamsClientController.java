@@ -13,7 +13,7 @@ import com.itxinfei.system.service.params.CoreParamService;
 
 /**
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Hidden
 @RestController

@@ -6,7 +6,7 @@ import com.itxinfei.log.dbs.dao.mapper.LogOperateMapper;
 import com.itxinfei.log.dbs.entity.LogOperate;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class LogOperateDao extends ItxinfeiServiceImpl<LogOperateMapper, LogOperate> {

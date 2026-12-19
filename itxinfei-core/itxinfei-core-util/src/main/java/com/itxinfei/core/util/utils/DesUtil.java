@@ -7,7 +7,7 @@ import cn.hutool.crypto.symmetric.DES;
 /**
  * DES加密
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class DesUtil {
 
@@ -19,7 +19,7 @@ public class DesUtil {
     /**
      * 对数据进行DES加密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param data 要加密的数据
      * @return java.lang.String
      **/
@@ -30,7 +30,7 @@ public class DesUtil {
     /**
      * 对数据进行DES解密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param data 要解密的数据
      * @return java.lang.String
      **/
@@ -41,7 +41,7 @@ public class DesUtil {
     /**
      * 对数据进行DES加密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param data 要加密的数据
      * @param key 密钥
      * @return java.lang.String
@@ -53,7 +53,7 @@ public class DesUtil {
     /**
      * 对数据进行DES解密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param data 要解密的数据
      * @param key 密钥
      * @return java.lang.String
@@ -65,7 +65,7 @@ public class DesUtil {
     /**
      * 对数据进行DES加密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param mode 加密模式
      * @param data 要加密的数据
      * @param key 密钥
@@ -78,7 +78,7 @@ public class DesUtil {
     /**
      * 对数据进行DES解密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param mode 加密模式
      * @param data 要解密的数据
      * @param key 密钥
@@ -91,7 +91,7 @@ public class DesUtil {
     /**
      * 对数据进行DES加密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param padding 补码方式
      * @param data 要加密的数据
      * @param key 密钥
@@ -104,7 +104,7 @@ public class DesUtil {
     /**
      * 对数据进行DES解密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param padding 补码方式
      * @param data 要解密的数据
      * @param key 密钥
@@ -117,7 +117,7 @@ public class DesUtil {
     /**
      * 对数据进行DES加密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param mode 加密模式
      * @param padding 补码方式
      * @param data 要加密的数据
@@ -131,7 +131,7 @@ public class DesUtil {
     /**
      * 对数据进行DES解密
      *
-     * @author mr.g
+     * @author itxinfei
      * @param mode 加密模式
      * @param padding 补码方式
      * @param data 要解密的数据

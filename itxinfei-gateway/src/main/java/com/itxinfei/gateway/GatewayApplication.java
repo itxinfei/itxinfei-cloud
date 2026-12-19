@@ -7,7 +7,7 @@ import com.itxinfei.core.deploy.ItxinfeiApplication;
 /**
  * 网关启动
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @SpringBootApplication
 public class GatewayApplication {

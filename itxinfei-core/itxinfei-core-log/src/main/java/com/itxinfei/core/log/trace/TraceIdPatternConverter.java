@@ -10,7 +10,7 @@ import com.itxinfei.core.util.utils.Fc;
 /**
  * 设置traceId
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2025-7-16 22:03
  */
 public class TraceIdPatternConverter extends LogbackPatternConverter {

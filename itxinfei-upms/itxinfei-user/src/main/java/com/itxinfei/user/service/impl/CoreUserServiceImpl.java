@@ -64,7 +64,7 @@ import static com.itxinfei.core.dbs.tenant.TenantConstant.getAccountNumber;
 /**
  * 用户服务
  *
- * @author mr.gmac
+ * @author itxinfei
  */
 @Slf4j
 @Service
@@ -210,7 +210,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     }
 
     /**
-     * @author 郭丁志
+     * @author itxinfei
      * @Description //TODO 去除重复以及正确验证
      * @date 1:46 2020/10/20 0020
      */
@@ -393,7 +393,7 @@ public class CoreUserServiceImpl extends BaseServiceImpl<CoreUserMapper, CoreUse
     /**
      * 修改用户手机号
      *
-     * @author mr.g
+     * @author itxinfei
      * @param userId 用户ID
      * @param phone 要修改的手机号
      * @return 是否成功

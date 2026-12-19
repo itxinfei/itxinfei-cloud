@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 /**
  * skywalking APM 打印请求和响应
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2022-05-26 14:52
  */
 @Slf4j

@@ -6,7 +6,7 @@ import com.itxinfei.core.util.constants.StringPool;
 import com.itxinfei.core.util.utils.StringUtil;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2022-09-27 17:00
  */
 @AllArgsConstructor

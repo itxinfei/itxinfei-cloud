@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.util.Date;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2023/11/22 12:06 PM
  */
 public class DateJacksonConverter extends JsonDeserializer<Date> {

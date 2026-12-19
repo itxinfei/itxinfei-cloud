@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * 初始化Swagger配置
- * @author mr.g
+ * @author itxinfei
  */
 @AutoService(DeployService.class)
 public class SwaggerDeployServiceImpl implements DeployService {

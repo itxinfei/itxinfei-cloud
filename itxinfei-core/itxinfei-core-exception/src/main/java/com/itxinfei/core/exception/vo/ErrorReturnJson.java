@@ -4,7 +4,7 @@ package com.itxinfei.core.exception.vo;
 /**
  * 错误信息返回实体
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class ErrorReturnJson {
 

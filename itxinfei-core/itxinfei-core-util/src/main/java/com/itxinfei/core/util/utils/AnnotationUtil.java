@@ -10,14 +10,14 @@ import java.util.Set;
 /**
  * 注解工具类
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2023/6/29 9:38 PM
  */
 public class AnnotationUtil extends cn.hutool.core.annotation.AnnotationUtil {
 
     /**
      * 获取指定类中包含的指定注解的方法
-     * @author mr.g
+     * @author itxinfei
      * @param clazz 要查找的类
      * @param annotation 指定的注解
      * @return 方法列表

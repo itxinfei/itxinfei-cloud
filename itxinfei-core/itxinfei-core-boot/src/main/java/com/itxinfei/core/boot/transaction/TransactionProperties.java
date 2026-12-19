@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * 事务配置
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @ConfigurationProperties("itxinfei.transaction")

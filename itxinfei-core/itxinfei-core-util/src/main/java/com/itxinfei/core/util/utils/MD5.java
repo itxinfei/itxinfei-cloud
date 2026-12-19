@@ -3,7 +3,7 @@ package com.itxinfei.core.util.utils;
 /**
  * MD5加密算法
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @SuppressWarnings("AlibabaClassNamingShouldBeCamel")
 public class MD5 extends cn.hutool.crypto.digest.DigestUtil {
@@ -11,7 +11,7 @@ public class MD5 extends cn.hutool.crypto.digest.DigestUtil {
     /**
      * 把md5结果转为大写
      *
-     * @author mr.g
+     * @author itxinfei
      * @param data 数据
      * @return java.lang.String
      **/

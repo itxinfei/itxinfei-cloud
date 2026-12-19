@@ -5,7 +5,7 @@ import com.itxinfei.core.dbs.dbs.dao.mapper.base.ItxinfeiBaseMapper;
 import com.itxinfei.user.dbs.entity.CoreUser;
 
 /**
- * @author mr.gmac
+ * @author itxinfei
  */
 @Mapper
 public interface CoreUserMapper extends ItxinfeiBaseMapper<CoreUser> {

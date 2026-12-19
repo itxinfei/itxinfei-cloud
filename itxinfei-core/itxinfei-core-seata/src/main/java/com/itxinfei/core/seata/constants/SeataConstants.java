@@ -3,7 +3,7 @@ package com.itxinfei.core.seata.constants;
 /**
  * Seata常量
  *
- * @author mr.g
+ * @author itxinfei
  */
 public interface SeataConstants {
 

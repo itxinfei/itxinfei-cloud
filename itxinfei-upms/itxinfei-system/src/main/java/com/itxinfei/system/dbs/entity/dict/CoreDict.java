@@ -14,7 +14,7 @@ import com.itxinfei.core.dbs.tenant.entity.TenantEntity;
 /**
  * 字典
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_core_dict")

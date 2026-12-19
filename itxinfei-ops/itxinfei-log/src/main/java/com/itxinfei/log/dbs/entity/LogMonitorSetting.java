@@ -10,7 +10,7 @@ import com.itxinfei.core.dbs.dbs.entity.base.BaseEntity;
 /**
  * 监控设置
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table(value = "tb_log_monitor_setting")

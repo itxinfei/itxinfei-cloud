@@ -12,7 +12,7 @@ import com.itxinfei.core.dbs.dbs.entity.base.BaseEntity;
 /**
  * 角色权限信息
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_core_role_function")

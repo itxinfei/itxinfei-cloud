@@ -9,7 +9,7 @@ import com.itxinfei.core.util.utils.ReflectUtil;
 import java.util.Set;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2024/4/30 4:38 PM
  */
 public interface LogConstant {

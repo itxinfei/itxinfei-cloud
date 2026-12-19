@@ -23,7 +23,7 @@ import static com.itxinfei.user.dbs.entity.table.CorePostTableDef.CORE_POST;
 /**
  * 岗位SQL
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CorePostDao extends ItxinfeiServiceImpl<CorePostMapper, CorePost> implements BaseDaoWrapper<CorePost> {
@@ -31,7 +31,7 @@ public class CorePostDao extends ItxinfeiServiceImpl<CorePostMapper, CorePost> i
     /**
      * 查询分页
      *
-     * @author mr.g
+     * @author itxinfei
      * @param map 查询条件
      * @return 数据
      **/

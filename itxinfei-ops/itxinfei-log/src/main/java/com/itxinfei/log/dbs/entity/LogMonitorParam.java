@@ -11,7 +11,7 @@ import com.itxinfei.core.dbs.dictbind.annotation.Dict;
 /**
  * 监控参数
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_log_monitor_param")

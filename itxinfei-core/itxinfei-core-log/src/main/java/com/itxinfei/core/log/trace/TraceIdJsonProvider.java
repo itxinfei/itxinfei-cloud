@@ -17,7 +17,7 @@ import static com.itxinfei.core.log.trace.TraceIdPatternConverter.TRACING_IGNORE
 import static com.itxinfei.core.log.trace.TraceIdPatternConverter.TRACING_NONE;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2025-7-27 19:02
  * @description
  */

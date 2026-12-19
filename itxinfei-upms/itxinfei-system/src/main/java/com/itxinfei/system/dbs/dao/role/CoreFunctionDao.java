@@ -41,7 +41,7 @@ import static com.itxinfei.system.dbs.entity.function.table.CoreFunctionTableDef
 /**
  * 功能数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 @RequiredArgsConstructor
@@ -52,7 +52,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
      * 获取功能树
      *
-     * @author mr.g
+     * @author itxinfei
      * @param roleIds 角色ID
      * @param clientId 客户端ID
      * @return 功能树
@@ -70,7 +70,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
      * 获取功能树
      *
-     * @author mr.g
+     * @author itxinfei
      * @param roleIds 角色ID
      * @param clientId 客户端ID
      * @return 功能树
@@ -86,7 +86,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 获取功能URL
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleIds 角色ID
 	 * @param clientId 客户端ID
 	 * @return 功能URL
@@ -106,7 +106,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 获取功能树
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleIds 角色ID
 	 * @param clientId 客户端ID
 	 * @return 功能树
@@ -125,7 +125,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
     /**
      * 获取功能的CODE和ID
      *
-     * @author mr.g
+     * @author itxinfei
      * @param codes CODE
      * @return code,id
      **/
@@ -139,7 +139,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
      * 接口列表
      *
-     * @author mr.g
+     * @author itxinfei
      * @param roleIds 角色ID
      * @param clientId 客户端ID
      * @return 功能树
@@ -157,7 +157,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 获取按钮CODE
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleIds 角色ID
 	 * @param clientId 客户端ID
 	 * @return 功能CODE
@@ -177,7 +177,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 获取顶级功能ID
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @return 顶级功能ID
 	 **/
     public List<Long> queryNoMenuIdByTop() {
@@ -197,7 +197,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 根据功能CODE获取功能ID以及子孙功能ID
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param functionCodes 功能CODE
 	 * @return 功能ID
 	 **/
@@ -221,7 +221,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 根据父ID获取接口的功能ID
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param functionIds 功能ID
 	 * @return 接口功能ID
 	 **/
@@ -235,7 +235,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 根据客户端ID获取功能ID和名称
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param clientId 客户端ID
 	 * @return 功能ID和名称
 	 **/
@@ -250,7 +250,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 获取数据权限功能
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param menuId 菜单ID
 	 * @param map    查询条件
 	 * @param roleIds 角色ID
@@ -281,7 +281,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 根据角色ID、父ID、客户端ID获取功能ID
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleIds 角色ID
 	 * @param parentId 父ID
 	 * @param clientId 客户端ID
@@ -301,7 +301,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 获取功能树
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param roleIds 角色ID
 	 * @param parentId 父ID
 	 * @param clientId 客户端ID
@@ -340,7 +340,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 获取功能列表
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param map 查询条件
 	 * @return 功能列表
 	 **/
@@ -365,7 +365,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 根据功能ID获取功能祖级ID
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param id 功能ID
 	 * @return 祖级ID
 	 **/
@@ -376,7 +376,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 根据功能ID获取功能所有子功能
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param ids 功能ID
 	 * @return 功能列表
 	 **/
@@ -391,7 +391,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 懒加载功能树
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param parentId 父ID
 	 * @param roleIds 角色ID
 	 * @return 功能树
@@ -408,7 +408,7 @@ public class CoreFunctionDao extends ItxinfeiServiceImpl<CoreFunctionMapper, Cor
 	/**
 	 * 获取功能菜单
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param functionTypeEnum 功能类型
 	 * @return 功能菜单
 	 **/

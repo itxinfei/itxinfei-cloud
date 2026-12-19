@@ -29,7 +29,7 @@ import static com.itxinfei.common.constants.ServiceCodeConstants.CODE_EXIST;
 /**
  * 组织机构服务实现
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Service

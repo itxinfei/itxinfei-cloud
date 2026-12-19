@@ -6,7 +6,7 @@ import java.util.Base64;
 /**
  * Token配置常量
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public interface TokenConstant {
     /** token前缀类型 **/

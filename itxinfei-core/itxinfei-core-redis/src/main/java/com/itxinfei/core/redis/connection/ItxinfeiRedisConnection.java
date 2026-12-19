@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
  * redis 连接器
  *
  * TODO 新版本都是基于Commands来实现，等升级版本DefaultedRedisConnection类被删除了，这里就需要优化基于RedisCommandsProvider接口里返回的Commands进行重写来实现
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 public class ItxinfeiRedisConnection implements RedisConnection {
@@ -96,7 +96,7 @@ public class ItxinfeiRedisConnection implements RedisConnection {
     /**
      * 扫描所有的KEY
      *
-     * @author mr.g
+     * @author itxinfei
      * @param keys 键
      * @return 键
      **/

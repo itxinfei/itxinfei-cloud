@@ -3,7 +3,7 @@ package com.itxinfei.core.auth.utils.constant;
 /**
  * 授权校验常量
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public interface SecureConstant {
 

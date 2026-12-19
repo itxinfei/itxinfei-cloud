@@ -3,7 +3,7 @@ package com.itxinfei.core.nacos.constants;
 /**
  * NacosConstants
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public interface NacosConstants {
 

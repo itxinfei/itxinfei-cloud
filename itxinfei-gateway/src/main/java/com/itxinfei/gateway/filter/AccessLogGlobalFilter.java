@@ -38,7 +38,7 @@ import java.util.stream.Collectors;
 import static com.itxinfei.core.util.constants.StringPool.*;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Slf4j
 @Component

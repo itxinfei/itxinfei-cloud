@@ -6,7 +6,7 @@ import com.itxinfei.core.util.constants.ItxinfeiConstants;
 
 /**
  * 配置文件
- * @author mr.g
+ * @author itxinfei
  */
 @ConfigurationProperties(prefix = "itxinfei")
 @Data

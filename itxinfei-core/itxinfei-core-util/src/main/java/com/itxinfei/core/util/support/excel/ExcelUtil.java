@@ -20,7 +20,7 @@ import java.util.Map;
 /**
  * excel操作工具类
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class ExcelUtil {
 
@@ -29,7 +29,7 @@ public class ExcelUtil {
     /**
      * 把excel报表转换成list信息,开始行不传默认是第2行，结束行不传默认是最后一行
 	 *
-	 * @author mr.g
+	 * @author itxinfei
      * @param path 文件路径
 	 * @param startRow 开始行
 	 * @param endRow 结束行
@@ -154,7 +154,7 @@ public class ExcelUtil {
     /**
      * 生成Ecel
 	 *
-	 * @author mr.g
+	 * @author itxinfei
      * @param path 文件路径
 	 * @param fileName 文件名
 	 * @param fileType 文件类型

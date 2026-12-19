@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * 加载配置文件
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Slf4j
 @AutoService(DeployService.class)

@@ -9,7 +9,7 @@ import com.itxinfei.core.util.utils.ReflectUtil;
 import java.util.Set;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2024/4/30 5:03 PM
  */
 public interface ClientNameConstant {

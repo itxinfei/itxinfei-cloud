@@ -26,7 +26,7 @@ import com.itxinfei.core.redis.serializer.ItxinfeiStringSerializer;
 /**
  * Redis 配置类
  *
- * @author mr.g
+ * @author itxinfei
  */
 @EnableCaching
 @AutoConfiguration

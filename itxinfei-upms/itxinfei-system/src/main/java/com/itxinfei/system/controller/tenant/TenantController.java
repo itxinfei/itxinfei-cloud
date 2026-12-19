@@ -42,7 +42,7 @@ import static com.itxinfei.core.exception.annotation.OperateLog.BusinessType.DEL
 /**
  * 租户管理控制器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "租户管理")
 @Validated

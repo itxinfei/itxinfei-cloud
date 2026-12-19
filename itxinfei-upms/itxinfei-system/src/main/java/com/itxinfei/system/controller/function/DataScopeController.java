@@ -41,7 +41,7 @@ import static com.itxinfei.core.util.constants.ItxinfeiConstants.TOP_CODE_LONG;
 /**
  * 数据权限入口
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "数据权限管理")
 @Validated

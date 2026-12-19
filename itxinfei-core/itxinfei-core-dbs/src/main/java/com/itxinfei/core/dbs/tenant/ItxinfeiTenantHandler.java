@@ -9,7 +9,7 @@ import com.itxinfei.core.util.utils.Fc;
 /**
  * 多租户处理
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Slf4j

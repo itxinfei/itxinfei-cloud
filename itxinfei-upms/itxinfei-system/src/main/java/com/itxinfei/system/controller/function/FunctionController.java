@@ -41,7 +41,7 @@ import static com.itxinfei.core.util.constants.ItxinfeiConstants.TOP_CODE_LONG;
 /**
  * 菜单控制器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Tag(name = "菜单管理")
 @Validated

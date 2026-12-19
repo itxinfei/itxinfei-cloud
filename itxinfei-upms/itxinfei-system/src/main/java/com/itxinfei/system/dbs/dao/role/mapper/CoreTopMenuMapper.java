@@ -7,7 +7,7 @@ import com.itxinfei.system.dbs.entity.function.CoreTopMenu;
 /**
  * 顶部菜单数据访问映射器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface CoreTopMenuMapper extends ItxinfeiBaseMapper<CoreTopMenu> {

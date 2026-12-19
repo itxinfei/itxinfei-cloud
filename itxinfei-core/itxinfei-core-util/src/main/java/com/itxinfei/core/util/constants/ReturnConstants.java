@@ -3,7 +3,7 @@ package com.itxinfei.core.util.constants;
 /**
  * 返回值常量
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class ReturnConstants {
     

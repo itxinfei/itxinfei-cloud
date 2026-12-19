@@ -22,7 +22,7 @@ import static com.itxinfei.system.dbs.entity.org.table.CoreOrgTableDef.CORE_ORG;
 /**
  * 组织机构数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 @RequiredArgsConstructor

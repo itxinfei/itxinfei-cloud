@@ -12,7 +12,7 @@ import com.itxinfei.core.dbs.config.MybatisFlexConfig;
 /**
  * 多租户配置
  *
- * @author 郭丁志
+ * @author itxinfei
  * @date 2020-10-14 20:54
  */
 @AutoConfiguration

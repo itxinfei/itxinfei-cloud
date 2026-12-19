@@ -15,7 +15,7 @@ import com.itxinfei.core.dbs.dbs.entity.base.BaseEntity;
 /**
  * 文件
  *
- * @author mr.g
+ * @author itxinfei
  */
 @Data
 @Table("tb_resource_file_group")

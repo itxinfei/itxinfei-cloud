@@ -25,7 +25,7 @@ import static com.itxinfei.common.constants.ServiceCodeConstants.NOT_FOUND_DICT_
 /**
  * 字典类型服务实现
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Service
 @AllArgsConstructor

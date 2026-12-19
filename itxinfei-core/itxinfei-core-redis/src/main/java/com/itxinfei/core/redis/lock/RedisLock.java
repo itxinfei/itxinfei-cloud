@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * 分布式锁
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Target({ ElementType.METHOD })
 @Retention(RetentionPolicy.RUNTIME)

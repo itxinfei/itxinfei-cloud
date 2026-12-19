@@ -16,7 +16,7 @@ import static com.itxinfei.auth.auth.granter.OtherCodeTokenGranter.GRANT_TYPE;
 /**
  * 第三方Code登录
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Slf4j
 @Component(GRANT_TYPE)

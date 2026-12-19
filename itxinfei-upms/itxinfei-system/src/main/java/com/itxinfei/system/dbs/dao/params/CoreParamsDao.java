@@ -9,7 +9,7 @@ import com.itxinfei.system.dbs.entity.params.CoreParam;
 /**
  * 参数数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreParamsDao extends ItxinfeiServiceImpl<CoreParamsMapper, CoreParam> {

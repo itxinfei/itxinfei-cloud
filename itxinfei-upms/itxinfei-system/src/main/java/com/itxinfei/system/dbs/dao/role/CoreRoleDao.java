@@ -20,7 +20,7 @@ import java.util.Optional;
 /**
  * 角色数据访问对象
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreRoleDao extends ItxinfeiServiceImpl<CoreRoleMapper, CoreRole> {

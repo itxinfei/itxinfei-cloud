@@ -13,7 +13,7 @@ import java.util.Collection;
 /**
  * okio - Buffer
  *
- * @author mr.g
+ * @author itxinfei
  */
 public class BufferUtil extends cn.hutool.core.io.BufferUtil {
 
@@ -22,7 +22,7 @@ public class BufferUtil extends cn.hutool.core.io.BufferUtil {
     /**
      * 判断okio的Buffer是否可读
      *
-     * @author mr.g
+     * @author itxinfei
      * @param buffer okio.Buffer
      * @return boolean
      **/
@@ -44,7 +44,7 @@ public class BufferUtil extends cn.hutool.core.io.BufferUtil {
     /**
      * 读取Buffer
      *
-     * @author mr.g
+     * @author itxinfei
      * @param buffer
      * @param charset 编码
      * @return java.lang.String
@@ -59,7 +59,7 @@ public class BufferUtil extends cn.hutool.core.io.BufferUtil {
     /**
      * 克隆读取Buffer
      *
-     * @author mr.g
+     * @author itxinfei
      * @param buffer
      * @param charset 编码
      * @return java.lang.String
@@ -74,7 +74,7 @@ public class BufferUtil extends cn.hutool.core.io.BufferUtil {
     /**
      * 写入流
      *
-     * @author mr.g
+     * @author itxinfei
      * @param out 输出流
      * @param lines 内容
      * @return void

@@ -20,7 +20,7 @@ import static com.itxinfei.auth.auth.granter.RefreshTokenGranter.GRANT_TYPE;
 /**
  * 刷新token默认实现类
  *
- * @author mr.g
+ * @author itxinfei
  **/
 @Component(GRANT_TYPE)
 public class RefreshTokenGranter implements TokenGranter {

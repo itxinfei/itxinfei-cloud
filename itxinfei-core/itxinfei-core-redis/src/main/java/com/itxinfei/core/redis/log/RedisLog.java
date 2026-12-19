@@ -29,7 +29,7 @@ import java.util.function.Supplier;
 /**
  * Redis日志实现类
  *
- * @author mr.g
+ * @author itxinfei
  * @date 2024-11-7 22:10
  */
 @Slf4j
@@ -45,7 +45,7 @@ public class RedisLog {
     /**
      * 代理发送Redis命令，答应日志
      *
-     * @author mr.g
+     * @author itxinfei
      * @param command 命令
      * @param params 参数
      * @param mainPromise 返回数据
@@ -77,7 +77,7 @@ public class RedisLog {
     /**
      * 打印日志
      *
-     * @author mr.g
+     * @author itxinfei
      * @param command 命令
      * @param params 参数
      * @param writeFuture 执行结果
@@ -151,7 +151,7 @@ public class RedisLog {
     /**
      * 获取执行命令
      *
-     * @author mr.g
+     * @author itxinfei
      * @param command 命令
      * @param params 参数
      * @return 命令
@@ -174,7 +174,7 @@ public class RedisLog {
     /**
      * 数据转换
      *
-     * @author mr.g
+     * @author itxinfei
      * @param param 参数
      * @return 转换结果
      **/

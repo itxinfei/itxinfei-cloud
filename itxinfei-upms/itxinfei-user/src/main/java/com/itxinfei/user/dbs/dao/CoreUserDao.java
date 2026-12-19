@@ -34,7 +34,7 @@ import static com.itxinfei.user.dbs.entity.table.CoreUserRoleTableDef.CORE_USER_
 import static com.itxinfei.user.dbs.entity.table.CoreUserTableDef.CORE_USER;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class CoreUserDao extends ItxinfeiServiceImpl<CoreUserMapper, CoreUser> implements BaseDaoWrapper<CoreUser> {
@@ -108,7 +108,7 @@ public class CoreUserDao extends ItxinfeiServiceImpl<CoreUserMapper, CoreUser> i
 
     /**
      * 获取用户密码
-     * @author mr.g
+     * @author itxinfei
      * @param account 账号
      * @return 密码
      **/
@@ -118,7 +118,7 @@ public class CoreUserDao extends ItxinfeiServiceImpl<CoreUserMapper, CoreUser> i
 
 	/**
 	 * 获取用户密码
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param account 账号
 	 * @return 密码
 	 **/
@@ -131,7 +131,7 @@ public class CoreUserDao extends ItxinfeiServiceImpl<CoreUserMapper, CoreUser> i
     /**
      * 修改用户手机号
      *
-     * @author mr.g
+     * @author itxinfei
      * @param userId 用户ID
      * @param phone 新手机号
      * @return 是否成功
@@ -144,7 +144,7 @@ public class CoreUserDao extends ItxinfeiServiceImpl<CoreUserMapper, CoreUser> i
     /**
      * 修改用户邮箱
      *
-     * @author mr.g
+     * @author itxinfei
      * @param email 邮箱
      * @param userId 用户ID
      * @return 是否成功
@@ -160,7 +160,7 @@ public class CoreUserDao extends ItxinfeiServiceImpl<CoreUserMapper, CoreUser> i
     /**
      * 修改当前用户信息
      *
-     * @author mr.g
+     * @author itxinfei
      * @param userVO 用户信息
      * @return 是否成功
      **/
@@ -181,7 +181,7 @@ public class CoreUserDao extends ItxinfeiServiceImpl<CoreUserMapper, CoreUser> i
     /**
      * 修改用户密码
      *
-     * @author mr.g
+     * @author itxinfei
      * @param pass 新密码
      * @param ids 用户ID
      * @return 是否成功
@@ -205,7 +205,7 @@ public class CoreUserDao extends ItxinfeiServiceImpl<CoreUserMapper, CoreUser> i
      * - roleIdEq：查询拥有指定角色的用户（使用 INNER JOIN，自动排除无角色用户和没有该角色的用户）
      * - roleIdNe：查询不拥有指定角色的用户（使用 NOT EXISTS 子查询，正确处理无角色用户和多角色场景）
      *
-     * @author mr.g
+     * @author itxinfei
      * @param query 查询参数
      * @return 用户列表
      **/
@@ -241,7 +241,7 @@ public class CoreUserDao extends ItxinfeiServiceImpl<CoreUserMapper, CoreUser> i
 	/**
 	 * 根据用户ID获取用户信息
 	 *
-	 * @author mr.g
+	 * @author itxinfei
 	 * @param id 用户ID
 	 * @return 用户信息
 	 **/

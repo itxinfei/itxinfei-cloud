@@ -34,7 +34,7 @@ import static com.itxinfei.core.util.constants.ItxinfeiConstants.TOP_CODE_LONG;
 /**
  * 角色服务实现
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Service
 @RequiredArgsConstructor

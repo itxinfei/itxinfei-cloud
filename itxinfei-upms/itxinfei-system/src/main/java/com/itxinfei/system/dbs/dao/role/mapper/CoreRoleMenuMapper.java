@@ -7,7 +7,7 @@ import com.itxinfei.system.dbs.entity.role.CoreRoleMenu;
 /**
  * 角色菜单数据访问映射器
  * 
- * @author mr.g
+ * @author itxinfei
  */
 @Mapper
 public interface CoreRoleMenuMapper extends ItxinfeiBaseMapper<CoreRoleMenu> {

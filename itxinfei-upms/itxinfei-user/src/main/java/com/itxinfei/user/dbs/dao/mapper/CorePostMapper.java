@@ -5,7 +5,7 @@ import com.itxinfei.core.dbs.dbs.dao.mapper.base.ItxinfeiBaseMapper;
 import com.itxinfei.user.dbs.entity.CorePost;
 
 /**
- * @author mr.g
+ * @author itxinfei
  * @date 2022-09-16 17:57
  */
 @Mapper

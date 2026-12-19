@@ -6,7 +6,7 @@ import com.itxinfei.log.dbs.dao.mapper.LogMonitorParamMapper;
 import com.itxinfei.log.dbs.entity.LogMonitorParam;
 
 /**
- * @author mr.g
+ * @author itxinfei
  */
 @Repository
 public class LogMonitorParamDao extends ItxinfeiServiceImpl<LogMonitorParamMapper, LogMonitorParam> {

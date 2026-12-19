@@ -4,7 +4,7 @@ package com.itxinfei.core.util.utils;
 /**
  * 异常工具
  *
- * @author mr.g
+ * @author itxinfei
  **/
 public class ExceptionUtil extends cn.hutool.core.exceptions.ExceptionUtil {
 

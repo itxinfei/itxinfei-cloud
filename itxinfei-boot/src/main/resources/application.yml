@@ -104,7 +104,7 @@ knife4j:
   basic:
     enable: false
     username: itxinfei
-    password: itxinfei
+    password: ${KNIFE4J_BASIC_PASSWORD:}
   #增强配置
   setting:
     enableSwaggerModels: true

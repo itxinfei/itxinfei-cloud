@@ -18,7 +18,7 @@
 
     <name>Itxinfei</name>
     <description>
-        Itxinfei 微服务快速开发平台（源自 xfhj，现 itxinfei-callcenter；基于上游 v3.0.7，升级到 Spring Boot 4.0.10 / JDK 25）
+        Itxinfei 微服务快速开发平台（源自 itxinfei-callcenter，其前身代号 xfhj；基于上游 v3.0.7，升级到 Spring Boot 4.0.10 / JDK 25）
     </description>
 
     <properties>

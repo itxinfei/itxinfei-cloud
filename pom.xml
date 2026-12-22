@@ -18,7 +18,7 @@
 
     <name>Itxinfei</name>
     <description>
-        Itxinfei 微服务快速开发平台（xfhj fork：基于上游 v3.0.7，升级到 Spring Boot 4.0.10 / JDK 25）
+        Itxinfei 微服务快速开发平台（源自 xfhj，现 itxinfei-callcenter；基于上游 v3.0.7，升级到 Spring Boot 4.0.10 / JDK 25）
     </description>
 
     <properties>
@@ -130,7 +130,7 @@
 
             <!-- Jackson 2：Boot 4 起只管理 Jackson 3（tools.jackson），Itxinfei 序列化层绑定 Jackson 2。
                  本 POM 的 dependencyManagement 优先级高于 parent 继承来的依赖管理，此处显式锁 2.21.8
-                 即可覆盖 Boot 4.0.10 自带的管理（与 xfhj 主工程同一版本）。
+                 即可覆盖 Boot 4.0.10 自带的管理（与 itxinfei-callcenter 主工程同一版本）。
                  注：Boot 依赖管理由 <parent> spring-boot-starter-parent:4.0.10 提供，
                  按仓库规范 §0.2 不再重复 import spring-boot-dependencies。 -->
             <dependency>
@@ -144,7 +144,7 @@
             <!-- log4j2：Spring Cloud 2025.1.5 的 BOM 把 log4j 压到 2.25.1，而 Boot 4.0.10 自带 2.25.5（含安全修复）。
                  改为继承 parent 后，parent 的依赖管理优先级低于本 POM 与后续 import 的 BOM，
                  SCA BOM 会把 log4j 拉回 2.25.1。此处显式锁定（早于下面的 SCA import 声明，按"先声明先赢"生效），
-                 与 xfhj 主工程同一处理口径。effective-pom 比对证据见本次提交说明。 -->
+                 与 itxinfei-callcenter 主工程同一处理口径。effective-pom 比对证据见本次提交说明。 -->
             <dependency>
                 <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-core</artifactId>

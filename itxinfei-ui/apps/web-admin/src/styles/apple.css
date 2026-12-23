@@ -8,7 +8,7 @@
 /* 字体：Windows 下先落到 Microsoft YaHei UI，再回退系统栈，避免中文用等线 */
 :root {
   --font-family:
-    'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Microsoft YaHei UI',
+    'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei UI',
     'Microsoft YaHei', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto,
     'Helvetica Neue', arial, sans-serif;
   --app-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);

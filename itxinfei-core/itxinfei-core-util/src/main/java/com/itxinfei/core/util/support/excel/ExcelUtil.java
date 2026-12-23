@@ -226,7 +226,7 @@ public class ExcelUtil {
         //表头字体
         Font font = wb.createFont();
         font.setBold(true);
-        font.setFontName("宋体");
+        font.setFontName("Noto Sans SC");
         style.setFont(font);
         //添加表头
         //创建第一行

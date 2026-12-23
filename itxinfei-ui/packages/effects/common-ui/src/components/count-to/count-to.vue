@@ -112,7 +112,7 @@ const numDec = computed(() => {
   }
 
   &-main {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: 'Noto Sans SC', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     // font-size: 1.5rem;
 
     &-decimal {

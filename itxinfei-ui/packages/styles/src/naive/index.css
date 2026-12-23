@@ -21,6 +21,6 @@
   .n-input .n-input__input-el,
   .n-input .n-input__textarea-el,
   .n-input-number .n-input__input-el {
-    font-family: Arial, Roboto, 'Helvetica Neue', sans-serif;
+    font-family: 'Noto Sans SC', Arial, Roboto, 'Helvetica Neue', sans-serif;
   }
 }

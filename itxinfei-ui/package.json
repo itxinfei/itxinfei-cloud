@@ -109,5 +109,5 @@
     "pnpm": ">=11.0.0",
     "npm": ">=11.0.0"
   },
-  "packageManager": "pnpm@11.16.0"
+  "packageManager": "pnpm@12.23.0"
 }

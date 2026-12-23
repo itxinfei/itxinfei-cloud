@@ -27,7 +27,7 @@ Frontend workspace for the Itxinfei Cloud microservice backend: Vue 3 + TypeScri
 ## Development
 
 ```bash
-npx pnpm@11.16.0 install
+npx pnpm@12.23.0 install
 cd apps/web-admin
 npm run dev
 ```

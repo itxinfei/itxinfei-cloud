@@ -215,7 +215,7 @@
 
 ## 启动
 
-**前置环境**：JDK 25、Maven 3.9+、Node 24.16.0（根 `.nvmrc`）、pnpm 11（`itxinfei-ui` 的 `packageManager` 已指定 `pnpm@11.16.0`）、MySQL 8.4、Redis、Nacos 3.3.1；可选 Sentinel / Seata / SkyWalking / ELK。
+**前置环境**：JDK 25、Maven 3.9+、Node 24.16.0（根 `.nvmrc`）、pnpm 12（`itxinfei-ui` 的 `packageManager` 已指定 `pnpm@12.23.0`）、MySQL 8.4、Redis、Nacos 3.3.1；可选 Sentinel / Seata / SkyWalking / ELK。
 
 **第 1 步：准备中间件与数据库。**
 

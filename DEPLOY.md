@@ -9,7 +9,7 @@
 | JDK | 25（开发机实测 25.0.5.1 LTS） | 编译与运行都用它，低于 25 起不来 |
 | Maven | 3.9.x（实测 3.9.16） | 离线仓库不全时先联网 `mvn -DskipTests package` |
 | Node | ^22.18 或 ^24.12 | 前端 `itxinfei-ui` 的 `engines` 要求 |
-| pnpm | 11.x（`packageManager` 锁 pnpm@11.16.0） | 用 npm/yarn 会被 `preinstall` 拦下 |
+| pnpm | 12.x（`packageManager` 锁 pnpm@12.23.0） | 用 npm/yarn 会被 `preinstall` 拦下 |
 | MySQL | 8.4 LTS | 库名 `itxinfei`，建表脚本见第 2 节 |
 | Redis | 8.x | 项目固定用 `database: 10` |
 | Nacos | 3.x | 仅微服务形态需要；单体 `itxinfei-boot` 已关闭注册与配置 |

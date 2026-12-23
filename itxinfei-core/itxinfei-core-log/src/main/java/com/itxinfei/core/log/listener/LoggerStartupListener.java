@@ -16,7 +16,7 @@ import com.itxinfei.core.util.utils.StringUtil;
 import java.util.Properties;
 
 /**
- * @Author mr.g
+ * @Author 心飞为你飞
  * @Date 2022/1/17 0017 21:32
  */
 public class LoggerStartupListener extends ContextAwareBase

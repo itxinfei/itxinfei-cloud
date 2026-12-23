@@ -50,7 +50,7 @@
 
 ## 60 秒看懂
 
-心飞云是一套**微服务快速开发底座**：把网关鉴权、统一认证、用户 / 权限 / 资源 / 日志 / 文档等通用能力，以及 Seata 分布式事务、Sentinel 限流、SkyWalking 链路追踪、ELK 日志与 Spring Boot Admin 监控这些重复造轮子的部分先做好，让业务系统直接挂在底座上并行开发。后端为 Spring Cloud 多模块工程（8 个顶层模块、10 个启动类），持久层使用 **MyBatis-Flex 1.11.8**；前端是基于 Vue Vben Admin 5 的 pnpm monorepo（`web-admin` 后台管理端 + `web-custom` 租户控制台，均为 Vue 3 + Element Plus），并提供 admin / console / screen 三个静态演示端。
+心飞云是一套**微服务快速开发底座**：把网关鉴权、统一认证、用户 / 权限 / 资源 / 日志 / 文档等通用能力，以及 Seata 分布式事务、Sentinel 限流、SkyWalking 链路追踪、ELK 日志与 Spring Boot Admin 监控这些重复造轮子的部分先做好，让业务系统直接挂在底座上并行开发。后端为 Spring Cloud 多模块工程（8 个顶层模块、10 个启动类），持久层使用 **MyBatis-Flex 1.11.8**；前端是基于 Vue 心飞云 5 的 pnpm monorepo（`web-admin` 后台管理端 + `web-custom` 租户控制台，均为 Vue 3 + Element Plus），并提供 admin / console / screen 三个静态演示端。
 
 | 你关心的事 | 心飞云怎么解 |
 | --- | --- |
@@ -106,7 +106,7 @@
 | **分布式一致性与稳定性** | Seata 2.6.0 分布式事务、Sentinel 1.8.9 限流降级、Redisson 4.8 分布式锁与缓存 |
 | **可观测体系完整** | SkyWalking 10.4 链路追踪、ELK 9.5.7（ES / Kibana / Logstash / Filebeat）日志、Spring Boot Admin 4.0.4 监控 |
 | **两种启动形态** | 本地用 `itxinfei-boot` 单体（9999）快速调试，生产按 upms → auth → ops → gateway 微服务拆分 |
-| **现代前端工程** | Vue Vben Admin 5 monorepo（pnpm 11 + Turbo），`web-admin` 与 `web-custom` 双端，Vue 3 + Element Plus + Pinia |
+| **现代前端工程** | Vue 心飞云 5 monorepo（pnpm 11 + Turbo），`web-admin` 与 `web-custom` 双端，Vue 3 + Element Plus + Pinia |
 | **演示与部署友好** | `docs/demo/` 三端静态 mock，`script/app` 与 `script/elk` 两套 Docker Compose，`DEPLOY.md` 部署指南 |
 | **技术栈新** | JDK 25、Spring Boot 4.0.10、Spring Cloud 2025.1.5、MyBatis-Flex 1.11.8、Spring AI 2.1（可选） |
 
@@ -205,7 +205,7 @@
 | 接口文档 | knife4j 4.5.0 · springdoc-openapi 3.2.1 |
 | 工具 / 存储 | Hutool 5.8.48 · FastJSON2 2.0.66 · Apache POI 6.0.0 · FastDFS 1.27.2 · 阿里云 OSS / SMS · 七牛 · S3 |
 | AI（可选） | Spring AI 2.1.0 · Spring AI Alibaba 2.1.0.0 |
-| 前端 | Vue 3 · Vite · TypeScript · Element Plus（pnpm catalog 统一版本）· Pinia · vue-router · Vue Vben Admin 5（`@vben/*` workspace） |
+| 前端 | Vue 3 · Vite · TypeScript · Element Plus（pnpm catalog 统一版本）· Pinia · vue-router · Vue 心飞云 5（`@vben/*` workspace） |
 | 前端工程 | pnpm **11.16.0** · Node `>=24.16.0`（根 `.nvmrc` 固化 24.16.0）· Turbo（`turbo-run` / `turbo build`） |
 | 构建 / 部署 | Maven 3.9+ · Jib 3.5.1（容器镜像）· Docker Compose · GitHub Actions（仅 `deploy-cf-pages.yml` 官网部署） |
 

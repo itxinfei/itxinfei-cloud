@@ -24,7 +24,7 @@ async function viteLicensePlugin(
       handler(_options, bundle) {
         const date = dateUtil().format('YYYY-MM-DD ');
         const copyrightText = `/*!
-  * Vben Admin
+  * 心飞云
   * Version: ${version}
   * Author: vben
   * Copyright (C) 2024 Vben

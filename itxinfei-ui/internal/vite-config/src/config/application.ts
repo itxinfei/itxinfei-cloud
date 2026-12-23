@@ -44,7 +44,7 @@ function defineApplicationConfig(userConfigPromise?: DefineApplicationOptions) {
       nitroMockOptions: {},
       print: !isBuild,
       printInfoMap: {
-        'Vben Admin Docs': 'https://doc.vben.pro',
+        '心飞云 Docs': 'https://itxinfei.github.io/itxinfei-cloud',
       },
       pwa: true,
       pwaOptions: getDefaultPwaOptions(appTitle),

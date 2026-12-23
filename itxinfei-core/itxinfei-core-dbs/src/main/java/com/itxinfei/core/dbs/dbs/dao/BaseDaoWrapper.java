@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
- * @Author mr.g
+ * @Author 心飞为你飞
  * @Date 2021/11/22 0022 23:33
  */
 public interface BaseDaoWrapper<T> {

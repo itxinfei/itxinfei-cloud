@@ -1,1 +1,1 @@
-var e=`https://github.com/itxinfei/itxinfei-cloud`,t=`https://itxinfei-cloud.pages.dev/itxinfei-cloud/`,n=`https://www.vben.pro`;export{e as n,n as r,t};
+var e=`https://github.com/itxinfei/itxinfei-cloud`,t=`https://itxinfei-cloud.pages.dev/itxinfei-cloud/`,n=`https://www.itxinfei.github.io/itxinfei-cloud`;export{e as n,n as r,t};

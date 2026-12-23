@@ -15,16 +15,16 @@ export const VBEN_LOGO_URL =
   'https://raw.githubusercontent.com/itxinfei/itxinfei-cloud/master/docs/logo.png';
 
 /**
- * @zh_CN Vben Admin 首页地址
+ * @zh_CN 心飞云 首页地址
  */
-export const VBEN_PREVIEW_URL = 'https://www.vben.pro';
+export const VBEN_PREVIEW_URL = 'https://www.itxinfei.github.io/itxinfei-cloud';
 
-export const VBEN_ANTDV_NEXT_PREVIEW_URL = 'https://antdv-next.vben.pro';
+export const VBEN_ANTDV_NEXT_PREVIEW_URL = 'https://antdv-next.itxinfei.github.io/itxinfei-cloud';
 
-export const VBEN_ELE_PREVIEW_URL = 'https://ele.vben.pro';
+export const VBEN_ELE_PREVIEW_URL = 'https://ele.itxinfei.github.io/itxinfei-cloud';
 
-export const VBEN_NAIVE_PREVIEW_URL = 'https://naive.vben.pro';
+export const VBEN_NAIVE_PREVIEW_URL = 'https://naive.itxinfei.github.io/itxinfei-cloud';
 
-export const VBEN_ANT_PREVIEW_URL = 'https://ant.vben.pro';
+export const VBEN_ANT_PREVIEW_URL = 'https://ant.itxinfei.github.io/itxinfei-cloud';
 
-export const VBEN_TD_PREVIEW_URL = 'https://tdesign.vben.pro';
+export const VBEN_TD_PREVIEW_URL = 'https://tdesign.itxinfei.github.io/itxinfei-cloud';

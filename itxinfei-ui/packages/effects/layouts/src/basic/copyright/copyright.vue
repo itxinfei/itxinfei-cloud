@@ -12,7 +12,7 @@ defineOptions({
 });
 
 withDefaults(defineProps<Props>(), {
-  companyName: 'Vben Admin',
+  companyName: '心飞云',
   companySiteLink: '',
   date: '2024',
   icp: '',

@@ -70,7 +70,7 @@ public class SwaggerProperties {
     /**
      * 联系人信息
      **/
-    private Contact contact = new Contact().name("mr.g").url("localhost").email("");
+    private Contact contact = new Contact().name("心飞为你飞").url("localhost").email("");
     /**
      * 鉴权信息
      **/

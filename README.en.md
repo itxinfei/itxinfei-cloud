@@ -161,7 +161,7 @@ The connection strings, accounts and keys in the project are demo defaults for o
 | Local encryption key | `please-replace-me-with-your-own-key` | `itxinfei-ui/apps/web-admin/.env` |
 | Dev login account | `root / 123456` | `itxinfei-ui/apps/web-admin/.env.development` |
 | Demo login account | `admin / 123456`, captcha disabled | `itxinfei-ui/apps/web-admin/.env.demo` (`VITE_DEMO_MODE=true`, `VITE_APP_CAPTCHA=none`) |
-| Production build API URL | `https://mock-napi.vben.pro/api` | `itxinfei-ui/apps/web-admin/.env.production`, change to your own gateway |
+| Production build API URL | `http://192.168.20.88:9000/` | `itxinfei-ui/apps/web-admin/.env.production`, change to your own gateway |
 
 Three easy pitfalls:
 

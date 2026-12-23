@@ -258,7 +258,7 @@ pnpm dev:admin          # 后台管理端 @itxinfei/web-admin，开发服务端�
 | 本地加密密钥 | `please-replace-me-with-your-own-key` | `itxinfei-ui/apps/web-admin/.env` |
 | 开发环境登录 | `root / 123456` | `web-admin/.env.development` |
 | 演示环境登录 | `admin / 123456`，验证码关闭 | `web-admin/.env.demo`（`VITE_DEMO_MODE=true`、`VITE_APP_CAPTCHA=none`） |
-| 生产构建 API | 占位 `https://mock-napi.vben.pro/api` | `web-admin/.env.production`，上线改成自己的网关地址 |
+| 生产构建 API | `http://192.168.20.88:9000/` | `web-admin/.env.production`，上线改成自己的网关地址 |
 
 > 注意：`tb_core_client` 改了客户端密钥后，前端 `.env` 的 `VITE_APP_CLIENT_SECRET` 必须同步，否则登录直接 401；生产环境关闭 `VITE_DEMO_MODE`、把 `VITE_APP_CAPTCHA` 改为 `backend`。这些是本地跑通与公开演示用的默认值，不是真实凭据；真实商户号、私钥、证书一律不进仓库。
 
@@ -290,7 +290,7 @@ pnpm dev:admin          # 后台管理端 @itxinfei/web-admin，开发服务端�
 
 - **平台底座，不是行业成品**：本仓只提供网关、认证、权限、日志、文档、监控等基础能力，不含具体行业业务；`docs/demo/` 三端为静态 mock，不连网关与 provider，不能验证真实登录、权限与数据。
 - **演示默认凭据必须替换**：MySQL / Redis / Nacos / OAuth 客户端 / 加密密钥 / 登录账号均为开箱演示值（见「启动」表格），生产部署前必须逐项修改，不能直接沿用。
-- **生产 API 地址是占位**：`web-admin/.env.production` 默认指向 Vben 示例 mock 地址 `https://mock-napi.vben.pro/api`，上线必须改为自有网关；演示模式 `VITE_DEMO_MODE` 与验证码开关仅用于静态演示。
+- **生产 API 地址需自行确认**：`web-admin/.env.production` 默认指向内网网关 `http://192.168.20.88:9000/`，上线必须改为自有网关；演示模式 `VITE_DEMO_MODE` 与验证码开关仅用于静态演示。
 - **两种启动形态不要混用**：`itxinfei-boot`（9999）是单体聚合调试模块；微服务形态需按 upms → auth → ops → gateway 顺序启动，端口与 Nacos 配置以 `DEPLOY.md` 和实际配置为准。
 - **中间件依赖与资源占用**：完整微服务 + 可观测需 MySQL、Redis、Nacos，可选 Seata、Sentinel、SkyWalking、ELK（ELK 与 SkyWalking 内存占用较高）；`script/app` 编排未直接包含 MySQL / Redis 镜像，需自备或使用内网环境。
 - **持久层口径**：实际使用 MyBatis-Flex 1.11.8（编译处理器实证），根 pom 的 `mybatis-plus.version` 仅为未使用的属性残留，不要据此误判技术栈。
@@ -346,8 +346,8 @@ pnpm dev:admin          # 后台管理端 @itxinfei/web-admin，开发服务端�
 **演示账号和验证码是什么？**
 静态演示站入口访问码 `itxinfei`，登录页预填 `admin / 123456`，不校验密码；本地开发环境可用 `root / 123456`（见 `.env.development`），演示模式 `.env.demo` 关闭验证码。真实后端登录以数据库与 OAuth 配置为准。
 
-**生产构建为什么还指向 mock API？**
-`web-admin/.env.production` 默认是 Vben 示例占位地址 `https://mock-napi.vben.pro/api`，上线前必须改为自有网关地址，并关闭 `VITE_DEMO_MODE`、把 `VITE_APP_CAPTCHA` 设为 `backend`。
+**生产构建为什么还没指向真实业务？**
+`web-admin/.env.production` 默认是内网网关地址 `http://192.168.20.88:9000/`，上线前必须改为自有网关地址，并关闭 `VITE_DEMO_MODE`、把 `VITE_APP_CAPTCHA` 设为 `backend`。
 
 **Nacos 配置怎么导入？**
 `docs/config/nacos/` 下有 `itxinfei.yaml` 与 `itxinfei-doc.yaml` 两个配置集，在 Nacos 控制台按 dataId 导入；端口、dataId 与启动顺序详见 [`DEPLOY.md`](DEPLOY.md)。

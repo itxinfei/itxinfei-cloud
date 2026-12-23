@@ -54,7 +54,7 @@ public class SwaggerProperties {
     /**
      * license点击跳转链接
      **/
-    private String licenseUrl = "https://gitee.com/gdzWork/Itxinfei";
+    private String licenseUrl = "https://gitee.com/itxinfei/itxinfei-cloud";
     /**
      * 服务条款
      **/

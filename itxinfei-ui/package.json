@@ -20,9 +20,8 @@
   "repository": "https://gitee.com/itxinfei/itxinfei-cloud.git",
   "license": "MIT",
   "author": {
-    "name": "vben",
-    "email": "ann.vben@gmail.com",
-    "url": "https://github.com/anncwb"
+    "name": "itxinfei",
+    "url": "https://gitee.com/itxinfei"
   },
   "type": "module",
   "scripts": {

@@ -19,7 +19,7 @@
     <artifactId>itxinfei-core</artifactId>
     <name>Itxinfei Core</name>
     <packaging>pom</packaging>
-    <url>https://gitee.com/gdzWork/Itxinfei</url>
+    <url>https://gitee.com/itxinfei/itxinfei-cloud</url>
 
     <developers>
         <developer>
@@ -27,7 +27,7 @@
             <name>Tzu-Ding Goo</name>
             <email>ding931226@yeah.net</email>
             <organization>Itxinfei</organization>
-            <organizationUrl>https://gitee.com/gdzWork</organizationUrl>
+            <organizationUrl>https://gitee.com/itxinfei</organizationUrl>
             <timezone>+8</timezone>
         </developer>
     </developers>
@@ -38,9 +38,9 @@
         </license>
     </licenses>
     <scm>
-        <connection>https://gitee.com/gdzWork/Itxinfei.git</connection>
-        <developerConnection>https://gitee.com/gdzWork</developerConnection>
-        <url>https://gitee.com/gdzWork/Itxinfei.git</url>
+        <connection>https://gitee.com/itxinfei/itxinfei-cloud.git</connection>
+        <developerConnection>https://gitee.com/itxinfei</developerConnection>
+        <url>https://gitee.com/itxinfei/itxinfei-cloud.git</url>
     </scm>
 
     <modules>

@@ -44,7 +44,8 @@
         <deploy.version>3.1.2</deploy.version>
 
         <docker.image.prefix>itxinfei</docker.image.prefix>
-        <docker.registry>docker.qidiangk.com</docker.registry>
+        <!-- 原 docker.qidiangk.com 已去除；如自建 Harbor 在此填私有仓库域名 -->
+        <docker.registry>docker.1ms.run</docker.registry>
 
         <!-- ↓ 以下来自原 itxinfei-core-dependencies BOM，内联后无需先 install -->
 

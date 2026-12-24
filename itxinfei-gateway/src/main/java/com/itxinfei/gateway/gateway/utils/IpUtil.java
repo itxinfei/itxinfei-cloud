@@ -8,7 +8,7 @@ import com.itxinfei.core.util.utils.StringUtil;
 /**
  * @ClassName IpUtil
  * @Description TODO
- * @Author 郭丁志
+ * @Author itxinfei
  * @Date 2020/8/30 0030 0:14
  * @Version 1.0
  */

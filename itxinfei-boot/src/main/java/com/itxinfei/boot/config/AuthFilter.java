@@ -50,7 +50,7 @@ import static com.itxinfei.core.util.constants.ItxinfeiConstants.HEADER_MENU;
 /**
  * @ClassName AuthFilter
  * @Description TODO BOOT项目鉴权登录
- * @Author 郭丁志
+ * @Author itxinfei
  * @Date 2020-08-31 16:13
  * @Version 1.0
  */

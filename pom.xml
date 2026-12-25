@@ -57,7 +57,7 @@
         <spring-cloud.version>2025.1.5</spring-cloud.version>
         <spring-alibaba.version>2025.1.0.0</spring-alibaba.version>
         <!-- Seata：SAA BOM 默认 2.5.0，必须与服务端 2.6.0 对齐 -->
-        <seata.version>2.6.0</seata.version>
+        <seata.version>2.7.0</seata.version>
         <spring-ai.version>2.1.0</spring-ai.version>
         <spring-ai-alibaba.version>2.1.0.0</spring-ai-alibaba.version>
         <mybatis-plus.version>3.5.18.1</mybatis-plus.version>

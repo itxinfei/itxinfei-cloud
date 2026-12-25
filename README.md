@@ -9,10 +9,10 @@
 
 <p align="center">
   <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/itxinfei-cloud/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/admin/"><b>🖥 后台管理端演示</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/console/"><b>🏢 租户控制台演示</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-cloud/demo/screen/"><b>📊 监控大屏演示</b></a>
+  <a href="https://itxinfei-cloud.pages.dev/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-cloud.pages.dev/demo/admin/"><b>🖥 后台管理端演示</b></a> ·
+  <a href="https://itxinfei-cloud.pages.dev/demo/console/"><b>🏢 租户控制台演示</b></a> ·
+  <a href="https://itxinfei-cloud.pages.dev/demo/screen/"><b>📊 监控大屏演示</b></a>
 </p>
 
 <p align="center">

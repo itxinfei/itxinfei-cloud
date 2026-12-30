@@ -289,7 +289,7 @@ pnpm dev:admin          # 后台管理端 @itxinfei/web-admin，开发服务端�
 | 商业交付方案 | [在线查看方案](docs/paid/商业交付方案-cloud.md) · [Word 版](docs/paid/商业交付方案-cloud.docx) |
 | 贡献 / 设计 / 变更 / 安全 | [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`DESIGN.md`](DESIGN.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`SECURITY.md`](SECURITY.md) |
 | 公众号二维码 | [`docs/心飞为你飞.jpg`](docs/心飞为你飞.jpg) |
-| 开源协议 | [`LICENSE`](LICENSE)（Apache-2.0） |
+| 开源协议 | [`LICENSE`](LICENSE)（Apache-2.0）；**例外见下方「许可证边界」**——[`NOTICE`](NOTICE) |
 | 英文 README | [`README.en.md`](README.en.md) |
 
 ---
@@ -310,9 +310,24 @@ pnpm dev:admin          # 后台管理端 @itxinfei/web-admin，开发服务端�
 
 ---
 
+## 许可证边界（务必先读）
+
+本仓主体以 **Apache-2.0** 发布，但有一个模块是例外，必须先说清：
+
+- **`itxinfei-core/itxinfei-core-asterisk` 内含 GPL-3.0+ 代码。** 其中的 `sip/` 子树
+  来自第三方项目 Peers（a java SIP softphone，Copyright 2010 Yohann Martineau），共 138 个
+  Java 文件，许可为 GNU GPL version 3 or later。GPL-3.0 与 Apache-2.0 不兼容，这部分代码
+  不能按 Apache-2.0 再授权。
+- 该模块整体按 **GPL-3.0+** 对待，其余部分按 Apache-2.0；模块内自研代码（agi / ami /
+  audio / media / deploy / dto / properties / utils）仍按 Apache-2.0 提供。
+- 因此**不要把它静态打进以 Apache-2.0 分发的单一制品**（同一 jar / 同一部署单元）。
+  需要合并打包时，要么拆成独立构件分别交付，要么整个仓库改按 GPL-3.0+ 发布。
+- 该模块目录下有 `NOTICE`（边界说明）与 `LICENSE`（GPL-3.0 全文）；仓库根目录
+  [`NOTICE`](NOTICE) 汇总了全部第三方组件与依赖清单。
+
 ## 开源版与商业交付
 
-本仓源码以 **Apache-2.0** 协议开源（见 [`LICENSE`](LICENSE)），可自由学习、修改与商用，不收授权费，但需保留版权声明与许可文件。若需要在此基础上部署上线、按业务改造或由我方承担交付，可参考商业方案：[在线查看方案](docs/paid/商业交付方案-cloud.md)　|　[下载 Word 版](docs/paid/商业交付方案-cloud.docx)。
+本仓源码以 **Apache-2.0** 协议开源（见 [`LICENSE`](LICENSE)），可自由学习、修改与商用，不收授权费，但需保留版权声明与许可文件；**例外是 `itxinfei-core-asterisk` 模块按 GPL-3.0+ 提供，见上方「许可证边界」**，商用或交付前请一并阅读该节与 [`NOTICE`](NOTICE)。若需要在此基础上部署上线、按业务改造或由我方承担交付，可参考商业方案：[在线查看方案](docs/paid/商业交付方案-cloud.md)　|　[下载 Word 版](docs/paid/商业交付方案-cloud.docx)。
 
 | 项目 | 开源版（本仓库） | 商业交付 |
 | --- | --- | --- |
@@ -326,7 +341,7 @@ pnpm dev:admin          # 后台管理端 @itxinfei/web-admin，开发服务端�
 
 ## 授权与联系
 
-本项目基于 [Apache License 2.0](LICENSE) 开源，详见 [`LICENSE`](LICENSE)；商业定制与私有化交付请邮件联系。
+本项目主体基于 [Apache License 2.0](LICENSE) 开源，详见 [`LICENSE`](LICENSE)；`itxinfei-core-asterisk` 模块为 GPL-3.0+ 例外，见 [`NOTICE`](NOTICE) 与「许可证边界」一节；商业定制与私有化交付请邮件联系。
 
 - 邮箱：[itxinfei@gmail.com](mailto:itxinfei@gmail.com)
 - QQ：747011882 · QQ 群：[661543188](https://qm.qq.com/cgi-bin/qm/qr?k=gNgch-wCkfUu-QbI7DZSudrax2BN7vY0)

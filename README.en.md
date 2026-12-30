@@ -246,7 +246,21 @@ This is a development scaffold and demo project, not a production system:
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+The repository proper is released under Apache License 2.0 — see [LICENSE](LICENSE).
+
+**Exception — `itxinfei-core/itxinfei-core-asterisk`.** The `sip/` subtree in this module
+comes from the third-party project *Peers, a java SIP softphone* (Copyright 2010 Yohann
+Martineau) and is licensed under **GPL-3.0-or-later**. GPL-3.0 is incompatible with
+Apache-2.0, so that code cannot be relicensed under Apache-2.0: the module as a whole is
+provided under GPL-3.0+, while the self-written parts of it (agi / ami / audio / media /
+deploy / dto / properties / utils) remain Apache-2.0.
+
+Do **not** statically merge the `sip/` subtree into an artifact distributed under
+Apache-2.0 (a single jar or deployment unit). Either ship it as a separate component,
+or release the whole repository under GPL-3.0+.
+
+See [NOTICE](NOTICE) at the repository root and `NOTICE` / `LICENSE` inside that module
+for the full boundary statement and the complete GPL-3.0 text.
 
 ## Contact
 

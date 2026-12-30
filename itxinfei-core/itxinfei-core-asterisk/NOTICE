@@ -1,0 +1,27 @@
+NOTICE — itxinfei-core-asterisk
+
+本模块包含第三方开源组件，其权利与许可独立于仓库主许可证（Apache-2.0）。
+
+1. Peers（a java SIP softphone）
+   - 作者 / 版权：Copyright 2010 Yohann Martineau
+   - 许可：GNU General Public License, version 3 or later（GPL-3.0+）
+   - 涉及范围：src/main/java/com/itxinfei/core/asterisk/sip/** 下带原始声明头的
+     138 个 Java 文件（SIP 协议栈、软电话、RTP / 音频采集回放等）。文件头保持原样，
+     未删除任何原始版权与许可声明。
+   - 许可全文：本目录 LICENSE（GPL-3.0 全文，逐字收录自 GNU 官方文本）。
+
+2. 本仓自研代码
+   - 上述 sip/ 子树之外的包（agi、ami、audio、media、deploy、dto、properties、utils）
+     为本仓自行编写，按仓库主许可证 Apache-2.0 提供。
+
+合规边界（重要，务必先读）：
+- GPL-3.0 与 Apache-2.0 不兼容，GPL-3.0 代码不能以 Apache-2.0 再授权。因此本模块
+  整体按 GPL-3.0+ 对待，其中自研部分按 Apache-2.0 授权。
+- 分发本模块（含 sip/ 子树）时，须一并提供 GPL-3.0 全文，保留全部版权与许可声明，
+  并按 GPL-3.0 §5(a) 标注修改内容与日期。
+- 不要将 sip/ 子树静态并入以 Apache-2.0 分发的单一制品（同一 jar / 同一部署单元）。
+  若确需合并打包，应使 Apache-2.0 部分不受 GPL 约束（拆分为独立构件、独立进程或
+  独立交付物），或将整个仓库改按 GPL-3.0+ 发布——两者只能选其一。
+- 本 NOTICE 为许可边界的说明性文件，不构成对上游代码的再授权，也不改变上游许可条款。
+
+最后更新：2026-12-29

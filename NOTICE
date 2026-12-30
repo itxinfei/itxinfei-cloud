@@ -1,0 +1,23 @@
+NOTICE
+
+本仓库主体（除下述第三方组件外）版权归 itxinfei（心飞为你飞），以 Apache License 2.0
+发布，完整文本见根目录 LICENSE。
+
+一、含第三方代码的模块（再分发条件独立于主许可证）
+
+1. itxinfei-core/itxinfei-core-asterisk
+   - 内含 Peers（a java SIP softphone）GPL-3.0+ 代码， Copyright 2010 Yohann Martineau；
+     涉及 sip/ 子树 138 个 Java 文件。详见该模块目录下的 NOTICE 与 LICENSE（GPL-3.0 全文）。
+   - 许可边界：该模块整体按 GPL-3.0+ 对待，不与仓库其他部分合并授权；不得将其静态
+     并入以 Apache-2.0 分发的单一制品。细则见该模块 NOTICE。
+
+二、通过依赖引入的组件（本仓库不分发其源码，权利归各自上游）
+
+Spring Boot / Spring Cloud / Nacos / Seata / Sentinel / SkyWalking / Elasticsearch /
+MyBatis-Flex / Hutool / Knife4j / Lombok / Apache Camel（camel-asterisk-starter）/
+Java-WebSocket / Vben5 / Element Plus / Pinia / Vue / Vite 等，均以 Maven 或 npm
+依赖形式引入，其版权与许可条款以各上游发布物为准。
+
+三、其他
+
+本文件为许可信息说明，不构成对任何第三方代码的授权或再授权。

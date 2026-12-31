@@ -18,6 +18,17 @@ MyBatis-Flex / Hutool / Knife4j / Lombok / Apache Camel（camel-asterisk-starter
 Java-WebSocket / Vben5 / Element Plus / Pinia / Vue / Vite 等，均以 Maven 或 npm
 依赖形式引入，其版权与许可条款以各上游发布物为准。
 
-三、其他
+三、历史基线与衍生来源（原始权利独立于主许可证）
+
+本仓的代码基线源自 JPower 二次开发（见 CHANGELOG.md），管理端历史上使用 Vben
+主题。相关上游的原始版权与许可独立于本仓主许可证，再分发其代码或构建产物时须
+保留各自的版权声明与许可文本：
+
+- JPower：Apache License 2.0，原始著作权归其作者所有。
+- Vben：MIT License，Copyright (c) 2024-present Vben；前端构建产物
+  （itxinfei-ui 与 docs/demo/admin 下的 js/css）含其代码，历史提交曾移除其
+  品牌与署名，本条为补充归属声明。
+
+四、其他
 
 本文件为许可信息说明，不构成对任何第三方代码的授权或再授权。

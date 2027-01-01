@@ -11,6 +11,10 @@ NOTICE
    - 许可边界：该模块整体按 GPL-3.0+ 对待，不与仓库其他部分合并授权；不得将其静态
      并入以 Apache-2.0 分发的单一制品。细则见该模块 NOTICE。
 
+2. itxinfei-ops/itxinfei-doc 内置 Knife4j 源码
+   - itxinfei-doc 的 com.github.xiaoymin.knife4j 包为内置的 Knife4j 聚合文档模块源码
+     （Apache License 2.0，Copyright © xiaoymin），文件头保留完整版权声明。
+
 二、通过依赖引入的组件（本仓库不分发其源码，权利归各自上游）
 
 Spring Boot / Spring Cloud / Nacos / Seata / Sentinel / SkyWalking / Elasticsearch /

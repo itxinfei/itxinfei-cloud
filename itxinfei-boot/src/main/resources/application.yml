@@ -118,7 +118,7 @@ knife4j:
     enableVersion: true
     enableFooter: false
     enableFooterCustom: true
-    footerCustomContent: Copyright © 2026 Itxinfei All Rights Reserved
+    footerCustomContent: Copyright © 2026 心飞为你飞 All Rights Reserved
 
 itxinfei:
   server: BOOT

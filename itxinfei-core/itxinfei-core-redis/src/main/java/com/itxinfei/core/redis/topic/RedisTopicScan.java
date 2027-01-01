@@ -8,7 +8,7 @@ import java.lang.annotation.*;
 /**
  * 扫描Redis监听实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2024-10-31 23:35
  * @description
  */

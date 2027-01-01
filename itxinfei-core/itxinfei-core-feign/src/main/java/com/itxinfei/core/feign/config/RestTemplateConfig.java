@@ -13,7 +13,7 @@ import com.itxinfei.core.feign.config.interceptor.RestTemplateInterceptor;
 import static org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication.Type.SERVLET;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2022-04-22 09:31
  */
 

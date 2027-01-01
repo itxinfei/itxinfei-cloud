@@ -23,7 +23,7 @@ import static com.itxinfei.core.util.constants.StringPool.LINUX;
 /**
  * 初始化配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Slf4j
 @AutoService(DeployService.class)
@@ -71,7 +71,7 @@ public class ItxinfeiServiceImpl implements DeployService {
     /**
      * 判断是否为本地开发环境
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      **/
     public static boolean isLocalDev() {
         String osName = System.getProperty("os.name");

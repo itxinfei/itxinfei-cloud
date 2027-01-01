@@ -10,7 +10,7 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface TenantConstant {
 
@@ -21,7 +21,7 @@ public interface TenantConstant {
     Integer TENANT_ACCOUNT_NUMBER = -1;
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description // 创建一个租户Code
      * @date 22:18 2020/10/24 0024
      */
@@ -34,7 +34,7 @@ public interface TenantConstant {
     }
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description // 获取授权码
      * @date 22:18 2020/10/24 0024
      */
@@ -44,7 +44,7 @@ public interface TenantConstant {
     }
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description // 获取授权码中的账号额度
      * @date 22:18 2020/10/24 0024
      */
@@ -54,7 +54,7 @@ public interface TenantConstant {
     }
 
     /**
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @Description // 获取授权码中的账号过期时间
      * @date 22:18 2020/10/24 0024
      */

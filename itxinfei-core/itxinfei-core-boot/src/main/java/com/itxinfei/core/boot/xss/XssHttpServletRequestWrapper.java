@@ -16,7 +16,7 @@ import com.itxinfei.core.util.utils.StringUtil;
 /**
  * XSS具体过滤实现,连特殊字符和sql注入一起过滤
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class XssHttpServletRequestWrapper extends HttpServletRequestWrapper {
 

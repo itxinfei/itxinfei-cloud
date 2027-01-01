@@ -8,7 +8,7 @@ import com.itxinfei.log.dbs.entity.LogError;
 import com.itxinfei.log.service.ErrorLogService;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Service
 @AllArgsConstructor

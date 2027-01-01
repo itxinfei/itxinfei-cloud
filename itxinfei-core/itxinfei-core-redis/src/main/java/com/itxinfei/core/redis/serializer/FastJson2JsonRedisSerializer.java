@@ -6,7 +6,7 @@ import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.data.redis.serializer.SerializationException;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2024-10-27 20:48
  * @description
  */

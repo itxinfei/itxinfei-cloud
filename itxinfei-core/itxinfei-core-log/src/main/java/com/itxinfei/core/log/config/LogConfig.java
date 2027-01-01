@@ -7,7 +7,7 @@ import com.itxinfei.core.log.property.ItxinfeiLogProperties;
 /**
  * 启用ItxinfeiLogProperties配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2025-7-21 22:57
  */
 @AutoConfiguration

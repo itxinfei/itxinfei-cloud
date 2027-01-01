@@ -19,7 +19,7 @@ import static com.itxinfei.system.dbs.entity.city.table.CoreCityTableDef.CORE_CI
 /**
  * 城市数据访问对象
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class CoreCityDao extends ItxinfeiServiceImpl<CoreCityMapper, CoreCity> implements BaseDaoWrapper<CoreCity> {

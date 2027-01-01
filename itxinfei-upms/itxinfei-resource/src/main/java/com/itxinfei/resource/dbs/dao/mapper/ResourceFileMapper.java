@@ -7,7 +7,7 @@ import com.itxinfei.resource.dbs.entity.ResourceFile;
 /**
  * 文件管理
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ResourceFileMapper extends ItxinfeiBaseMapper<ResourceFile> {

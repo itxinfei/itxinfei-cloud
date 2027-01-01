@@ -11,7 +11,7 @@ import com.itxinfei.resource.api.dto.*;
 /**
  * 短信客户端
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @FeignClient(value = AppConstant.ITXINFEI_RESOURCE, fallbackFactory = SmsClientFallback.class, path = "/feign/resource/sms")
 public interface SmsClient {
@@ -19,7 +19,7 @@ public interface SmsClient {
     /**
      * 发送验证码
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param smsValidateDTO 参数
      **/
     @PostMapping(value = "/sendValidate",produces =  MediaType.APPLICATION_JSON_VALUE)
@@ -28,7 +28,7 @@ public interface SmsClient {
     /**
      * 验证码验证
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param validateDTO 参数
      **/
     @PostMapping(value = "/validate",produces =  MediaType.APPLICATION_JSON_VALUE)

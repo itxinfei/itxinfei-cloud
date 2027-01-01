@@ -20,7 +20,7 @@ import static com.itxinfei.common.constants.ServiceCodeConstants.NOT_FOUND_SMS_T
 /**
  * 短信构建器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 @AllArgsConstructor
@@ -34,7 +34,7 @@ public class SmsBuilder {
      *
      * @param code 短信编码
      * @return SmsTemplate 短信模板
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @since 2024-03-06
      */
     public SmsTemplate getTemplate(String code){

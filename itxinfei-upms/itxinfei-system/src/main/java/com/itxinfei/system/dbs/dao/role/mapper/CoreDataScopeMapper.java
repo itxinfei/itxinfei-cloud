@@ -7,7 +7,7 @@ import com.itxinfei.system.dbs.entity.function.CoreDataScope;
 /**
  * 数据权限数据访问映射器
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface CoreDataScopeMapper extends ItxinfeiBaseMapper<CoreDataScope> {

@@ -8,7 +8,7 @@ import com.itxinfei.core.util.utils.Fc;
 import java.io.IOException;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2023/11/22 12:06 PM
  */
 public class Long2StringJacksonConverter extends JsonSerializer<Long> {

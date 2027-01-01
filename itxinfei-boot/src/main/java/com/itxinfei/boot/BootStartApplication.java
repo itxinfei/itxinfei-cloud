@@ -8,7 +8,7 @@ import com.itxinfei.core.deploy.ItxinfeiApplication;
 /**
  * 单体版本启动器，运行此模块即可启动整个系统
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @SpringBootApplication(scanBasePackages = "com.itxinfei")
 @EnableFeignClients(basePackages = "com.itxinfei.*.api")

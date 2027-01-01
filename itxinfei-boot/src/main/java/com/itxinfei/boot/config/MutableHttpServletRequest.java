@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpServletRequestWrapper;
 import java.util.*;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public final class MutableHttpServletRequest extends HttpServletRequestWrapper {
     private final Map<String, String> customHeaders;

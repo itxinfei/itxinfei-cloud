@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * 启动初始化 asterisk
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @AutoService(DeployService.class)

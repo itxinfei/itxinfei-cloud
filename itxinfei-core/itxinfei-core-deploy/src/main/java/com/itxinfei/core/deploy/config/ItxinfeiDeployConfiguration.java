@@ -9,7 +9,7 @@ import com.itxinfei.core.deploy.property.ItxinfeiProperties;
 /**
  * 配置类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration
 @AutoConfigureOrder(Ordered.HIGHEST_PRECEDENCE)

@@ -30,7 +30,7 @@ import static com.itxinfei.common.constants.ServiceCodeConstants.EMAIL_NOT_LEGAL
 /**
  * 用户信息
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Data
 @EqualsAndHashCode(callSuper = true)

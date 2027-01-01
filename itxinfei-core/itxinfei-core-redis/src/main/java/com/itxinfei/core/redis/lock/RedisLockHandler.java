@@ -5,7 +5,7 @@ import com.itxinfei.core.redis.cache.RedisService;
 import com.itxinfei.core.util.support.ThrowableSupplier;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2024/11/5 17:57
  */
 @RequiredArgsConstructor
@@ -19,7 +19,7 @@ public class RedisLockHandler implements LockHandler{
      * @param lockDto 锁参数
      * @param supplier   锁的执行内容
      * @return 执行内容
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      **/
     @Override
     public <V> V lock(LockDto lockDto, ThrowableSupplier<V> supplier) {

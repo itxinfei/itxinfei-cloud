@@ -16,7 +16,7 @@ import com.itxinfei.core.dbs.dictbind.annotation.Dict;
 /**
  * 短信配置对象
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table("tb_resource_sms")

@@ -7,7 +7,7 @@ import com.itxinfei.core.auth.annotation.Menu;
 /**
  * 功能类型
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @AllArgsConstructor
 @Getter

@@ -51,7 +51,7 @@ import static com.itxinfei.core.util.constants.ItxinfeiConstants.HEADER_MENU;
 /**
  * 鉴权
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Component
 @Slf4j
@@ -120,7 +120,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
 
     /**
      * 是否拥有权限
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param token TOKEN
      * @param currentPath 请求地址
      * @return boolean
@@ -138,7 +138,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
 
     /**
      * 是否不过滤权限
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param path 请求地址
      * @return boolean
      **/

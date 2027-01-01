@@ -18,7 +18,7 @@ import java.util.Arrays;
 /**
  * 数据权限配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration
 @AutoConfigureAfter({UserConfig.class, MybatisFlexAutoConfiguration.class})

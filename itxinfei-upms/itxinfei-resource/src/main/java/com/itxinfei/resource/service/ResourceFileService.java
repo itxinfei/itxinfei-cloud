@@ -16,14 +16,14 @@ import java.util.Map;
  * 提供文件管理的相关服务方法
  * </p>
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface ResourceFileService extends BaseService<ResourceFile> {
 
     /**
      * 新增一个文件
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param file 文件实体
      * @return Boolean 是否新增成功
      */
@@ -36,7 +36,7 @@ public interface ResourceFileService extends BaseService<ResourceFile> {
 	/**
 	 * 根据ID获取文件内容
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param id 文件ID
 	 * @return byte[] 文件内容
 	 */
@@ -50,7 +50,7 @@ public interface ResourceFileService extends BaseService<ResourceFile> {
 	/**
 	 * 移动文件
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param moveBO 移动参数
 	 * @return Boolean 是否移动成功
 	 */
@@ -59,7 +59,7 @@ public interface ResourceFileService extends BaseService<ResourceFile> {
 	/**
 	 * 新增文件分组
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param group 文件分组实体
 	 * @return Boolean 是否新增成功
 	 */
@@ -68,7 +68,7 @@ public interface ResourceFileService extends BaseService<ResourceFile> {
 	/**
 	 * 删除文件分组
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param id 文件分组ID
 	 * @return Boolean 是否删除成功
 	 */
@@ -77,7 +77,7 @@ public interface ResourceFileService extends BaseService<ResourceFile> {
 	/**
 	 * 修改文件分组
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param group 文件分组实体
 	 * @return Boolean 是否修改成功
 	 */
@@ -86,7 +86,7 @@ public interface ResourceFileService extends BaseService<ResourceFile> {
 	/**
 	 * 分页查询文件分组
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @param map 查询条件
 	 * @return Pg<ResourceFileGroupDO> 分页结果
 	 */

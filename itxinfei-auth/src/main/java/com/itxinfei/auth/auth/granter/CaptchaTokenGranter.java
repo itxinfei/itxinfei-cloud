@@ -18,7 +18,7 @@ import static com.itxinfei.auth.auth.granter.CaptchaTokenGranter.GRANT_TYPE;
 /**
  * 验证码登录默认实现类
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Component(GRANT_TYPE)
 public class CaptchaTokenGranter implements TokenGranter {

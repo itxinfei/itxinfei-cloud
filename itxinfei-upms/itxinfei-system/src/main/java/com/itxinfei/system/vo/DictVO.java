@@ -8,7 +8,7 @@ import com.itxinfei.system.dbs.entity.dict.CoreDict;
 /**
  * 字典视图对象
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class DictVO extends CoreDict {

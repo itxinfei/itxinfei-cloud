@@ -15,7 +15,7 @@ import java.util.concurrent.*;
  * <p>
  * 支持多模型调用，通过 ChatClients 工厂获取不同模型的 ChatClient。
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @UtilityClass

@@ -30,7 +30,7 @@ import static com.itxinfei.system.dbs.entity.dict.table.CoreDictTableDef.CORE_DI
 /**
  * 字典数据访问对象
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 @RequiredArgsConstructor

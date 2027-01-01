@@ -3,7 +3,7 @@ package com.itxinfei.core.auth.annotation;
 import java.lang.annotation.*;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2022-09-30 16:40
  */
 @Documented

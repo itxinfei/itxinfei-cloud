@@ -13,7 +13,7 @@ import static com.itxinfei.core.auth.endpoint.BuiltEndpoint.PATH;
 /**
  * 隐藏端点
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoService(DeployService.class)
 public class EndpointHiddenDeployServiceImpl implements DeployService {

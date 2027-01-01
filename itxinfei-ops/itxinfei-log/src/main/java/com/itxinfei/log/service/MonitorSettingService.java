@@ -9,13 +9,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 保存设置
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param setting
      * @return boolean
      */
@@ -24,7 +24,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 保存请求参数
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param server
      * @param path
      * @param method
@@ -35,7 +35,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 删除不存在的配置
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param server
      * @param restFulInfo
      * @param restFulTags
@@ -45,7 +45,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 获取一个地址配置
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param name
      * @param tags
      * @param url
@@ -56,7 +56,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 获取一个接口的配置
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param setting
      * @return com.itxinfei.itxinfei.dbs.entity.TbLogMonitorSetting
      **/
@@ -64,7 +64,7 @@ public interface MonitorSettingService extends BaseService<LogMonitorSetting> {
 
     /**
      * 查询一个监控地址的所有参数
-     * @Author 心飞为你飞
+     * itxinfei（心飞为你飞）
      * @param server
      * @param url
      * @return java.util.List<com.itxinfei.itxinfei.dbs.entity.TbLogMonitorSettingParam>

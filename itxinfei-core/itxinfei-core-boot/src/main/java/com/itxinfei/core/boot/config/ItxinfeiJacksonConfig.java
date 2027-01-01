@@ -36,7 +36,7 @@ import java.time.format.DateTimeFormatter;
 /**
  * java 8 时间默认序列化
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @AutoConfiguration(before = Jackson2AutoConfiguration.class)
 @ConditionalOnClass(ObjectMapper.class)
@@ -60,7 +60,7 @@ public class ItxinfeiJacksonConfig{
     /**
      * 日期格式化
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param
      * @return com.itxinfei.itxinfei.module.common.jackson.DateJacksonConverter
      **/
@@ -73,7 +73,7 @@ public class ItxinfeiJacksonConfig{
     /**
      * 16位或以上long转String
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param
      * @return com.itxinfei.itxinfei.module.common.jackson.Long2StringJacksonConverter
      **/

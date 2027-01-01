@@ -34,7 +34,7 @@ import java.io.IOException;
 /**
  * 全局异常获取
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 @Slf4j
 @RestControllerAdvice
@@ -195,7 +195,7 @@ public class ItxinfeiExceptionHandler {
 
     /**
      * 错误事件发布
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @return void
      */
     private void createLog(HttpServletRequest request, Exception e) {

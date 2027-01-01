@@ -15,7 +15,7 @@ import com.itxinfei.core.dbs.dictbind.annotation.Dict;
 /**
  * 菜单信息
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table("tb_core_function")

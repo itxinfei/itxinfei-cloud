@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * Seata启动参数配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoService(DeployService.class)
 public class SeataDeployServiceImpl implements DeployService {

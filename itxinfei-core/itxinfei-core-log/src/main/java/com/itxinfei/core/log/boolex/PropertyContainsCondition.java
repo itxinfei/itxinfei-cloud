@@ -6,7 +6,7 @@ import cn.hutool.core.util.StrUtil;
 /**
  * 是否包含判断器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2025-12-22 22:08
  */
 public class PropertyContainsCondition extends PropertyConditionBase {

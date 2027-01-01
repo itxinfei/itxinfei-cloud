@@ -6,7 +6,7 @@ import com.itxinfei.log.dbs.dao.mapper.LogMonitorSettingMapper;
 import com.itxinfei.log.dbs.entity.LogMonitorSetting;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Repository
 public class LogMonitorSettingDao extends ItxinfeiServiceImpl<LogMonitorSettingMapper, LogMonitorSetting> {

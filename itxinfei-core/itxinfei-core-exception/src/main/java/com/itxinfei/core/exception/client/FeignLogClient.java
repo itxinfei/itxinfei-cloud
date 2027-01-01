@@ -13,7 +13,7 @@ import com.itxinfei.core.util.utils.Fc;
 /**
  * 日志处理器，去调用 itxinfei-log 的接口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -24,7 +24,7 @@ public class FeignLogClient implements LogClient {
     /**
      * 保存操作日志
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param operateLog 操作日志
      */
     @Override
@@ -42,7 +42,7 @@ public class FeignLogClient implements LogClient {
     /**
      * 保存错误日志
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param errorLog 错误日志
      */
     @Override

@@ -7,7 +7,7 @@ import com.itxinfei.system.dbs.entity.org.CoreOrg;
 /**
  * 组织视图对象
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 public class OrgVO extends CoreOrg {

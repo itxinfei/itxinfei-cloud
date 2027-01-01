@@ -15,7 +15,7 @@ import com.itxinfei.core.dbs.dbs.entity.base.BaseEntity;
 /**
  * 系统参数
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Data
 @Table("tb_core_param")

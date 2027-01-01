@@ -18,14 +18,14 @@ import static com.itxinfei.core.auth.utils.constant.SecureConstant.BASIC_HEADER_
 /**
  * Token工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class TokenUtil {
 
     /**
      * 获取token
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param request 请求
      * @return java.lang.String
      **/

@@ -16,7 +16,7 @@ import com.itxinfei.log.service.ErrorLogService;
 import com.itxinfei.log.service.OperateLogService;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Hidden
 @RestController
@@ -39,7 +39,7 @@ public class LogClientController{
 
     /**
      * 保存错误日志
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param errorLog 错误日志
      */
     @PostMapping("/saveErrorLog")

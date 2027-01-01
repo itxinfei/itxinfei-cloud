@@ -35,7 +35,7 @@ import static com.itxinfei.common.constants.ServiceCodeConstants.NOT_FOUND_OSS;
 /**
  * OSS配置管理
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Tag(name = "对象存储")
 @Validated

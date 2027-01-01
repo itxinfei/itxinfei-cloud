@@ -8,7 +8,7 @@ import com.itxinfei.core.deploy.ItxinfeiApplication;
 /**
  * 日志服务启动入口
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @SpringBootApplication
 @EnableFeignClients(basePackages = {"com.itxinfei.*.api"})

@@ -14,7 +14,7 @@ import java.util.*;
 /**
  * AGI启动、路由管理
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class AGIServer  extends DefaultAgiServer implements Runnable {
 

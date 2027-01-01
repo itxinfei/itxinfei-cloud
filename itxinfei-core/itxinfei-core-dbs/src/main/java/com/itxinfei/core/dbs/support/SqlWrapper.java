@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * SQL条件构造器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 class SqlWrapper {
 

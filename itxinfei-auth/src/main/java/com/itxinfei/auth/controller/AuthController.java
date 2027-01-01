@@ -64,7 +64,7 @@ import static com.itxinfei.core.dbs.tenant.TenantConstant.getExpireTime;
 /**
  * 登录相关
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Tag(name = "授权相关")
 @Validated

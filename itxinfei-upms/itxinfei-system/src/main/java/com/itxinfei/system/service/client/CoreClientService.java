@@ -13,13 +13,13 @@ import java.util.Optional;
 /**
  * 客户端服务接口
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface CoreClientService extends BaseService<CoreClient> {
     /**
      * 通过CODE查询客户端ID
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param clientCode 客户端编码
      * @return id
      **/
@@ -44,7 +44,7 @@ public interface CoreClientService extends BaseService<CoreClient> {
 	/**
 	 * 查询下拉列表
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @return  数据
 	 **/
 	List<SelectIdNameVO> select();
@@ -52,7 +52,7 @@ public interface CoreClientService extends BaseService<CoreClient> {
 	/**
 	 * 查询下拉列表
 	 *
-	 * @author itxinfei
+	 * @author itxinfei（心飞为你飞）
 	 * @return  数据
 	 **/
 	List<SelectVO> selectCode();

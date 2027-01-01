@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * MDC线程之间传递装饰器
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2025-7-20 20:53
  */
 public class MdcTaskDecorator implements TaskDecorator {

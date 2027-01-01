@@ -25,7 +25,7 @@ import com.itxinfei.core.boot.transaction.TransactionProperties;
 /**
  * 全局事务配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Aspect
 @AutoConfiguration

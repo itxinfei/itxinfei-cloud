@@ -48,7 +48,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * SIP抽象实现
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Slf4j
 public abstract class SipClientHandler implements SipListener, DisposableBean{

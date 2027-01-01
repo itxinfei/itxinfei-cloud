@@ -9,7 +9,7 @@ import com.itxinfei.core.redis.properties.RedisProperties;
 import com.itxinfei.core.redis.serializer.ItxinfeiStringSerializer;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  * @date 2024-10-27 23:04
  * @description
  */

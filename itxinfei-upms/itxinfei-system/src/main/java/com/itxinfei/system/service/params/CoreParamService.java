@@ -10,14 +10,14 @@ import java.util.Map;
 /**
  * 参数服务接口
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public interface CoreParamService extends BaseService<CoreParam> {
 
     /**
      * 通过code查询参数值
      * 
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param code 参数编码
      * @return 参数值
      */

@@ -36,7 +36,7 @@ import java.util.function.Consumer;
 /**
  * Swagger配置
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties({SwaggerProperties.class})

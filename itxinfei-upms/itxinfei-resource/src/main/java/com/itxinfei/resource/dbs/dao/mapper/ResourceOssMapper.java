@@ -7,7 +7,7 @@ import com.itxinfei.resource.dbs.entity.ResourceOss;
 /**
  * OSS对象存储
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @Mapper
 public interface ResourceOssMapper extends ItxinfeiBaseMapper<ResourceOss> {

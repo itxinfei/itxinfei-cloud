@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 自定义线程名字
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class NamedThreadFactory implements ThreadFactory {
     private static final Logger logger = LoggerFactory.getLogger(NamedThreadFactory.class);

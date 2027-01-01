@@ -13,7 +13,7 @@ import com.itxinfei.core.log.property.ItxinfeiLogProperties;
 /**
  * 接口请求日志自动装配
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -23,7 +23,7 @@ public class RequestLogConfig {
     /**
      * 接口请求日志过滤器
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param properties 日志配置
      * @return org.springframework.boot.web.servlet.FilterRegistrationBean 过滤器注册
      **/

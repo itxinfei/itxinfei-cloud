@@ -30,7 +30,7 @@ import static com.itxinfei.common.constants.CacheNames.TOKEN_USER_KEY;
 /**
  * 生成token工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class TokenUtil {
 
@@ -91,7 +91,7 @@ public class TokenUtil {
     /**
      * 获取过期时间
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param tokenValidity
      * @return long
      **/
@@ -150,7 +150,7 @@ public class TokenUtil {
     /**
      * 缓存鉴权信息
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param authInfo 鉴权信息
      **/
     private static void cacheAuth(AuthInfo authInfo, CoreUserDTO user, ClientDTO client) {

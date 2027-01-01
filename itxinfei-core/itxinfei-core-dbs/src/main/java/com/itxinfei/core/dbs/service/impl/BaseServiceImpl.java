@@ -6,7 +6,7 @@ import com.itxinfei.core.dbs.dbs.entity.base.BaseEntity;
 import com.itxinfei.core.dbs.service.BaseService;
 
 /**
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BaseServiceImpl<M extends ItxinfeiBaseMapper<T>,T extends BaseEntity> extends ItxinfeiServiceImpl<M,T> implements BaseService<T> {
 

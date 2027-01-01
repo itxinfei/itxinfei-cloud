@@ -3,7 +3,7 @@ package com.itxinfei.core.exception.throwable;
 /**
  * 业务异常
  * 
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 public class BusinessException extends RuntimeException
 {

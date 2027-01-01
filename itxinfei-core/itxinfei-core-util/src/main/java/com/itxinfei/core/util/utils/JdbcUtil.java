@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * JDBC工具
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  **/
 public class JdbcUtil {
 
@@ -24,7 +24,7 @@ public class JdbcUtil {
     /**
      * 执行修改SQL
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param url 数据库连接
      * @param name 数据库名称
      * @param password 数据库密码
@@ -38,7 +38,7 @@ public class JdbcUtil {
     /**
      * 执行修改SQL
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param driverClass 驱动
      * @param url 数据库连接
      * @param name 数据库名称
@@ -59,7 +59,7 @@ public class JdbcUtil {
     /**
      * 执行SQL返回LIST
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param url 数据库连接
      * @param name 数据库名称
      * @param password 数据库密码
@@ -74,7 +74,7 @@ public class JdbcUtil {
     /**
      * 执行SQL返回LIST
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param driverClass 驱动
      * @param url 数据库连接
      * @param name 数据库名称
@@ -113,7 +113,7 @@ public class JdbcUtil {
     /**
      * 执行SQL返回一条结果
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param url 数据库连接
      * @param name 数据库名称
      * @param password 数据库密码
@@ -128,7 +128,7 @@ public class JdbcUtil {
     /**
      * 执行SQL返回一条结果
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param driverClass 驱动
      * @param url 数据库连接
      * @param name 数据库名称
@@ -173,7 +173,7 @@ public class JdbcUtil {
     /**
      * 获取JDBC连接
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param driverClass 驱动
      * @param url 连接URL
      * @param name 用户名
@@ -191,7 +191,7 @@ public class JdbcUtil {
     /**
      * 获取JDBC连接
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param url 连接URL
      * @param name 用户名
      * @param password 密码
@@ -205,7 +205,7 @@ public class JdbcUtil {
     /**
      * 释放资源
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param connection 连接
      * @param resultSet 结果
      * @param statement 流
@@ -220,7 +220,7 @@ public class JdbcUtil {
     /**
      * 释放资源
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param connection 连接
      * @param statement 流
      **/
@@ -233,7 +233,7 @@ public class JdbcUtil {
     /**
      * 释放结果流
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param resultSet 结果
      * @return void
      **/
@@ -250,7 +250,7 @@ public class JdbcUtil {
     /**
      * 释放流
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param statement 流
      **/
     public static void closeStatement(Statement statement){
@@ -266,7 +266,7 @@ public class JdbcUtil {
     /**
      * 释放连接
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param connection 连接
      **/
     public static void closeConnection(Connection connection){

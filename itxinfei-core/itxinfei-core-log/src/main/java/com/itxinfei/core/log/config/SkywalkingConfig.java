@@ -13,7 +13,7 @@ import jakarta.servlet.http.HttpFilter;
 /**
  * TODO 这里应该做个开关，没有集成Skywalking不开启，回头研究下如何判断是否集成了Skywalking
  *
- * @author itxinfei
+ * @author itxinfei（心飞为你飞）
  */
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -23,7 +23,7 @@ public class SkywalkingConfig {
     /**
      * skywalking日志打印
      *
-     * @author itxinfei
+     * @author itxinfei（心飞为你飞）
      * @param skywalkingApmProperties 配置
      * @return jakarta.servlet.http.HttpFilter 过滤器
      **/
